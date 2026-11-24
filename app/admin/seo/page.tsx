@@ -20,6 +20,12 @@ import {
   Bot,
   Search,
 } from 'lucide-react';
+import {
+  ART_STYLE_ROTATION,
+  ART_STYLE_METADATA,
+  buildSocialPostCopy,
+  type SeoArtStyle,
+} from '@/lib/seo-post-templates';
 
 export default function AdminSeoPage() {
   const [articles, setArticles] = useState<any[]>([]);
@@ -41,7 +47,7 @@ export default function AdminSeoPage() {
   const [savingLi, setSavingLi] = useState(false);
   const [previewArticle, setPreviewArticle] = useState<any | null>(null);
   const [previewText, setPreviewText] = useState('');
-  const [previewStyle, setPreviewStyle] = useState<'cascade' | 'light' | 'lphero'>('cascade');
+  const [previewStyle, setPreviewStyle] = useState<SeoArtStyle>('cascade');
   const [previewPhoto, setPreviewPhoto] = useState<number | null>(null);
   const [publishingLi, setPublishingLi] = useState(false);
   const [analyticsDays, setAnalyticsDays] = useState<number>(30);
@@ -132,10 +138,9 @@ export default function AdminSeoPage() {
     }
   };
 
-  const getAutoStyleForIndex = (idx: number): 'cascade' | 'light' | 'lphero' => {
-    const rotation = ['cascade', 'light', 'lphero'] as const;
+  const getAutoStyleForIndex = (idx: number): SeoArtStyle => {
     const chronoIdx = Math.max(0, articles.length - 1 - idx);
-    return rotation[chronoIdx % rotation.length];
+    return ART_STYLE_ROTATION[chronoIdx % ART_STYLE_ROTATION.length];
   };
 
   const openLinkedInReviewModal = (art: any, idx = 0) => {
@@ -226,43 +231,8 @@ export default function AdminSeoPage() {
     setTimeout(() => setCopiedSlug(null), 2000);
   };
 
-  const buildLinkedInText = (art: any, style: 'cascade' | 'light' | 'lphero' = 'cascade') => {
-    const cleanTitle = (art.title || '')
-      .replace(/\(Guia 2026\)/gi, '(Guia 2027)')
-      .replace(/\(2026\)/gi, '(2027)')
-      .replace(/no SmartBid Hub/gi, 'na prática')
-      .replace(/SmartBid Hub/gi, '');
-
-    const cleanExcerpt = (art.excerpt || art.metaDescription || '')
-      .replace(/no SmartBid Hub/gi, 'com automação de cálculo')
-      .replace(/para o SmartBid Hub/gi, 'para um sistema integrado')
-      .replace(/SmartBid Hub/gi, 'sistema especializado');
-
-    const bullets = (
-      art.sections?.[0]?.bullets?.slice(0, 3) || [
-        'Memória de cálculo auditável de Montantes A, B e C por CCT;',
-        'Simulação automática de tributos por dentro (Gross-up) incluindo a virada de 2027 da Reforma Tributária (IBS e CBS);',
-        'Geração imediata de Proposta Comercial interativa com rastreamento de abertura.',
-      ]
-    ).map((b: string) =>
-      b
-        .replace(/SmartBid Hub\s*\([^)]*\):\s*/gi, '')
-        .replace(/no SmartBid Hub/gi, 'em plataforma especializada')
-        .replace(/SmartBid Hub/gi, 'plataforma especializada')
-    );
-    return `📊 ${cleanTitle.trim()}
-
-Quem vive a operação e a área comercial de Facilities e Terceirização de Serviços (Limpeza, Portaria, Vigilância e Manutenção) sabe: um único erro de fórmula na planilha de custos corrói de 4% a 8% da margem líquida durante o contrato — e com a virada tributária de 2027 (extinção de PIS/COFINS e entrada da CBS e do Split Payment), o rigor técnico na precificação passa a ser questão de sobrevivência.
-
-${cleanExcerpt}
-
-Pontos críticos que todo diretor e orçamentista precisa blindar antes de enviar uma proposta:
-${bullets.map((b: string) => `✅ ${b}`).join('\n')}
-
-🚀 Quer substituir planilhas soltas de Excel por um motor completo de Engenharia de Custos (FPV por CCT), CRM e Propostas Interativas?
-Acesse e libere 30 dias de teste grátis: https://www.smartbidhub.com.br/lp?post=${encodeURIComponent(art.slug)}&s=${style}&v=logo2
-
-#Facilities #Terceirizacao #EngenhariaDeCustos #GestaoDeContratos #LimpezaEConservacao #Portaria #ReformaTributaria2027`;
+  const buildLinkedInText = (art: any, style: SeoArtStyle = 'cascade') => {
+    return buildSocialPostCopy(art, style);
   };
 
   const shareDirectOnLinkedIn = (art: any, customText?: string) => {
@@ -919,9 +889,20 @@ Acesse e libere 30 dias de teste grátis: https://www.smartbidhub.com.br/lp?post
 
           {/* Sugestões de Alta Busca */}
           <div className="pt-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-              Sugestões de Temas de Alta Busca no Google (Clique para gerar em 1 clique):
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Sugestões Inéditas Balanceadas em 8 Pilares (Sem repetição de temas já publicados):
+              </p>
+              <button
+                type="button"
+                disabled={loadingTrends}
+                onClick={() => loadSeoData(true)}
+                className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#1B4D3E] hover:underline cursor-pointer"
+              >
+                <RefreshCw size={12} className={loadingTrends ? 'animate-spin' : ''} />
+                Atualizar Tendências ao Vivo (Google)
+              </button>
+            </div>
             <div className="flex flex-wrap gap-2">
               {suggestedTopics.map((t, i) => (
                 <button
@@ -958,12 +939,7 @@ Acesse e libere 30 dias de teste grátis: https://www.smartbidhub.com.br/lp?post
             <div className="divide-y divide-slate-200">
               {articles.map((art, idx) => {
                 const autoStyle = getAutoStyleForIndex(idx);
-                const autoStyleLabel =
-                  autoStyle === 'cascade'
-                    ? '🎨 Arte 01: Cascata 3D'
-                    : autoStyle === 'light'
-                    ? '☀️ Arte 02: Claro LP'
-                    : '💻 Arte 03: Hero LP';
+                const autoStyleLabel = ART_STYLE_METADATA[autoStyle]?.shortBadge || autoStyle;
                 return (
                 <div key={art.slug} className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-slate-50/70">
                   <div className="space-y-1 max-w-3xl">
@@ -1082,63 +1058,46 @@ Acesse e libere 30 dias de teste grátis: https://www.smartbidhub.com.br/lp?post
               </div>
 
               <div className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
-                {/* Preview da Arte Editorial Criativa */}
+                {/* Preview da Arte Editorial Criativa (8 Modelos Distintos) */}
                 <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="text-xs font-black uppercase tracking-wider text-slate-700">
-                      1. Arte do Post ({previewStyle === 'cascade' ? 'Modelo 01: Cascata 3D (Escuro LP)' : previewStyle === 'light' ? 'Modelo 02: Bento Editorial (Claro LP)' : 'Modelo 03: Hero & Sistema (LP)'}):
-                    </label>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPreviewStyle('cascade');
-                          setPreviewText((prev) => prev.replace(/&s=(cascade|light|lphero)/g, '&s=cascade'));
-                        }}
-                        className={`text-xs font-bold px-2.5 py-1.5 rounded-lg border cursor-pointer ${
-                          previewStyle === 'cascade'
-                            ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
-                            : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300'
-                        }`}
-                      >
-                        🎨 Modelo 01 (Cascata 3D)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPreviewStyle('light');
-                          setPreviewText((prev) => prev.replace(/&s=(cascade|light|lphero)/g, '&s=light'));
-                        }}
-                        className={`text-xs font-bold px-2.5 py-1.5 rounded-lg border cursor-pointer ${
-                          previewStyle === 'light'
-                            ? 'bg-[#E05A1B] text-white border-[#E05A1B]'
-                            : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300'
-                        }`}
-                      >
-                        ☀️ Modelo 02 (Claro LP)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPreviewStyle('lphero');
-                          setPreviewText((prev) => prev.replace(/&s=(cascade|light|lphero)/g, '&s=lphero'));
-                        }}
-                        className={`text-xs font-bold px-2.5 py-1.5 rounded-lg border cursor-pointer ${
-                          previewStyle === 'lphero'
-                            ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                            : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300'
-                        }`}
-                      >
-                        💻 Modelo 03 (Hero LP)
-                      </button>
+                  <div className="flex flex-col gap-2.5">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-black uppercase tracking-wider text-slate-700">
+                        1. Modelo do Criativo ({ART_STYLE_METADATA[previewStyle]?.modalLabel || previewStyle}):
+                      </label>
                       <a
                         href={`/api/seo/og?slug=${encodeURIComponent(previewArticle.slug)}&style=${previewStyle}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs font-bold text-[#0A66C2] hover:underline flex items-center gap-1 ml-1"
+                        className="text-xs font-bold text-[#0A66C2] hover:underline flex items-center gap-1"
                       >
-                        Baixar HD <ExternalLink size={12} />
+                        Baixar PNG HD (1080×1350) <ExternalLink size={12} />
                       </a>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {ART_STYLE_ROTATION.map((styleId) => {
+                        const meta = ART_STYLE_METADATA[styleId];
+                        const isSelected = previewStyle === styleId;
+                        return (
+                          <button
+                            key={styleId}
+                            type="button"
+                            onClick={() => {
+                              setPreviewStyle(styleId);
+                              setPreviewText((prev) =>
+                                prev.replace(/&s=[a-z0-9_-]+/gi, `&s=${styleId}`)
+                              );
+                            }}
+                            className={`text-[11px] font-bold px-2.5 py-1.5 rounded-lg border cursor-pointer transition-colors ${
+                              isSelected
+                                ? meta.activeClass
+                                : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300'
+                            }`}
+                          >
+                            {meta.modalLabel}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                   <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 shadow-sm max-w-[480px] mx-auto">

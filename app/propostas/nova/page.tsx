@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Sidebar from '@/components/Sidebar';
 import { 
   Building2, TrendingUp, ShieldCheck, UserCheck, 
@@ -253,6 +253,8 @@ function PropostaEditor() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [versions, setVersions] = useState<any[]>([]);
+  const loadedSnapshotRef = useRef<{ json: string; resultado: any } | null>(null);
+  const prevSindicatoIdRef = useRef<string | null>(null);
 
   const handleVersionChange = async (versionId: string) => {
     if (!id) return;
@@ -263,7 +265,7 @@ function PropostaEditor() {
         const clientObj = (clientesList || []).find((c: any) => c.id === fullData.clientId);
         const savedSindicatoId = (fullData.premissas as any)?.meta?.sindicatoId || '';
 
-        setProposta({
+        const switchedProposta = {
           ...proposta,
           id: fullData.id,
           encargos: fullData.encargos ? {
@@ -303,7 +305,7 @@ function PropostaEditor() {
              return {
                ...e,
                showConfig: false,
-               cctBase: (ccts || []).find((c: any) => c.id === (e.cargo?.cctId || savedSindicatoId)) || {}
+               cctBase: e.savedCctBase || (ccts || []).find((c: any) => c.id === (e.cargo?.cctId || savedSindicatoId)) || {}
              };
           }),
           versao: fullData.versao,
@@ -370,7 +372,17 @@ function PropostaEditor() {
             { id: '4', descricao: 'Produtos químicos', incluso: false },
             { id: '5', descricao: 'Descartaveis', incluso: false }
           ],
-        });
+        };
+        const serializedSwitched = JSON.stringify(switchedProposta);
+        prevSindicatoIdRef.current = savedSindicatoId;
+        if ((fullData as any).resultado) {
+          loadedSnapshotRef.current = { json: serializedSwitched, resultado: (fullData as any).resultado };
+          setResultado((fullData as any).resultado);
+        } else {
+          loadedSnapshotRef.current = null;
+        }
+        setProposta(switchedProposta);
+        setInitialPropostaJson(serializedSwitched);
       }
     } catch (err) {
       console.error('Erro ao trocar versão:', err);
@@ -824,7 +836,7 @@ function PropostaEditor() {
                        precoUnitarioDemanda: e.precoUnitarioDemanda,
                        unidadeMedida: e.unidadeMedida,
                        showConfig: false,
-                       cctBase: (dataCcts || []).find((c: any) => c.id === (e.cargo?.cctId || savedSindicatoId)) || {},
+                       cctBase: e.savedCctBase || (dataCcts || []).find((c: any) => c.id === (e.cargo?.cctId || savedSindicatoId)) || {},
                        ativosConfig: e.ativosConfig || {}
                     };
                  }),
@@ -840,11 +852,19 @@ function PropostaEditor() {
                 ],
                 dreTaxPercent: (fullData as any).dreTaxPercent
              };
+             const serializedLoaded = JSON.stringify(loadedProposta);
+             prevSindicatoIdRef.current = savedSindicatoId;
+             if ((fullData as any).resultado) {
+               loadedSnapshotRef.current = { json: serializedLoaded, resultado: (fullData as any).resultado };
+               setResultado((fullData as any).resultado);
+             } else {
+               loadedSnapshotRef.current = null;
+             }
              setProposta(loadedProposta);
              if (loadedProposta.premissas?.empresaEmissoraId) {
                setSelectedEmpresaId(loadedProposta.premissas.empresaEmissoraId);
              }
-             setInitialPropostaJson(JSON.stringify(loadedProposta));
+             setInitialPropostaJson(serializedLoaded);
              setVersions(fullData.availableVersions || []);
              console.log('Estado da proposta atualizado.');
           } else {
@@ -963,6 +983,12 @@ function PropostaEditor() {
 
   useEffect(() => {
     if (proposta.equipe.length > 0) {
+      // Preserva 100% o snapshot gravado da versão enquanto o usuário apenas abriu a FPV sem editar nenhum campo
+      if (loadedSnapshotRef.current && JSON.stringify(proposta) === loadedSnapshotRef.current.json) {
+        setResultado(loadedSnapshotRef.current.resultado);
+        return;
+      }
+
       const selectedCct = ccts.find(c => c.id === proposta.cliente.sindicatoId);
       const isProposalSpot = proposta.cliente?.tipoProposta === 'SPOT';
 
@@ -1022,20 +1048,25 @@ function PropostaEditor() {
     }
   }, [proposta, totalTributos, ccts, equipesTecnicasDb]);
 
-  // Sincroniza a CCTBase de toda a equipe quando o sindicato principal muda
+  // Sincroniza a CCTBase da equipe apenas quando o usuário efetivamente troca o sindicato principal após o carregamento
   useEffect(() => {
-    if (proposta.cliente.sindicatoId && ccts.length > 0) {
-      const selectedCct = ccts.find(c => c.id === proposta.cliente.sindicatoId);
-      if (selectedCct) {
-        const needsUpdate = proposta.equipe.some((p: any) => p.cctBase?.id !== selectedCct.id);
-        if (needsUpdate) {
-          const newEquipe = proposta.equipe.map((p: any) => ({
-            ...p,
-            cctBase: selectedCct
-          }));
-          setProposta((prev: any) => ({...prev, equipe: newEquipe}));
-        }
-      }
+    const currentSind = proposta.cliente.sindicatoId || '';
+    if (!currentSind || ccts.length === 0) return;
+    if (prevSindicatoIdRef.current === null) {
+      prevSindicatoIdRef.current = currentSind;
+      return;
+    }
+    if (prevSindicatoIdRef.current === currentSind) return;
+    prevSindicatoIdRef.current = currentSind;
+
+    const selectedCct = ccts.find(c => c.id === currentSind);
+    if (selectedCct) {
+      loadedSnapshotRef.current = null;
+      const newEquipe = proposta.equipe.map((p: any) => ({
+        ...p,
+        cctBase: selectedCct
+      }));
+      setProposta((prev: any) => ({ ...prev, equipe: newEquipe }));
     }
   }, [proposta.cliente.sindicatoId, ccts]);
 
@@ -1132,6 +1163,7 @@ function PropostaEditor() {
       newInsumos.descartaveis = calcTotal(newInsumos.detalheDescartaveis);
       newInsumos.maquinas = calcTotal(newInsumos.detalheMaquinas);
 
+      loadedSnapshotRef.current = null;
       setProposta((prev: any) => ({
         ...prev,
         equipe: newEquipe,
@@ -1633,8 +1665,10 @@ function PropostaEditor() {
           dreTaxPercent,
           dreEncargos
         };
+        const serializedSaved = JSON.stringify(savedProposta);
+        loadedSnapshotRef.current = resultado ? { json: serializedSaved, resultado } : null;
         setProposta(savedProposta);
-        setInitialPropostaJson(JSON.stringify(savedProposta));
+        setInitialPropostaJson(serializedSaved);
         
         getPropostaCompleta(res.propostaId).then(updatedData => {
            if (updatedData) setVersions(updatedData.availableVersions || []);
@@ -3549,7 +3583,7 @@ function PropostaEditor() {
                          </span>
                          <div>
                            <div className="font-bold">FPV Completo</div>
-                           <div className="text-[10px] text-slate-400 font-normal">Todas as 10 telas em sequência (A4)</div>
+                           <div className="text-[10px] text-slate-400 font-normal">Todas as telas técnicas em A4 (sem DRE)</div>
                          </div>
                        </button>
                      </div>

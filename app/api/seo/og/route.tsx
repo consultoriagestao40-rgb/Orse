@@ -6,6 +6,11 @@ import {
   type SeoArticle,
   type SeoArtStyle,
 } from '@/lib/seo-engine';
+import {
+  PILLAR_CREATIVE_DECKS,
+  classifyTopicPillar,
+  isValidSeoArtStyle,
+} from '@/lib/seo-post-templates';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -40,19 +45,34 @@ async function loadBrandFonts() {
   }
 }
 
+function clampText(text: string, maxChars: number): string {
+  const clean = (text || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxChars) return clean;
+  const sliced = clean.slice(0, maxChars - 1);
+  const lastSpace = sliced.lastIndexOf(' ');
+  return `${(lastSpace > maxChars * 0.6 ? sliced.slice(0, lastSpace) : sliced).replace(/[.,;:!?-]+$/, '')}…`;
+}
+
 function cleanArticleHeadline(raw: string): string {
   return normalizePortugueseTopic(raw)
     .replace(/\(Guia 2026\)/gi, '')
     .replace(/\(Guia 2027\)/gi, '')
     .replace(/\(2026\)/gi, '')
     .replace(/\(2027\)/gi, '')
+    .replace(/\s+2026\b/gi, '')
     .replace(/\(Modelo e Custos\)/gi, '')
     .replace(/\(Grupos A a F\)/gi, '')
     .replace(/\(Súmula 448 TST\)/gi, 'Súmula 448 TST')
-    .replace(/:\s*Guia Prático e Memória de Cálculo/gi, '')
+    .replace(/:\s*Guia Prático e Memória de Cálculo.*$/gi, '')
     .replace(/:\s*Guia Prático Completo.*$/gi, '')
     .replace(/:\s*Guia Completo.*$/gi, '')
     .replace(/:\s*Guia Prático.*$/gi, '')
+    .replace(/:\s*O Que Validar Antes de Assinar.*$/gi, '')
+    .replace(/:\s*Passo a Passo para Blindar.*$/gi, '')
+    .replace(/:\s*Erros Ocultos e Boas Práticas.*$/gi, '')
+    .replace(/:\s*Estratégia Prática para Prestadoras.*$/gi, '')
+    .replace(/:\s*Critérios Técnicos que Compras.*$/gi, '')
+    .replace(/:\s*Como Estruturar com Precisão.*$/gi, '')
     .replace(/:\s*Impacto Real na Planilha de Custos.*$/gi, ' na Planilha de Custos')
     .replace(/:\s*Piso, Intrajornada e Adicional Noturno/gi, '')
     .replace(/\s*\+\s*Planilha de Controle de Facilities/gi, '')
@@ -69,7 +89,7 @@ function cleanArticleHeadline(raw: string): string {
 const STOPWORD_ENDINGS = new Set([
   'DE', 'DA', 'DO', 'DAS', 'DOS', 'NA', 'NO', 'NAS', 'NOS',
   'EM', 'PARA', 'POR', 'COM', 'SEM', 'SOBRE', 'ENTRE',
-  'E', 'OU', 'A', 'O', 'AS', 'OS', 'UM', 'UMA', 'QUE', 'USO',
+  'E', 'OU', 'A', 'O', 'AS', 'OS', 'UM', 'UMA', 'QUE', 'USO', 'COMO', 'QUANDO',
 ]);
 
 function trimTrailingStopwords(words: string[]): string[] {
@@ -80,7 +100,7 @@ function trimTrailingStopwords(words: string[]): string[] {
   return copy;
 }
 
-function splitUpperHeadline(text: string): { whitePart: string; orangePart: string } {
+function splitUpperHeadline(text: string, maxWords = 11): { whitePart: string; orangePart: string } {
   let clean = cleanArticleHeadline(text).toUpperCase();
   if (clean.includes('?')) {
     clean = `${clean.split('?')[0].trim()}?`;
@@ -88,14 +108,15 @@ function splitUpperHeadline(text: string): { whitePart: string; orangePart: stri
     clean = clean.split(':')[0].trim();
   }
   const words = clean.split(/\s+/).filter(Boolean);
-  const compactWords = trimTrailingStopwords(words.length > 11 ? words.slice(0, 11) : words);
+  const compactWords = trimTrailingStopwords(words.length > maxWords ? words.slice(0, maxWords) : words);
   const splitIdx = Math.ceil(compactWords.length * 0.5);
-  const first = compactWords.slice(0, splitIdx).join(' ');
-  const second = compactWords.slice(splitIdx).join(' ');
-  return { whitePart: first, orangePart: second };
+  return {
+    whitePart: compactWords.slice(0, splitIdx).join(' '),
+    orangePart: compactWords.slice(splitIdx).join(' '),
+  };
 }
 
-function splitSentenceHeadline(text: string): { firstHalf: string; secondHalf: string } {
+function splitSentenceHeadline(text: string, maxWords = 11): { firstHalf: string; secondHalf: string } {
   let clean = cleanArticleHeadline(text);
   if (clean.includes('?')) {
     clean = `${clean.split('?')[0].trim()}?`;
@@ -103,66 +124,14 @@ function splitSentenceHeadline(text: string): { firstHalf: string; secondHalf: s
     clean = clean.split(':')[0].trim();
   }
   const words = clean.split(/\s+/).filter(Boolean);
-  const compactWords = trimTrailingStopwords(words.length > 11 ? words.slice(0, 11) : words);
+  const compactWords = trimTrailingStopwords(words.length > maxWords ? words.slice(0, maxWords) : words);
   const splitIdx = Math.ceil(compactWords.length * 0.52);
   const firstHalf = compactWords.slice(0, splitIdx).join(' ');
   let secondHalf = compactWords.slice(splitIdx).join(' ');
-  if (!secondHalf.endsWith('.') && !secondHalf.endsWith('?')) {
+  if (secondHalf && !secondHalf.endsWith('.') && !secondHalf.endsWith('?')) {
     secondHalf = `${secondHalf}.`;
   }
   return { firstHalf, secondHalf };
-}
-
-function getCascadeCardsForArticle(slug: string, title: string): Array<{ title: string; subtitle: string; metric: string }> {
-  const lower = `${slug} ${title}`.toLowerCase();
-
-  if (lower.includes('reforma') || lower.includes('ibs') || lower.includes('cbs') || lower.includes('simples')) {
-    return [
-      { title: 'Extinção PIS/COFINS', subtitle: 'Virada real em 2027 com entrada da CBS', metric: '2027' },
-      { title: 'Split Payment', subtitle: 'Retenção automática na liquidação da NF', metric: '100% Auto' },
-      { title: 'Créditos Montante B', subtitle: 'Abatimento sobre EPIs, químicos e insumos', metric: 'IBS + CBS' },
-      { title: 'Simples vs. Presumido', subtitle: 'Transferência de crédito para cliente B2B', metric: 'B2B' },
-      { title: 'Gross-up na FPV', subtitle: 'Cálculo por dentro e reequilíbrio contratual', metric: 'DRE Real' },
-    ];
-  }
-
-  if (lower.includes('12x36') || lower.includes('portaria') || lower.includes('noturno') || lower.includes('vigil')) {
-    return [
-      { title: '4 Postos por Turno', subtitle: 'Cobertura 24h diurna e noturna sem furo', metric: '24x7' },
-      { title: 'Adicional Noturno', subtitle: '20% + hora reduzida (52m30s) e prorrogação', metric: '+20% CCT' },
-      { title: 'Intrajornada', subtitle: 'Cobertura de almocista ou indenização CCT', metric: '1h Turno' },
-      { title: 'Reflexo no DSR', subtitle: 'Incidência sobre adicionais na folha', metric: 'Grupo A' },
-      { title: 'Benefícios por Escala', subtitle: 'VT (teto 6%) e VA/VR por plantões efetivos', metric: '15,22 d/mês' },
-    ];
-  }
-
-  if (lower.includes('limpeza') || lower.includes('insalub') || lower.includes('banheiro') || lower.includes('m²') || lower.includes('epi')) {
-    return [
-      { title: 'Insalubridade Súmula 448', subtitle: 'Grau médio (20%) ou máximo (40% TST)', metric: '20% a 40%' },
-      { title: 'Reflexo nos Encargos', subtitle: 'Incidência direta sobre 13º, Férias e FGTS', metric: 'Grupos A/B' },
-      { title: 'Produtividade m²', subtitle: 'Dimensionamento técnico ABNT NBR 14082', metric: 'SLA / m²' },
-      { title: 'Enxoval & EPIs NR-6', subtitle: 'Vida útil mensal de luvas, botas e uniformes', metric: 'Montante B' },
-      { title: 'Químicos & Papéis', subtitle: 'Rateio mensal per capita e diluição técnica', metric: 'R$ / Posto' },
-    ];
-  }
-
-  if (lower.includes('repactua') || lower.includes('reajuste') || lower.includes('contrato')) {
-    return [
-      { title: 'Data-Base da CCT', subtitle: 'Direito ao reequilíbrio de mão de obra', metric: 'Anual' },
-      { title: 'Montante A (CCT)', subtitle: 'Repasse integral do dissídio e benefícios', metric: '100% CCT' },
-      { title: 'Montante B (IPCA)', subtitle: 'Correção de materiais, EPIs e máquinas', metric: 'IPCA/IGP-M' },
-      { title: 'Memória Analítica', subtitle: 'Quadro comparativo antes vs. depois', metric: 'Auditável' },
-      { title: 'Aditivo & Margem', subtitle: 'Proteção do lucro líquido e retroativo', metric: 'Blindagem' },
-    ];
-  }
-
-  return [
-    { title: 'Piso & CCT', subtitle: 'Salário normativo, escalas e adicionais', metric: 'Montante A' },
-    { title: 'Encargos A a F', subtitle: 'Provisões trabalhistas e reflexos auditados', metric: '68% a 84%' },
-    { title: 'Reforma 2027', subtitle: 'Simulação CBS, IBS e Gross-up por dentro', metric: 'IBS / CBS' },
-    { title: 'Proposta por Link', subtitle: 'Rastreio de abertura e leitura ao vivo', metric: 'Ao Vivo' },
-    { title: 'Blindagem de Margem', subtitle: 'DRE do projeto e reajuste anual', metric: 'Lucro Real' },
-  ];
 }
 
 async function resolveStyleForSlug(
@@ -171,10 +140,9 @@ async function resolveStyleForSlug(
   preloadedArticles?: SeoArticle[]
 ): Promise<{ style: SeoArtStyle; chronoIdx: number }> {
   const autoResolved = await resolveAutoArtStyle(slug, preloadedArticles);
-  if (requestedStyle === 'cascade' || requestedStyle === 'light' || requestedStyle === 'lphero') {
+  if (isValidSeoArtStyle(requestedStyle)) {
     return { style: requestedStyle, chronoIdx: autoResolved.chronoIdx };
   }
-  // Rotação diária determinística garantida: Modelo 01 (Cascata 3D) -> Modelo 02 (Claro Bento) -> Modelo 03 (Hero LP + Sistema)
   return autoResolved;
 }
 
@@ -195,12 +163,369 @@ export async function GET(request: Request) {
   const chronoIdx = resolvedInfo.chronoIdx;
 
   const rawTitle = article?.title || 'Montagem de Propostas e Orçamento de Facilities';
-  const category = (article?.category || 'Engenharia de Custos').toUpperCase();
-  const cards = getCascadeCardsForArticle(slug, rawTitle);
+  const pillarId = classifyTopicPillar(`${slug} ${rawTitle} ${article?.category || ''}`);
+  const deck = PILLAR_CREATIVE_DECKS[pillarId];
+  const category = (article?.category || deck.categoryLabel).toUpperCase();
+  const cards = deck.cards;
+
+  // Extrai conteúdo dinâmico específico do artigo quando disponível (evitando textos estáticos iguais)
+  const dynamicHighlightTag = clampText(
+    (article?.sections?.[0]?.highlightBox?.title || deck.lightBannerTag).toUpperCase(),
+    54
+  );
+  const dynamicHighlightText = clampText(
+    article?.sections?.[0]?.highlightBox?.text || deck.lightBannerInsight,
+    118
+  );
+  const dynamicThesis = clampText(article?.excerpt || deck.cascadeSubtitle, 148);
+
+  const dynamicChecklist = (() => {
+    const rawBullets = article?.sections?.find((s) => Array.isArray(s.bullets) && s.bullets.length >= 4)?.bullets;
+    if (!rawBullets) return deck.checklistItems;
+    const structured = rawBullets
+      .map((b, idx) => {
+        const parts = b.split(':');
+        if (parts.length >= 2 && parts[0].trim().length <= 48) {
+          return {
+            title: clampText(parts[0].trim(), 46),
+            detail: clampText(parts.slice(1).join(':').trim(), 84),
+            tag: deck.checklistItems[idx]?.tag || `PASSO 0${idx + 1}`,
+          };
+        }
+        return null;
+      })
+      .filter((x): x is { title: string; detail: string; tag: string } => Boolean(x));
+    return structured.length >= 4 ? [...structured, ...deck.checklistItems.slice(structured.length, 5)] : deck.checklistItems;
+  })();
+
+  const dynamicBlueprintRows = (() => {
+    const secWithTable = article?.sections?.find((s) => s.table && Array.isArray(s.table.rows) && s.table.rows.length >= 3);
+    if (!secWithTable?.table) return deck.blueprintRows;
+    const allShortBadges = secWithTable.table.rows.slice(0, 4).every((r) => (r[2] || '').trim().length <= 28);
+    if (!allShortBadges) return deck.blueprintRows;
+    return secWithTable.table.rows.slice(0, 4).map((r, idx) => ({
+      rubric: clampText(r[0] || deck.blueprintRows[idx]?.rubric || '', 40),
+      rule: clampText(r[1] || deck.blueprintRows[idx]?.rule || '', 68),
+      impact: clampText(r[2] || deck.blueprintRows[idx]?.impact || '', 26),
+    }));
+  })();
 
   // ============================================================================
-  // MODELO 02: EDITORIAL CLARO DA LP + BENTO GRID DE MÉTRICAS (style=light) — 1080 x 1350 px
-  // Inspirado no bloco claro da LP ("O fim do PDF que vai por e-mail e nunca mais volta.")
+  // MODELO 02: COMPARATIVO ANTES VS. DEPOIS (style=versus) — Midnight Navy 1080 x 1350 px
+  // ============================================================================
+  if (resolvedStyle === 'versus') {
+    const { whitePart, orangePart } = splitUpperHeadline(rawTitle, 10);
+
+    return new ImageResponse(
+      (
+        <div
+          style={{
+            width: '1080px',
+            height: '1350px',
+            position: 'relative',
+            overflow: 'hidden',
+            background: 'linear-gradient(155deg, #102042 0%, #091226 55%, #050A15 100%)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            padding: '60px 64px 54px 64px',
+            fontFamily: '"Plus Jakarta Sans", sans-serif',
+          }}
+        >
+          {/* Glows Decorativos */}
+          <div
+            style={{
+              position: 'absolute',
+              top: '-180px',
+              left: '-140px',
+              width: '560px',
+              height: '560px',
+              borderRadius: '9999px',
+              background: 'radial-gradient(circle, rgba(239,68,68,0.18) 0%, rgba(239,68,68,0) 70%)',
+              display: 'flex',
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              bottom: '-180px',
+              right: '-140px',
+              width: '620px',
+              height: '620px',
+              borderRadius: '9999px',
+              background: 'radial-gradient(circle, rgba(16,185,129,0.24) 0%, rgba(16,185,129,0) 70%)',
+              display: 'flex',
+            }}
+          />
+
+          {/* TOPO */}
+          <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '22px', width: '952px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '952px' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  padding: '9px 20px',
+                  borderRadius: '999px',
+                  background: 'rgba(255,255,255,0.08)',
+                  border: '1px solid rgba(255,255,255,0.16)',
+                }}
+              >
+                <div style={{ width: '9px', height: '9px', borderRadius: '999px', background: '#FF7838', display: 'flex' }} />
+                <span style={{ fontSize: '14px', fontWeight: 800, color: '#E2E8F0', letterSpacing: '0.08em' }}>
+                  {`COMPARATIVO B2B • ${category}`}
+                </span>
+              </div>
+
+              <div
+                style={{
+                  padding: '9px 18px',
+                  borderRadius: '999px',
+                  background: 'rgba(52,211,153,0.14)',
+                  border: '1px solid rgba(52,211,153,0.35)',
+                  color: '#6EE7B7',
+                  fontSize: '13px',
+                  fontWeight: 800,
+                  display: 'flex',
+                }}
+              >
+                <span>IMPROVISO VS. GOVERNANÇA</span>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', width: '952px' }}>
+              <div
+                style={{
+                  fontFamily: '"Archivo Black", sans-serif',
+                  fontSize: '52px',
+                  lineHeight: 1.02,
+                  letterSpacing: '-0.02em',
+                  color: '#FFFFFF',
+                  display: 'flex',
+                  width: '952px',
+                }}
+              >
+                {whitePart}
+              </div>
+              <div
+                style={{
+                  fontFamily: '"Archivo Black", sans-serif',
+                  fontSize: '52px',
+                  lineHeight: 1.02,
+                  letterSpacing: '-0.02em',
+                  color: '#FF7838',
+                  display: 'flex',
+                  width: '952px',
+                }}
+              >
+                {orangePart}
+              </div>
+            </div>
+          </div>
+
+          {/* CENTRO: DUAS COLUNAS LADO A LADO (MANUAL VS SMARTBID) */}
+          <div style={{ position: 'relative', display: 'flex', gap: '24px', width: '952px', alignItems: 'stretch' }}>
+            {/* Coluna Esquerda: Dor Manual */}
+            <div
+              style={{
+                flex: 1,
+                borderRadius: '28px',
+                background: 'linear-gradient(180deg, rgba(30,41,59,0.92) 0%, rgba(15,23,42,0.96) 100%)',
+                border: '1.5px solid rgba(248,113,113,0.35)',
+                padding: '32px 28px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: '20px',
+              }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div
+                  style={{
+                    alignSelf: 'flex-start',
+                    padding: '6px 14px',
+                    borderRadius: '999px',
+                    background: 'rgba(239,68,68,0.18)',
+                    color: '#FCA5A5',
+                    fontSize: '12px',
+                    fontWeight: 800,
+                    letterSpacing: '0.08em',
+                    display: 'flex',
+                  }}
+                >
+                  PROCESSO MANUAL (RISCO)
+                </div>
+                <span style={{ fontSize: '23px', fontWeight: 800, color: '#F8FAFC', lineHeight: 1.2 }}>
+                  {deck.versusManualTitle}
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                {deck.versusManualPains.map((pain, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '14px',
+                      padding: '16px',
+                      borderRadius: '18px',
+                      background: 'rgba(255,255,255,0.04)',
+                      border: '1px solid rgba(255,255,255,0.07)',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: '28px',
+                        height: '28px',
+                        borderRadius: '999px',
+                        background: 'rgba(239,68,68,0.22)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                        <path d="M18 6L6 18M6 6L18 18" stroke="#F87171" strokeWidth="3" strokeLinecap="round" />
+                      </svg>
+                    </div>
+                    <span style={{ fontSize: '17px', fontWeight: 500, color: '#CBD5E1', lineHeight: 1.35 }}>
+                      {pain}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Coluna Direita: Ganho SmartBid */}
+            <div
+              style={{
+                flex: 1,
+                borderRadius: '28px',
+                background: 'linear-gradient(165deg, #16533E 0%, #0C3325 65%, #072017 100%)',
+                border: '2px solid rgba(52,211,153,0.55)',
+                boxShadow: '0 22px 50px rgba(0,0,0,0.45)',
+                padding: '32px 28px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: '20px',
+              }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div
+                  style={{
+                    alignSelf: 'flex-start',
+                    padding: '6px 14px',
+                    borderRadius: '999px',
+                    background: 'rgba(52,211,153,0.22)',
+                    color: '#6EE7B7',
+                    fontSize: '12px',
+                    fontWeight: 800,
+                    letterSpacing: '0.08em',
+                    display: 'flex',
+                  }}
+                >
+                  GESTÃO INTEGRADA B2B
+                </div>
+                <span style={{ fontSize: '23px', fontWeight: 800, color: '#FFFFFF', lineHeight: 1.2 }}>
+                  {deck.versusSmartTitle}
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                {deck.versusSmartWins.map((win, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '14px',
+                      padding: '16px',
+                      borderRadius: '18px',
+                      background: 'rgba(255,255,255,0.08)',
+                      border: '1px solid rgba(167,243,208,0.2)',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: '28px',
+                        height: '28px',
+                        borderRadius: '999px',
+                        background: '#10B981',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                        <path d="M5 13L9 17L19 7" stroke="#052E16" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </div>
+                    <span style={{ fontSize: '17px', fontWeight: 700, color: '#F0FDF4', lineHeight: 1.35 }}>
+                      {win}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* RODAPÉ */}
+          <div
+            style={{
+              width: '952px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingTop: '18px',
+              borderTop: '1px solid rgba(255,255,255,0.12)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+              <div
+                style={{
+                  padding: '8px 16px',
+                  borderRadius: '10px',
+                  background: '#1B4D3E',
+                  color: '#FFFFFF',
+                  fontSize: '15px',
+                  fontWeight: 800,
+                  display: 'flex',
+                }}
+              >
+                SmartBid Hub
+              </div>
+              <span style={{ fontSize: '16px', fontWeight: 600, color: '#94A3B8' }}>
+                {deck.bottomBadges.join('  •  ')}
+              </span>
+            </div>
+
+            <div
+              style={{
+                padding: '15px 30px',
+                borderRadius: '999px',
+                background: '#E05A1B',
+                color: '#FFFFFF',
+                fontSize: '17px',
+                fontWeight: 800,
+                display: 'flex',
+              }}
+            >
+              Testar grátis por 30 dias →
+            </div>
+          </div>
+        </div>
+      ),
+      { width: 1080, height: 1350, fonts }
+    );
+  }
+
+  // ============================================================================
+  // MODELO 03: EDITORIAL CLARO + BENTO GRID DINÂMICO (style=light) — 1080 x 1350 px
   // ============================================================================
   if (resolvedStyle === 'light') {
     const { firstHalf, secondHalf } = splitSentenceHeadline(rawTitle);
@@ -221,7 +546,6 @@ export async function GET(request: Request) {
             fontFamily: '"Plus Jakarta Sans", sans-serif',
           }}
         >
-          {/* Arcos Geométricos Sutis no Fundo Claro */}
           <div
             style={{
               position: 'absolute',
@@ -247,8 +571,7 @@ export async function GET(request: Request) {
             }}
           />
 
-          {/* TOPO: Tag Editorial + Selo de Série */}
-          <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '28px', width: '944px' }}>
+          <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '26px', width: '944px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '944px' }}>
               <div
                 style={{
@@ -259,7 +582,6 @@ export async function GET(request: Request) {
                   borderRadius: '999px',
                   background: '#FFFFFF',
                   border: '1.5px solid #E2E0D8',
-                  boxShadow: '0 4px 14px rgba(15,23,42,0.04)',
                 }}
               >
                 <div style={{ width: '10px', height: '10px', borderRadius: '999px', background: '#E05A1B', display: 'flex' }} />
@@ -272,7 +594,6 @@ export async function GET(request: Request) {
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '10px',
                   padding: '10px 20px',
                   borderRadius: '999px',
                   background: '#0E3427',
@@ -281,15 +602,14 @@ export async function GET(request: Request) {
                   fontWeight: 700,
                 }}
               >
-                <span>Engenharia de Custos • Guia 2027</span>
+                <span>{deck.seriesTag}</span>
               </div>
             </div>
 
-            {/* MANCHETE ESTILO LP CLARA: Preto Profundo #0F172A + Destaque Laranja #E05A1B */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '944px', marginTop: '4px' }}>
               <div
                 style={{
-                  fontSize: '64px',
+                  fontSize: '60px',
                   fontWeight: 800,
                   lineHeight: 1.05,
                   letterSpacing: '-0.035em',
@@ -302,7 +622,7 @@ export async function GET(request: Request) {
               </div>
               <div
                 style={{
-                  fontSize: '64px',
+                  fontSize: '60px',
                   fontWeight: 800,
                   lineHeight: 1.05,
                   letterSpacing: '-0.035em',
@@ -316,15 +636,14 @@ export async function GET(request: Request) {
             </div>
           </div>
 
-          {/* CENTRO: BENTO GRID EXECUTIVO (Card Destaque Verde-Floresta + 4 Cards Técnicos) */}
+          {/* CENTRO: BENTO GRID COM INSIGHT DINÂMICO DO ARTIGO */}
           <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '18px', width: '944px' }}>
-            {/* Card Principal Escuro (Contraste com o Fundo Claro) */}
             <div
               style={{
                 width: '944px',
                 borderRadius: '28px',
                 background: 'linear-gradient(135deg, #184E3B 0%, #092219 100%)',
-                padding: '32px 38px',
+                padding: '30px 36px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -332,16 +651,16 @@ export async function GET(request: Request) {
               }}
             >
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '630px' }}>
-                <span style={{ fontSize: '13px', fontWeight: 800, color: '#FF7838', letterSpacing: '0.12em' }}>
-                  PONTO CRÍTICO NA PLANILHA DE CUSTOS (FPV)
+                <span style={{ fontSize: '13px', fontWeight: 800, color: '#FF7838', letterSpacing: '0.1em' }}>
+                  {dynamicHighlightTag}
                 </span>
-                <span style={{ fontSize: '28px', fontWeight: 800, color: '#FFFFFF', lineHeight: 1.2 }}>
-                  Um erro nesta rubrica corrói de 4% a 8% da margem líquida do contrato.
+                <span style={{ fontSize: '25px', fontWeight: 800, color: '#FFFFFF', lineHeight: 1.24 }}>
+                  {dynamicHighlightText}
                 </span>
               </div>
               <div
                 style={{
-                  padding: '18px 26px',
+                  padding: '18px 24px',
                   borderRadius: '20px',
                   background: 'rgba(255,255,255,0.08)',
                   border: '1px solid rgba(255,255,255,0.18)',
@@ -349,14 +668,14 @@ export async function GET(request: Request) {
                   flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
+                  minWidth: '190px',
                 }}
               >
-                <span style={{ fontSize: '34px', fontWeight: 800, color: '#FF7838' }}>{cards[0]?.metric || 'FPV'}</span>
-                <span style={{ fontSize: '13px', fontWeight: 700, color: '#D8E6DD' }}>{cards[0]?.title}</span>
+                <span style={{ fontSize: '34px', fontWeight: 800, color: '#FF7838' }}>{deck.bigKpiValue}</span>
+                <span style={{ fontSize: '12px', fontWeight: 700, color: '#D8E6DD' }}>{deck.bigKpiLabel}</span>
               </div>
             </div>
 
-            {/* Grid 2x2 de Cards Claros */}
             <div style={{ display: 'flex', gap: '18px', width: '944px' }}>
               {cards.slice(0, 2).map((c, i) => (
                 <div
@@ -367,7 +686,6 @@ export async function GET(request: Request) {
                     borderRadius: '24px',
                     padding: '26px 28px',
                     border: '1.5px solid #E5E3DC',
-                    boxShadow: '0 8px 24px rgba(15,23,42,0.04)',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '8px',
@@ -384,7 +702,7 @@ export async function GET(request: Request) {
                         borderRadius: '999px',
                       }}
                     >
-                      {`PILAR 0${i + 1}`}
+                      {`PONTO 0${i + 1}`}
                     </span>
                     <span style={{ fontSize: '15px', fontWeight: 800, color: '#1B4D3E' }}>{c.metric}</span>
                   </div>
@@ -404,7 +722,6 @@ export async function GET(request: Request) {
                     borderRadius: '24px',
                     padding: '26px 28px',
                     border: '1.5px solid #E5E3DC',
-                    boxShadow: '0 8px 24px rgba(15,23,42,0.04)',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '8px',
@@ -421,7 +738,7 @@ export async function GET(request: Request) {
                         borderRadius: '999px',
                       }}
                     >
-                      {`PILAR 0${i + 3}`}
+                      {`PONTO 0${i + 3}`}
                     </span>
                     <span style={{ fontSize: '15px', fontWeight: 800, color: '#E05A1B' }}>{c.metric}</span>
                   </div>
@@ -432,7 +749,6 @@ export async function GET(request: Request) {
             </div>
           </div>
 
-          {/* RODAPÉ: Barra de Conversão Conectada à LP */}
           <div
             style={{
               width: '944px',
@@ -444,7 +760,7 @@ export async function GET(request: Request) {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-              {['Custos por CCT', 'Proposta por link', 'DRE do projeto'].map((item, idx) => (
+              {deck.bottomBadges.map((item, idx) => (
                 <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <div
                     style={{
@@ -475,9 +791,6 @@ export async function GET(request: Request) {
                 fontSize: '18px',
                 fontWeight: 800,
                 display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                boxShadow: '0 10px 25px rgba(224,90,27,0.28)',
               }}
             >
               <span>Testar grátis por 30 dias →</span>
@@ -485,46 +798,853 @@ export async function GET(request: Request) {
           </div>
         </div>
       ),
-      {
-        width: 1080,
-        height: 1350,
-        fonts,
-      }
+      { width: 1080, height: 1350, fonts }
     );
   }
 
   // ============================================================================
-  // MODELO 03: VITRINE HERO NATIVA DA LP + TELA DO SISTEMA (style=lphero) — 1080 x 1350 px
-  // Suporta 4 telas reais do SmartBid (100% dados sintéticos de demonstração):
-  // 1) fpv_table (Demonstrativo Analítico de Custos Montantes A, B, D e Impostos)
-  // 2) proposals_radar (Propostas Comerciais, Revisões REV-01/REV-02 e Radar Comercial)
-  // 3) sales_funnel (Funil Comercial de Conversão em 5 Etapas: Leads -> Fechamentos)
-  // 4) annual_pipeline (Pipeline de Orçamentos Anuais, Dissídio CCT & Reforma 2027)
+  // MODELO 04: CHECKLIST EXECUTIVO 5 PASSOS (style=checklist) — Areia & Terracota 1080 x 1350 px
+  // ============================================================================
+  if (resolvedStyle === 'checklist') {
+    const { firstHalf, secondHalf } = splitSentenceHeadline(rawTitle, 10);
+
+    return new ImageResponse(
+      (
+        <div
+          style={{
+            width: '1080px',
+            height: '1350px',
+            position: 'relative',
+            overflow: 'hidden',
+            background: '#FAF5EE',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            padding: '0 64px 52px 64px',
+            fontFamily: '"Plus Jakarta Sans", sans-serif',
+          }}
+        >
+          {/* Barra Superior Terracota */}
+          <div
+            style={{
+              width: '1080px',
+              height: '14px',
+              background: 'linear-gradient(90deg, #C2410C 0%, #EA580C 50%, #1B4D3E 100%)',
+              marginLeft: '-64px',
+              display: 'flex',
+            }}
+          />
+
+          {/* TOPO */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '18px', width: '952px', marginTop: '36px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '952px' }}>
+              <div
+                style={{
+                  padding: '8px 18px',
+                  borderRadius: '10px',
+                  background: '#FFF7ED',
+                  border: '1.5px solid #FDBA74',
+                  color: '#C2410C',
+                  fontSize: '14px',
+                  fontWeight: 800,
+                  letterSpacing: '0.08em',
+                  display: 'flex',
+                }}
+              >
+                {`☑️ CHECKLIST B2B • ${category}`}
+              </div>
+              <span style={{ fontSize: '14px', fontWeight: 800, color: '#1B4D3E', letterSpacing: '0.06em' }}>
+                SALVE PARA CONSULTAR ANTES DO ENVIO
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', width: '952px' }}>
+              <span
+                style={{
+                  fontSize: '52px',
+                  fontWeight: 800,
+                  lineHeight: 1.06,
+                  letterSpacing: '-0.03em',
+                  color: '#1C1917',
+                }}
+              >
+                {firstHalf}
+              </span>
+              <span
+                style={{
+                  fontSize: '52px',
+                  fontWeight: 800,
+                  lineHeight: 1.06,
+                  letterSpacing: '-0.03em',
+                  color: '#C2410C',
+                }}
+              >
+                {secondHalf}
+              </span>
+            </div>
+          </div>
+
+          {/* LISTA DE 5 ITENS DE AUDITORIA */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', width: '952px' }}>
+            {dynamicChecklist.slice(0, 5).map((item, idx) => {
+              const isOdd = idx % 2 === 1;
+              return (
+                <div
+                  key={idx}
+                  style={{
+                    width: '952px',
+                    borderRadius: '22px',
+                    background: '#FFFFFF',
+                    border: '1.5px solid #E7E0D6',
+                    borderLeft: isOdd ? '8px solid #C2410C' : '8px solid #1B4D3E',
+                    padding: '20px 26px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    boxShadow: '0 8px 20px rgba(28,25,23,0.04)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '20px', width: '740px' }}>
+                    <div
+                      style={{
+                        width: '48px',
+                        height: '48px',
+                        borderRadius: '14px',
+                        background: isOdd ? '#FFF7ED' : '#ECFDF5',
+                        color: isOdd ? '#C2410C' : '#1B4D3E',
+                        fontSize: '20px',
+                        fontWeight: 800,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {`0${idx + 1}`}
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', width: '670px' }}>
+                      <span style={{ fontSize: '21px', fontWeight: 800, color: '#0F172A', lineHeight: 1.2 }}>
+                        {item.title}
+                      </span>
+                      <span style={{ fontSize: '15px', fontWeight: 500, color: '#57534E', lineHeight: 1.3 }}>
+                        {item.detail}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      padding: '7px 14px',
+                      borderRadius: '999px',
+                      background: isOdd ? '#FFEDD5' : '#D1FAE5',
+                      color: isOdd ? '#9A3412' : '#065F46',
+                      fontSize: '12px',
+                      fontWeight: 800,
+                      letterSpacing: '0.05em',
+                      display: 'flex',
+                    }}
+                  >
+                    {item.tag}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* RODAPÉ ESCURO DE CONVERSÃO */}
+          <div
+            style={{
+              width: '952px',
+              borderRadius: '24px',
+              background: '#113328',
+              padding: '22px 30px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+              <span style={{ fontSize: '18px', fontWeight: 800, color: '#FFFFFF' }}>
+                Automatize todo este checklist no SmartBid Hub
+              </span>
+              <span style={{ fontSize: '14px', fontWeight: 500, color: '#A7F3D0' }}>
+                FPV por CCT • CRM Comercial • Proposta por Link • Contratos
+              </span>
+            </div>
+            <div
+              style={{
+                padding: '13px 26px',
+                borderRadius: '999px',
+                background: '#EA580C',
+                color: '#FFFFFF',
+                fontSize: '16px',
+                fontWeight: 800,
+                display: 'flex',
+              }}
+            >
+              30 dias grátis →
+            </div>
+          </div>
+        </div>
+      ),
+      { width: 1080, height: 1350, fonts }
+    );
+  }
+
+  // ============================================================================
+  // MODELO 06: EXECUTIVO CARBONO & ÂMBAR — RAIO-X DE DIRETORIA (style=darkgold) — 1080 x 1350 px
+  // ============================================================================
+  if (resolvedStyle === 'darkgold') {
+    const { whitePart, orangePart } = splitUpperHeadline(rawTitle, 10);
+
+    return new ImageResponse(
+      (
+        <div
+          style={{
+            width: '1080px',
+            height: '1350px',
+            position: 'relative',
+            overflow: 'hidden',
+            background: 'linear-gradient(160deg, #17191F 0%, #0E1015 58%, #08090C 100%)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            padding: '64px 66px 56px 66px',
+            fontFamily: '"Plus Jakarta Sans", sans-serif',
+          }}
+        >
+          <div
+            style={{
+              position: 'absolute',
+              top: '-140px',
+              right: '-140px',
+              width: '540px',
+              height: '540px',
+              borderRadius: '9999px',
+              background: 'radial-gradient(circle, rgba(245,158,11,0.22) 0%, rgba(245,158,11,0) 70%)',
+              display: 'flex',
+            }}
+          />
+
+          {/* TOPO */}
+          <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '24px', width: '948px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '948px' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  padding: '9px 20px',
+                  borderRadius: '999px',
+                  background: 'rgba(245,158,11,0.12)',
+                  border: '1px solid rgba(251,191,36,0.38)',
+                }}
+              >
+                <div style={{ width: '9px', height: '9px', borderRadius: '999px', background: '#FBBF24', display: 'flex' }} />
+                <span style={{ fontSize: '14px', fontWeight: 800, color: '#FDE68A', letterSpacing: '0.09em' }}>
+                  {`RAIO-X DE DIRETORIA • ${category}`}
+                </span>
+              </div>
+
+              <span style={{ fontSize: '14px', fontWeight: 800, color: '#94A3B8', letterSpacing: '0.08em' }}>
+                SMARTBID INTELLIGENCE
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', width: '948px' }}>
+              <div
+                style={{
+                  fontFamily: '"Archivo Black", sans-serif',
+                  fontSize: '54px',
+                  lineHeight: 1.02,
+                  letterSpacing: '-0.02em',
+                  color: '#F8FAFC',
+                  display: 'flex',
+                  width: '948px',
+                }}
+              >
+                {whitePart}
+              </div>
+              <div
+                style={{
+                  fontFamily: '"Archivo Black", sans-serif',
+                  fontSize: '54px',
+                  lineHeight: 1.02,
+                  letterSpacing: '-0.02em',
+                  color: '#FBBF24',
+                  display: 'flex',
+                  width: '948px',
+                }}
+              >
+                {orangePart}
+              </div>
+            </div>
+          </div>
+
+          {/* CENTRO: BIG KPI + 3 CARTÕES EXECUTIVOS */}
+          <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '20px', width: '948px' }}>
+            <div
+              style={{
+                width: '948px',
+                borderRadius: '28px',
+                background: 'linear-gradient(135deg, #20242D 0%, #14171D 100%)',
+                border: '1.5px solid rgba(251,191,36,0.42)',
+                padding: '34px 38px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '32px',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  paddingRight: '32px',
+                  borderRight: '1.5px solid rgba(255,255,255,0.12)',
+                  minWidth: '250px',
+                }}
+              >
+                <span style={{ fontFamily: '"Archivo Black", sans-serif', fontSize: '64px', color: '#FBBF24', lineHeight: 1.0 }}>
+                  {deck.bigKpiValue}
+                </span>
+                <span style={{ fontSize: '13px', fontWeight: 800, color: '#FDE68A', letterSpacing: '0.08em', marginTop: '8px' }}>
+                  {deck.bigKpiLabel}
+                </span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: 1 }}>
+                <span style={{ fontSize: '13px', fontWeight: 800, color: '#94A3B8', letterSpacing: '0.08em' }}>
+                  IMPACTO DIRETO NO RESULTADO OPERACIONAL
+                </span>
+                <span style={{ fontSize: '23px', fontWeight: 700, color: '#F8FAFC', lineHeight: 1.32 }}>
+                  {deck.bigKpiContext}
+                </span>
+              </div>
+            </div>
+
+            {cards.slice(0, 3).map((c, idx) => (
+              <div
+                key={idx}
+                style={{
+                  width: '948px',
+                  borderRadius: '22px',
+                  background: 'rgba(255,255,255,0.04)',
+                  border: '1px solid rgba(255,255,255,0.10)',
+                  padding: '24px 30px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '20px', width: '710px' }}>
+                  <div
+                    style={{
+                      width: '12px',
+                      height: '46px',
+                      borderRadius: '99px',
+                      background: idx === 0 ? '#FBBF24' : idx === 1 ? '#10B981' : '#FF7838',
+                      display: 'flex',
+                    }}
+                  />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <span style={{ fontSize: '22px', fontWeight: 800, color: '#FFFFFF' }}>{c.title}</span>
+                    <span style={{ fontSize: '16px', fontWeight: 500, color: '#CBD5E1' }}>{c.subtitle}</span>
+                  </div>
+                </div>
+                <div
+                  style={{
+                    padding: '10px 18px',
+                    borderRadius: '12px',
+                    background: 'rgba(251,191,36,0.14)',
+                    color: '#FDE68A',
+                    fontSize: '16px',
+                    fontWeight: 800,
+                    display: 'flex',
+                  }}
+                >
+                  {c.metric}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* RODAPÉ */}
+          <div
+            style={{
+              width: '948px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingTop: '18px',
+              borderTop: '1px solid rgba(255,255,255,0.12)',
+            }}
+          >
+            <span style={{ fontSize: '16px', fontWeight: 700, color: '#CBD5E1' }}>
+              smartbidhub.com.br  •  {deck.seriesTag}
+            </span>
+            <div
+              style={{
+                padding: '15px 30px',
+                borderRadius: '999px',
+                background: '#F59E0B',
+                color: '#090D16',
+                fontSize: '17px',
+                fontWeight: 800,
+                display: 'flex',
+              }}
+            >
+              Liberar 30 dias grátis →
+            </div>
+          </div>
+        </div>
+      ),
+      { width: 1080, height: 1350, fonts }
+    );
+  }
+
+  // ============================================================================
+  // MODELO 07: BLUEPRINT TÉCNICO & QUADRO DE ENGENHARIA (style=blueprint) — Azul Royal 1080 x 1350 px
+  // ============================================================================
+  if (resolvedStyle === 'blueprint') {
+    const { whitePart, orangePart } = splitUpperHeadline(rawTitle, 10);
+
+    return new ImageResponse(
+      (
+        <div
+          style={{
+            width: '1080px',
+            height: '1350px',
+            position: 'relative',
+            overflow: 'hidden',
+            background: 'linear-gradient(150deg, #133876 0%, #0B224A 55%, #06132B 100%)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            padding: '62px 64px 56px 64px',
+            fontFamily: '"Plus Jakarta Sans", sans-serif',
+          }}
+        >
+          {/* Círculos Técnicos de Engenharia */}
+          <div
+            style={{
+              position: 'absolute',
+              top: '-240px',
+              right: '-200px',
+              width: '700px',
+              height: '700px',
+              borderRadius: '9999px',
+              border: '1px solid rgba(56,189,248,0.18)',
+              display: 'flex',
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              bottom: '-280px',
+              left: '-200px',
+              width: '760px',
+              height: '760px',
+              borderRadius: '9999px',
+              border: '1px solid rgba(56,189,248,0.12)',
+              display: 'flex',
+            }}
+          />
+
+          {/* TOPO */}
+          <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '20px', width: '952px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '952px' }}>
+              <div
+                style={{
+                  padding: '9px 20px',
+                  borderRadius: '10px',
+                  background: 'rgba(56,189,248,0.15)',
+                  border: '1px solid rgba(56,189,248,0.4)',
+                  color: '#7DD3FC',
+                  fontSize: '14px',
+                  fontWeight: 800,
+                  letterSpacing: '0.08em',
+                  display: 'flex',
+                }}
+              >
+                {`📐 QUADRO TÉCNICO • ${category}`}
+              </div>
+              <span style={{ fontSize: '14px', fontWeight: 700, color: '#BAE6FD' }}>
+                {deck.seriesTag}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', width: '952px' }}>
+              <div
+                style={{
+                  fontFamily: '"Archivo Black", sans-serif',
+                  fontSize: '52px',
+                  lineHeight: 1.02,
+                  color: '#FFFFFF',
+                  display: 'flex',
+                  width: '952px',
+                }}
+              >
+                {whitePart}
+              </div>
+              <div
+                style={{
+                  fontFamily: '"Archivo Black", sans-serif',
+                  fontSize: '52px',
+                  lineHeight: 1.02,
+                  color: '#38BDF8',
+                  display: 'flex',
+                  width: '952px',
+                }}
+              >
+                {orangePart}
+              </div>
+            </div>
+
+            <span style={{ fontSize: '19px', fontWeight: 500, color: '#CBD5E1', lineHeight: 1.38 }}>
+              {dynamicThesis}
+            </span>
+          </div>
+
+          {/* CENTRO: TABELA DE ARQUITETURA TÉCNICA */}
+          <div
+            style={{
+              position: 'relative',
+              width: '952px',
+              borderRadius: '26px',
+              overflow: 'hidden',
+              background: '#FFFFFF',
+              border: '2px solid rgba(125,211,252,0.45)',
+              boxShadow: '0 24px 55px rgba(2,6,23,0.45)',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            <div
+              style={{
+                background: '#0F295C',
+                padding: '18px 26px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                color: '#FFFFFF',
+                fontSize: '13px',
+                fontWeight: 800,
+                letterSpacing: '0.08em',
+                width: '952px',
+              }}
+            >
+              <span style={{ width: '280px' }}>RUBRICA / ETAPA CRÍTICA</span>
+              <span style={{ width: '430px' }}>PARÂMETRO TÉCNICO DE REFERÊNCIA</span>
+              <span style={{ width: '170px', textAlign: 'right' }}>IMPACTO B2B</span>
+            </div>
+
+            {dynamicBlueprintRows.map((row, idx) => (
+              <div
+                key={idx}
+                style={{
+                  padding: '24px 26px',
+                  background: idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC',
+                  borderBottom: idx < dynamicBlueprintRows.length - 1 ? '1px solid #E2E8F0' : 'none',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  width: '952px',
+                }}
+              >
+                <span style={{ width: '280px', fontSize: '18px', fontWeight: 800, color: '#0F172A', lineHeight: 1.25 }}>
+                  {row.rubric}
+                </span>
+                <span style={{ width: '430px', fontSize: '16px', fontWeight: 600, color: '#475569', lineHeight: 1.32 }}>
+                  {row.rule}
+                </span>
+                <div style={{ width: '170px', display: 'flex', justifyContent: 'flex-end' }}>
+                  <span
+                    style={{
+                      padding: '7px 14px',
+                      borderRadius: '999px',
+                      background: '#EFF6FF',
+                      color: '#1D4ED8',
+                      fontSize: '13px',
+                      fontWeight: 800,
+                    }}
+                  >
+                    {row.impact}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* RODAPÉ */}
+          <div
+            style={{
+              width: '952px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <div style={{ display: 'flex', gap: '14px' }}>
+              {deck.bottomBadges.map((b, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      padding: '10px 18px',
+                      borderRadius: '12px',
+                      background: 'rgba(255,255,255,0.08)',
+                      border: '1px solid rgba(255,255,255,0.16)',
+                      color: '#E0F2FE',
+                      fontSize: '15px',
+                      fontWeight: 700,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                    }}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                      <path d="M5 13L9 17L19 7" stroke="#38BDF8" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    <span>{b}</span>
+                  </div>
+              ))}
+            </div>
+
+            <div
+              style={{
+                padding: '15px 30px',
+                borderRadius: '999px',
+                background: '#FF6B1A',
+                color: '#FFFFFF',
+                fontSize: '17px',
+                fontWeight: 800,
+                display: 'flex',
+              }}
+            >
+              Testar no SmartBid →
+            </div>
+          </div>
+        </div>
+      ),
+      { width: 1080, height: 1350, fonts }
+    );
+  }
+
+  // ============================================================================
+  // MODELO 08: PÔSTER EDITORIAL SUÍÇO ALTO CONTRASTE (style=minimal) — Branco Puro 1080 x 1350 px
+  // ============================================================================
+  if (resolvedStyle === 'minimal') {
+    const { firstHalf, secondHalf } = splitSentenceHeadline(rawTitle, 10);
+
+    return new ImageResponse(
+      (
+        <div
+          style={{
+            width: '1080px',
+            height: '1350px',
+            background: '#FFFFFF',
+            padding: '38px',
+            display: 'flex',
+            fontFamily: '"Plus Jakarta Sans", sans-serif',
+          }}
+        >
+          <div
+            style={{
+              width: '1004px',
+              height: '1274px',
+              borderRadius: '32px',
+              border: '2.5px solid #0F172A',
+              padding: '50px 54px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}
+          >
+            {/* Header Suíço */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingBottom: '26px',
+                borderBottom: '2px solid #0F172A',
+                width: '896px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ width: '18px', height: '18px', background: '#1B4D3E', borderRadius: '4px', display: 'flex' }} />
+                <span style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', letterSpacing: '0.12em' }}>
+                  SMARTBID HUB // CADERNO EXECUTIVO
+                </span>
+              </div>
+              <div
+                style={{
+                  padding: '7px 18px',
+                  borderRadius: '999px',
+                  background: '#E05A1B',
+                  color: '#FFFFFF',
+                  fontSize: '13px',
+                  fontWeight: 800,
+                  letterSpacing: '0.08em',
+                  display: 'flex',
+                }}
+              >
+                {category}
+              </div>
+            </div>
+
+            {/* Manchete Gigante + Tese */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '28px', width: '896px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', width: '896px' }}>
+                <span
+                  style={{
+                    fontSize: '64px',
+                    fontWeight: 800,
+                    lineHeight: 1.03,
+                    letterSpacing: '-0.04em',
+                    color: '#0F172A',
+                  }}
+                >
+                  {firstHalf}
+                </span>
+                <span
+                  style={{
+                    fontSize: '64px',
+                    fontWeight: 800,
+                    lineHeight: 1.03,
+                    letterSpacing: '-0.04em',
+                    color: '#1B4D3E',
+                  }}
+                >
+                  {secondHalf}
+                </span>
+              </div>
+
+              <div
+                style={{
+                  borderLeft: '6px solid #E05A1B',
+                  paddingLeft: '24px',
+                  display: 'flex',
+                  width: '860px',
+                }}
+              >
+                <span style={{ fontSize: '23px', fontWeight: 600, color: '#334155', lineHeight: 1.38 }}>
+                  {dynamicThesis}
+                </span>
+              </div>
+            </div>
+
+            {/* 3 Colunas Arquiteturais */}
+            <div
+              style={{
+                display: 'flex',
+                gap: '22px',
+                paddingTop: '28px',
+                borderTop: '1.5px solid #CBD5E1',
+                width: '896px',
+              }}
+            >
+              {cards.slice(0, 3).map((c, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    flex: 1,
+                    background: '#F8FAFC',
+                    borderRadius: '20px',
+                    padding: '24px',
+                    border: '1px solid #E2E8F0',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ fontFamily: '"Archivo Black", sans-serif', fontSize: '28px', color: '#E05A1B' }}>
+                      {`0${idx + 1}`}
+                    </span>
+                    <span style={{ fontSize: '13px', fontWeight: 800, color: '#1B4D3E' }}>{c.metric}</span>
+                  </div>
+                  <span style={{ fontSize: '20px', fontWeight: 800, color: '#0F172A', lineHeight: 1.2 }}>
+                    {c.title}
+                  </span>
+                  <span style={{ fontSize: '15px', fontWeight: 500, color: '#475569', lineHeight: 1.32 }}>
+                    {c.subtitle}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Barra Sólida Esmeralda */}
+            <div
+              style={{
+                width: '896px',
+                borderRadius: '22px',
+                background: '#1B4D3E',
+                padding: '24px 32px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                <span style={{ fontSize: '20px', fontWeight: 800, color: '#FFFFFF' }}>
+                  Do cálculo da CCT à assinatura da proposta comercial
+                </span>
+                <span style={{ fontSize: '14px', fontWeight: 600, color: '#A7F3D0' }}>
+                  smartbidhub.com.br  •  Experimente sem cartão de crédito
+                </span>
+              </div>
+              <div
+                style={{
+                  padding: '14px 28px',
+                  borderRadius: '999px',
+                  background: '#FF6B1A',
+                  color: '#FFFFFF',
+                  fontSize: '17px',
+                  fontWeight: 800,
+                  display: 'flex',
+                }}
+              >
+                30 dias grátis →
+              </div>
+            </div>
+          </div>
+        </div>
+      ),
+      { width: 1080, height: 1350, fonts }
+    );
+  }
+
+  // ============================================================================
+  // MODELO 05: VITRINE HERO + 6 TELAS REAIS DO SISTEMA (style=lphero) — 1080 x 1350 px
   // ============================================================================
   if (resolvedStyle === 'lphero') {
     const { whitePart, orangePart } = splitUpperHeadline(rawTitle);
-    const textKey = `${slug} ${rawTitle}`.toLowerCase();
 
-    const LPHERO_SCREENS = ['fpv_table', 'proposals_radar', 'sales_funnel', 'annual_pipeline'] as const;
+    const LPHERO_SCREENS = [
+      'fpv_table',
+      'proposals_radar',
+      'sales_funnel',
+      'annual_pipeline',
+      'pic_implantation',
+      'cct_database',
+    ] as const;
     type LpHeroScreen = (typeof LPHERO_SCREENS)[number];
 
-    let screenVariant: LpHeroScreen = LPHERO_SCREENS[Math.floor(chronoIdx / 3) % LPHERO_SCREENS.length];
+    let screenVariant: LpHeroScreen = deck.preferredScreen;
     if (
       rawScreenParam === 'fpv_table' ||
       rawScreenParam === 'proposals_radar' ||
       rawScreenParam === 'sales_funnel' ||
-      rawScreenParam === 'annual_pipeline'
+      rawScreenParam === 'annual_pipeline' ||
+      rawScreenParam === 'pic_implantation' ||
+      rawScreenParam === 'cct_database'
     ) {
       screenVariant = rawScreenParam;
-    } else if (/funil|prospec|visita|lead|convers/i.test(textKey)) {
-      screenVariant = 'sales_funnel';
-    } else if (/revis|rev-01|controle de proposta|rastre|abertura|vendedor/i.test(textKey)) {
-      screenVariant = 'proposals_radar';
-    } else if (/anual|repactua|reajuste|diss[ií]dio|reforma|ibs|cbs/i.test(textKey)) {
-      screenVariant = 'annual_pipeline';
+    } else if (deck.preferredScreen === 'fpv_table' && chronoIdx % 2 === 1) {
+      screenVariant = LPHERO_SCREENS[chronoIdx % LPHERO_SCREENS.length];
     }
 
-    const subtitleByVariant: Record<typeof screenVariant, string> = {
+    const subtitleByVariant: Record<LpHeroScreen, string> = {
       fpv_table:
         'Pare de enviar seu Excel interno para o setor de Compras. Gere o Extrato Analítico Auditável (Montantes A, B, BDI e Impostos) em 1 clique:',
       proposals_radar:
@@ -533,16 +1653,22 @@ export async function GET(request: Request) {
         'Visualize a conversão real de Leads → Contatos → Visitas Técnicas → Propostas Emitidas → Contratos Fechados em tempo real:',
       annual_pipeline:
         'Controle o pipeline anual de orçamentos, alertas de data-base da CCT e simule a transição PIS/COFINS → IBS/CBS 2027 sem perder margem:',
+      pic_implantation:
+        'Transforme propostas aprovadas em contratos ativos sem ruído entre Comercial, RH/DP, Compras de EPIs e Supervisão Operacional:',
+      cct_database:
+        'Vincule pisos salariais, adicionais, vale-refeição e benefícios obrigatórios de cada sindicato diretamente na linha do posto:',
     };
 
-    const pillsByVariant: Record<typeof screenVariant, [string, string, string]> = {
+    const pillsByVariant: Record<LpHeroScreen, [string, string, string]> = {
       fpv_table: ['Protege seu Excel interno', 'Padrão Compras B2B & Editais', '⚡ Gerado em 1 clique na FPV'],
       proposals_radar: ['Histórico REV-01 e REV-02', 'Rastreio de Leitura ao Vivo', '⚡ Radar de Metas & Conversão'],
       sales_funnel: ['5 Etapas do Funil B2B', 'Gestão de Visitas & ATAs', '⚡ Taxa de Fechamento ao Vivo'],
       annual_pipeline: ['Alerta Automático de CCT', 'Simulador IBS + CBS 2027', '⚡ Memória de Repactuação'],
+      pic_implantation: ['Handover Comercial → Operação', 'SLA de RH, ASO & Enxoval', '⚡ Kanban PIC em Tempo Real'],
+      cct_database: ['Pisos & Benefícios por Região', 'Lupa Auditável de Encargos', '⚡ Atualização Rápida na FPV'],
     };
 
-    const windowBarByVariant: Record<typeof screenVariant, { url: string; badge1: string; badge2: string }> = {
+    const windowBarByVariant: Record<LpHeroScreen, { url: string; badge1: string; badge2: string }> = {
       fpv_table: {
         url: 'app.smartbidhub.com.br • Extrato da Proposta #FPV-2027',
         badge1: 'Memória Auditada por CCT',
@@ -562,6 +1688,16 @@ export async function GET(request: Request) {
         url: 'app.smartbidhub.com.br • Pipeline de Orçamentos Anuais & Repactuação',
         badge1: 'Motor Tributário 2027 Ativo',
         badge2: '3 CCTs com Data-Base no Mês',
+      },
+      pic_implantation: {
+        url: 'app.smartbidhub.com.br • Implantação de Contratos (PIC)',
+        badge1: '12 Postos em Mobilização',
+        badge2: 'SLA Operacional: 98.4%',
+      },
+      cct_database: {
+        url: 'app.smartbidhub.com.br • Central Inteligente de Convenções Coletivas (CCT)',
+        badge1: 'Cargos & Benefícios Homologados',
+        badge2: 'Vínculo Direto com a FPV',
       },
     };
 
@@ -591,7 +1727,6 @@ export async function GET(request: Request) {
               background: 'linear-gradient(145deg, #1E5D47 0%, #0E3427 48%, #071D15 100%)',
             }}
           >
-            {/* Arcos Concêntricos da LP */}
             <div
               style={{
                 position: 'absolute',
@@ -607,20 +1742,6 @@ export async function GET(request: Request) {
             <div
               style={{
                 position: 'absolute',
-                top: '-340px',
-                left: '-440px',
-                width: '1400px',
-                height: '1400px',
-                borderRadius: '9999px',
-                border: '1px solid rgba(255,255,255,0.04)',
-                display: 'flex',
-              }}
-            />
-
-            {/* Brilho Âmbar Inferior Direito da LP */}
-            <div
-              style={{
-                position: 'absolute',
                 bottom: '-160px',
                 right: '-160px',
                 width: '520px',
@@ -631,7 +1752,7 @@ export async function GET(request: Request) {
               }}
             />
 
-            {/* TOPO: Tag + Manchete Archivo Black Caixa Alta (Creme #F5EFE6 + Laranja #FF7838) + 3 Pílulas */}
+            {/* TOPO */}
             <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '20px', width: '916px' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '916px' }}>
                 <div
@@ -660,20 +1781,17 @@ export async function GET(request: Request) {
                     fontSize: '15px',
                     fontWeight: 800,
                     display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
                   }}
                 >
                   <span>Teste grátis de 30 dias ↗</span>
                 </div>
               </div>
 
-              {/* Manchete em Archivo Black Uppercase (idêntica ao Slide 01 aprovado) */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '916px', marginTop: '2px' }}>
                 <div
                   style={{
                     fontFamily: '"Archivo Black", "Plus Jakarta Sans", sans-serif',
-                    fontSize: '54px',
+                    fontSize: '52px',
                     fontWeight: 400,
                     lineHeight: 1.0,
                     letterSpacing: '-0.025em',
@@ -687,7 +1805,7 @@ export async function GET(request: Request) {
                 <div
                   style={{
                     fontFamily: '"Archivo Black", "Plus Jakarta Sans", sans-serif',
-                    fontSize: '54px',
+                    fontSize: '52px',
                     fontWeight: 400,
                     lineHeight: 1.0,
                     letterSpacing: '-0.025em',
@@ -700,7 +1818,6 @@ export async function GET(request: Request) {
                 </div>
               </div>
 
-              {/* Subtítulo Executivo */}
               <div
                 style={{
                   fontSize: '20px',
@@ -714,7 +1831,6 @@ export async function GET(request: Request) {
                 {subtitleByVariant[screenVariant]}
               </div>
 
-              {/* 3 Pílulas de Benefício */}
               <div style={{ display: 'flex', gap: '14px', width: '916px' }}>
                 {[0, 1].map((pillIdx) => (
                   <div
@@ -755,7 +1871,7 @@ export async function GET(request: Request) {
               </div>
             </div>
 
-            {/* BASE: JANELA REALISTA DO SISTEMA SMARTBID (100% DADOS SINTÉTICOS DE DEMONSTRAÇÃO) */}
+            {/* JANELA DO SISTEMA */}
             <div
               style={{
                 position: 'relative',
@@ -778,7 +1894,6 @@ export async function GET(request: Request) {
                   width: '888px',
                 }}
               >
-                {/* Barra superior do navegador app.smartbidhub.com.br */}
                 <div
                   style={{
                     background: '#F8FAFC',
@@ -827,7 +1942,6 @@ export async function GET(request: Request) {
                 </div>
 
                 {screenVariant === 'proposals_radar' ? (
-                  /* TELA 2: PROPOSTAS COMERCIAIS, REVISÕES (REV-01/REV-02) & RADAR DE METAS */
                   <div style={{ padding: '18px 22px 24px 22px', display: 'flex', flexDirection: 'column', gap: '14px', width: '888px' }}>
                     <div
                       style={{
@@ -842,234 +1956,82 @@ export async function GET(request: Request) {
                       }}
                     >
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span
-                            style={{
-                              fontSize: '10px',
-                              fontWeight: 800,
-                              padding: '3px 9px',
-                              borderRadius: '99px',
-                              background: 'rgba(255,255,255,0.14)',
-                            }}
-                          >
-                            META CORPORATIVA
-                          </span>
-                          <span style={{ fontSize: '12px', color: '#BFDBFE', fontWeight: 600 }}>
-                            Cockpit Executivo de Conversão & Pipeline
-                          </span>
-                        </div>
-                        <div style={{ display: 'flex', gap: '10px', marginTop: '2px' }}>
-                          <div
-                            style={{
-                              background: 'rgba(255,255,255,0.09)',
-                              border: '1px solid rgba(255,255,255,0.15)',
-                              borderRadius: '10px',
-                              padding: '7px 12px',
-                              display: 'flex',
-                              flexDirection: 'column',
-                            }}
-                          >
-                            <span style={{ fontSize: '10px', color: '#93C5FD', fontWeight: 700 }}>PROJEÇÃO MENSAL (RUN-RATE)</span>
+                        <span style={{ fontSize: '11px', fontWeight: 800, color: '#BFDBFE' }}>
+                          META CORPORATIVA • COCKPIT EXECUTIVO DE CONVERSÃO
+                        </span>
+                        <div style={{ display: 'flex', gap: '10px' }}>
+                          <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '10px', padding: '7px 12px', display: 'flex', flexDirection: 'column' }}>
+                            <span style={{ fontSize: '10px', color: '#93C5FD', fontWeight: 700 }}>RUN-RATE MENSAL</span>
                             <span style={{ fontSize: '15px', fontWeight: 800 }}>R$ 784.500,00</span>
                           </div>
-                          <div
-                            style={{
-                              background: 'rgba(255,255,255,0.09)',
-                              border: '1px solid rgba(255,255,255,0.15)',
-                              borderRadius: '10px',
-                              padding: '7px 12px',
-                              display: 'flex',
-                              flexDirection: 'column',
-                            }}
-                          >
-                            <span style={{ fontSize: '10px', color: '#93C5FD', fontWeight: 700 }}>PIPELINE EM NEGOCIAÇÃO</span>
+                          <div style={{ background: 'rgba(255,255,255,0.1)', borderRadius: '10px', padding: '7px 12px', display: 'flex', flexDirection: 'column' }}>
+                            <span style={{ fontSize: '10px', color: '#93C5FD', fontWeight: 700 }}>EM NEGOCIAÇÃO</span>
                             <span style={{ fontSize: '15px', fontWeight: 800 }}>R$ 1.840.200,00</span>
                           </div>
                         </div>
                       </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                          <span style={{ fontSize: '10px', color: '#93C5FD', fontWeight: 700 }}>FATURAMENTO ACEITO / META</span>
-                          <span style={{ fontSize: '24px', fontWeight: 800 }}>R$ 312.800,00</span>
-                          <span style={{ fontSize: '11px', color: '#CBD5E1' }}>Meta Mensal: R$ 400.000,00</span>
-                        </div>
-                        <div
-                          style={{
-                            background: 'rgba(255,255,255,0.09)',
-                            borderRadius: '12px',
-                            padding: '8px 14px',
-                            border: '1px solid rgba(255,255,255,0.16)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                          }}
-                        >
-                          <span style={{ fontSize: '20px', fontWeight: 800, color: '#FBBF24' }}>78.2%</span>
-                          <span style={{ fontSize: '10px', fontWeight: 800, color: '#FDE68A' }}>RITMO FORTE</span>
-                        </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                        <span style={{ fontSize: '10px', color: '#93C5FD', fontWeight: 700 }}>ACEITO NO MÊS</span>
+                        <span style={{ fontSize: '24px', fontWeight: 800 }}>R$ 312.800,00</span>
+                        <span style={{ fontSize: '11px', color: '#FDE68A', fontWeight: 700 }}>78.2% da Meta</span>
                       </div>
                     </div>
 
-                    {/* Tabela de Propostas Comerciais e Revisões (Dados Sintéticos) */}
-                    <div
-                      style={{
-                        borderRadius: '12px',
-                        overflow: 'hidden',
-                        border: '1px solid #CBD5E1',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        width: '844px',
-                      }}
-                    >
-                      <div
-                        style={{
-                          background: '#163B88',
-                          padding: '10px 16px',
-                          display: 'flex',
-                          fontSize: '10px',
-                          fontWeight: 800,
-                          color: '#FFFFFF',
-                          width: '844px',
-                        }}
-                      >
+                    <div style={{ borderRadius: '12px', overflow: 'hidden', border: '1px solid #CBD5E1', display: 'flex', flexDirection: 'column', width: '844px' }}>
+                      <div style={{ background: '#163B88', padding: '10px 16px', display: 'flex', fontSize: '10px', fontWeight: 800, color: '#FFFFFF', width: '844px' }}>
                         <span style={{ width: '155px' }}>FPV REFERÊNCIA</span>
-                        <span style={{ width: '250px' }}>CLIENTE (DEMONSTRAÇÃO B2B)</span>
-                        <span style={{ width: '140px' }}>RESPONSÁVEL</span>
-                        <span style={{ width: '120px' }}>VALOR MENSAL</span>
+                        <span style={{ width: '250px' }}>CLIENTE CORPORATIVO</span>
+                        <span style={{ width: '140px' }}>EXECUTIVO</span>
+                        <span style={{ width: '120px' }}>MENSAL</span>
                         <span style={{ width: '95px' }}>STATUS</span>
-                        <span style={{ width: '52px' }}>RASTREIO</span>
+                        <span style={{ width: '52px' }}>LEITURA</span>
                       </div>
-
                       {[
-                        {
-                          ref: 'FPV-108-REV-02',
-                          client: 'Condomínio Corporate Tower',
-                          owner: 'Lucas Mendes',
-                          val: 'R$ 42.890,00',
-                          status: 'APROVADA',
-                          track: 'Lida 4x',
-                          muted: false,
-                        },
-                        {
-                          ref: 'FPV-108-REV-01',
-                          client: 'Condomínio Corporate Tower',
-                          owner: 'Lucas Mendes',
-                          val: 'R$ 45.120,00',
-                          status: 'REVISADA v1',
-                          track: 'Salvo',
-                          muted: true,
-                        },
-                        {
-                          ref: 'FPV-107-REV-01',
-                          client: 'Indústria Metalúrgica Atlas S/A',
-                          owner: 'Camila Rocha',
-                          val: 'R$ 68.450,00',
-                          status: 'APROVADA',
-                          track: 'Lida 6x',
-                          muted: false,
-                        },
-                        {
-                          ref: 'FPV-106-REV-01',
-                          client: 'Centro Logístico Sul Brasil',
-                          owner: 'Rafael Costa',
-                          val: 'R$ 31.940,00',
-                          status: 'EM ANÁLISE',
-                          track: 'Há 4 min',
-                          muted: false,
-                        },
+                        { ref: 'FPV-108-REV-02', client: 'Condomínio Corporate Tower', owner: 'Lucas Mendes', val: 'R$ 42.890,00', status: 'APROVADA', track: 'Lida 4x' },
+                        { ref: 'FPV-108-REV-01', client: 'Condomínio Corporate Tower', owner: 'Lucas Mendes', val: 'R$ 45.120,00', status: 'REVISADA v1', track: 'Histórico' },
+                        { ref: 'FPV-107-REV-01', client: 'Indústria Metalúrgica Atlas', owner: 'Camila Rocha', val: 'R$ 68.450,00', status: 'APROVADA', track: 'Lida 6x' },
+                        { ref: 'FPV-106-REV-01', client: 'Centro Logístico Sul Brasil', owner: 'Rafael Costa', val: 'R$ 31.940,00', status: 'EM ANÁLISE', track: 'Há 4 min' },
                       ].map((row, idx) => (
-                        <div
-                          key={idx}
-                          style={{
-                            padding: '12px 16px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            borderBottom: idx < 3 ? '1px solid #E2E8F0' : 'none',
-                            fontSize: '12px',
-                            background: row.muted ? '#F8FAFC' : '#FFFFFF',
-                            width: '844px',
-                          }}
-                        >
-                          <span style={{ width: '155px', fontWeight: 800, color: row.muted ? '#64748B' : '#0F172A' }}>{row.ref}</span>
-                          <span style={{ width: '250px', fontWeight: 700, color: row.muted ? '#64748B' : '#1E293B' }}>{row.client}</span>
+                        <div key={idx} style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', borderBottom: idx < 3 ? '1px solid #E2E8F0' : 'none', fontSize: '12px', background: '#FFFFFF', width: '844px' }}>
+                          <span style={{ width: '155px', fontWeight: 800, color: '#0F172A' }}>{row.ref}</span>
+                          <span style={{ width: '250px', fontWeight: 700, color: '#1E293B' }}>{row.client}</span>
                           <span style={{ width: '140px', color: '#475569', fontWeight: 600 }}>{row.owner}</span>
-                          <span style={{ width: '120px', fontWeight: 800, color: row.muted ? '#64748B' : '#163B88' }}>{row.val}</span>
-                          <span style={{ width: '95px', fontWeight: 800, color: row.muted ? '#64748B' : '#0F172A', fontSize: '10px' }}>
-                            {row.status}
-                          </span>
+                          <span style={{ width: '120px', fontWeight: 800, color: '#163B88' }}>{row.val}</span>
+                          <span style={{ width: '95px', fontWeight: 800, color: '#0F172A', fontSize: '10px' }}>{row.status}</span>
                           <span style={{ width: '52px', fontWeight: 800, color: '#059669', fontSize: '11px' }}>{row.track}</span>
                         </div>
                       ))}
                     </div>
                   </div>
                 ) : screenVariant === 'sales_funnel' ? (
-                  /* TELA 3: FUNIL COMERCIAL DE CONVERSÃO EM 5 ETAPAS (100% DADOS SINTÉTICOS) */
                   <div style={{ padding: '18px 22px 24px 22px', display: 'flex', flexDirection: 'column', gap: '14px', width: '888px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '844px' }}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                        <span style={{ fontSize: '14px', fontWeight: 800, color: '#163B88', letterSpacing: '0.04em' }}>
-                          FUNIL COMERCIAL DE CONVERSÃO (VOLUME EM QUANTIDADES)
-                        </span>
-                        <span style={{ fontSize: '10px', fontWeight: 700, color: '#64748B', letterSpacing: '0.03em' }}>
-                          JORNADA COMPLETA: PROSPECÇÃO, PRIMEIRO CONTATO, VISITAS TÉCNICAS, PROPOSTAS E FECHAMENTO
-                        </span>
-                      </div>
-                    </div>
-
+                    <span style={{ fontSize: '14px', fontWeight: 800, color: '#163B88' }}>
+                      FUNIL COMERCIAL DE CONVERSÃO B2B (JORNADA COMPLETA EM 5 ETAPAS)
+                    </span>
                     <div style={{ display: 'flex', gap: '20px', alignItems: 'center', width: '844px' }}>
-                      {/* Pirâmide Invertida em 5 Degraus */}
                       <div style={{ width: '440px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
                         {[
-                          { w: '430px', bg: '#1D4ED8', num: '240', label: 'LEADS' },
+                          { w: '430px', bg: '#1D4ED8', num: '240', label: 'LEADS MAPEADOS' },
                           { w: '360px', bg: '#4338CA', num: '68', label: 'CONTATADOS' },
-                          { w: '295px', bg: '#D97706', num: '42', label: 'VISITAS' },
-                          { w: '235px', bg: '#7E22CE', num: '96', label: 'EMITIDAS' },
+                          { w: '295px', bg: '#D97706', num: '42', label: 'VISITAS TÉCNICAS' },
+                          { w: '235px', bg: '#7E22CE', num: '96', label: 'PROPOSTAS + REV' },
                           { w: '180px', bg: '#059669', num: '18', label: 'FECHAMENTOS' },
                         ].map((st, idx) => (
-                          <div
-                            key={idx}
-                            style={{
-                              width: st.w,
-                              height: '58px',
-                              borderRadius: '12px',
-                              background: st.bg,
-                              color: '#FFFFFF',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: '10px',
-                            }}
-                          >
-                            <span style={{ fontSize: '26px', fontWeight: 800 }}>{st.num}</span>
-                            <span style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '0.06em' }}>{st.label}</span>
+                          <div key={idx} style={{ width: st.w, height: '56px', borderRadius: '12px', background: st.bg, color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+                            <span style={{ fontSize: '25px', fontWeight: 800 }}>{st.num}</span>
+                            <span style={{ fontSize: '11px', fontWeight: 800 }}>{st.label}</span>
                           </div>
                         ))}
                       </div>
-
-                      {/* 5 Cards de Taxa de Conversão */}
                       <div style={{ width: '384px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         {[
-                          { step: '1. LEADS', desc: 'Oportunidades no radar', metric: '100%', color: '#1D4ED8', bg: '#FFFFFF' },
-                          { step: '2. CONTATOS', desc: 'Primeiro contato ativo', metric: '28.3%', color: '#4338CA', bg: '#FFFFFF' },
-                          { step: '3. VISITAS', desc: 'Vistorias técnicas & ATAs', metric: '61.8%', color: '#D97706', bg: '#FFFFFF' },
-                          { step: '4. PROPOSTAS', desc: 'Propostas + revisões (REV)', metric: '228%', color: '#7E22CE', bg: '#FFFFFF' },
-                          { step: '5. VENDAS FECHADAS', desc: 'Contratos convertidos', metric: '18.5%', color: '#059669', bg: '#ECFDF5' },
+                          { step: '1. PROSPECÇÃO', desc: 'Oportunidades no radar', metric: '100%', color: '#1D4ED8' },
+                          { step: '2. CONEXÃO', desc: 'Decisores qualificados', metric: '28.3%', color: '#4338CA' },
+                          { step: '3. VISTORIA', desc: 'Levantamento & ATA', metric: '61.8%', color: '#D97706' },
+                          { step: '4. ORÇAMENTOS', desc: 'Propostas rastreadas', metric: 'Ativo', color: '#7E22CE' },
+                          { step: '5. CONTRATOS', desc: 'Taxa de conversão real', metric: '18.5%', color: '#059669' },
                         ].map((card, idx) => (
-                          <div
-                            key={idx}
-                            style={{
-                              width: '384px',
-                              height: '58px',
-                              borderRadius: '12px',
-                              border: idx === 4 ? '1px solid #A7F3D0' : '1px solid #E2E8F0',
-                              background: card.bg,
-                              padding: '0 16px',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                            }}
-                          >
+                          <div key={idx} style={{ width: '384px', height: '56px', borderRadius: '12px', border: '1px solid #E2E8F0', background: '#FFFFFF', padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                             <div style={{ display: 'flex', flexDirection: 'column' }}>
                               <span style={{ fontSize: '11px', fontWeight: 800, color: card.color }}>{card.step}</span>
                               <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>{card.desc}</span>
@@ -1080,116 +2042,144 @@ export async function GET(request: Request) {
                       </div>
                     </div>
                   </div>
-                ) : screenVariant === 'annual_pipeline' ? (
-                  /* TELA 4: PIPELINE DE ORÇAMENTOS ANUAIS, DISSÍDIO CCT & REFORMA 2027 (100% DADOS SINTÉTICOS) */
+                ) : screenVariant === 'pic_implantation' ? (
+                  /* TELA 5 (NOVA): KANBAN DE IMPLANTAÇÃO DE CONTRATO (PIC) */
                   <div style={{ padding: '18px 22px 24px 22px', display: 'flex', flexDirection: 'column', gap: '14px', width: '888px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '844px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <span style={{ fontSize: '14px', fontWeight: 800, color: '#163B88' }}>
-                          PIPELINE DE ORÇAMENTOS & CONTRATOS ANUAIS
-                        </span>
-                        <span
+                      <span style={{ fontSize: '14px', fontWeight: 800, color: '#1B4D3E' }}>
+                        PROCESSO DE IMPLANTAÇÃO DE CONTRATOS (PIC) • HANDOVER 360°
+                      </span>
+                      <span style={{ fontSize: '12px', fontWeight: 800, color: '#059669', background: '#ECFDF5', padding: '4px 12px', borderRadius: '8px' }}>
+                        Zero Atraso de Partida
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', gap: '12px', width: '844px' }}>
+                      {[
+                        {
+                          col: '1. KICK-OFF & MINUTA',
+                          accent: '#1D4ED8',
+                          items: [
+                            { c: 'Logística Atlântico', d: '06 Postos • Portaria 24h', s: 'Contrato Assinado' },
+                            { c: 'Edifício Paulista One', d: '08 Postos • Limpeza', s: 'FPV Validada' },
+                          ],
+                        },
+                        {
+                          col: '2. RH, ASO & ADMISSÃO',
+                          accent: '#D97706',
+                          items: [
+                            { c: 'Hospital Santa Clara', d: '14 Aux. Hospitalares', s: 'Exames Concluídos' },
+                            { c: 'Indústria Atlas S/A', d: '04 Vigilantes 12x36', s: 'Integração SST' },
+                          ],
+                        },
+                        {
+                          col: '3. EPIS, QUÍMICOS & START',
+                          accent: '#059669',
+                          items: [
+                            { c: 'Condomínio Alpha Park', d: 'Enxoval NR-6 + Lavadora', s: 'Operação Iniciada (OK)' },
+                            { c: 'Rede Sul Atacadista', d: 'Kit Saneantes Entregue', s: 'SLA 100% Ativo (OK)' },
+                          ],
+                        },
+                      ].map((lane, lIdx) => (
+                        <div
+                          key={lIdx}
                           style={{
-                            fontSize: '11px',
-                            fontWeight: 800,
-                            color: '#475569',
-                            background: '#F1F5F9',
-                            padding: '3px 10px',
-                            borderRadius: '6px',
+                            flex: 1,
+                            background: '#F8FAFC',
+                            borderRadius: '14px',
+                            border: '1px solid #E2E8F0',
+                            padding: '12px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '10px',
                           }}
                         >
-                          TOTAL: 94 ATIVOS
-                        </span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '2px solid #E2E8F0', paddingBottom: '8px' }}>
+                            <div style={{ width: '9px', height: '9px', borderRadius: '99px', background: lane.accent, display: 'flex' }} />
+                            <span style={{ fontSize: '11px', fontWeight: 800, color: '#0F172A' }}>{lane.col}</span>
+                          </div>
+                          {lane.items.map((card, cIdx) => (
+                            <div
+                              key={cIdx}
+                              style={{
+                                background: '#FFFFFF',
+                                borderRadius: '12px',
+                                padding: '12px',
+                                border: '1px solid #E2E8F0',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '4px',
+                              }}
+                            >
+                              <span style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>{card.c}</span>
+                              <span style={{ fontSize: '11px', fontWeight: 600, color: '#64748B' }}>{card.d}</span>
+                              <span style={{ fontSize: '11px', fontWeight: 800, color: lane.accent, marginTop: '4px' }}>{card.s}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : screenVariant === 'cct_database' ? (
+                  /* TELA 6 (NOVA): CENTRAL INTELIGENTE DE CONVENÇÕES COLETIVAS (CCT) */
+                  <div style={{ padding: '18px 22px 24px 22px', display: 'flex', flexDirection: 'column', gap: '14px', width: '888px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '844px' }}>
+                      <span style={{ fontSize: '14px', fontWeight: 800, color: '#1B4D3E' }}>
+                        BANCO DE CONVENÇÕES COLETIVAS (CCT) • PISOS, BENEFÍCIOS & INSALUBRIDADE
+                      </span>
+                      <span style={{ fontSize: '11px', fontWeight: 800, color: '#1D4ED8', background: '#EFF6FF', padding: '4px 12px', borderRadius: '8px' }}>
+                        Sincronizado à FPV
+                      </span>
+                    </div>
+                    <div style={{ borderRadius: '12px', overflow: 'hidden', border: '1px solid #CBD5E1', display: 'flex', flexDirection: 'column', width: '844px' }}>
+                      <div style={{ background: '#113328', padding: '10px 16px', display: 'flex', fontSize: '10px', fontWeight: 800, color: '#FFFFFF', width: '844px' }}>
+                        <span style={{ width: '230px' }}>SINDICATO / ABRANGÊNCIA</span>
+                        <span style={{ width: '215px' }}>FUNÇÃO NORMATIVA</span>
+                        <span style={{ width: '115px' }}>PISO BASE</span>
+                        <span style={{ width: '135px' }}>VR + CESTA</span>
+                        <span style={{ width: '115px' }}>ADICIONAL</span>
                       </div>
-                      <span
-                        style={{
-                          fontSize: '12px',
-                          fontWeight: 800,
-                          color: '#059669',
-                          background: '#ECFDF5',
-                          padding: '5px 12px',
-                          borderRadius: '8px',
-                        }}
-                      >
+                      {[
+                        { sind: 'SIEMACO / SEAC-SP (Asseio)', role: 'Auxiliar de Limpeza', wage: 'R$ 1.694,00', ben: 'R$ 26,50/d + Cesta', add: 'Insalub. 20%/40%' },
+                        { sind: 'SINDEEPRES / Portaria SP', role: 'Controlador de Acesso', wage: 'R$ 1.982,40', ben: 'R$ 28,90/d + Seg.', add: 'Noturno +20%' },
+                        { sind: 'SEAC-PR (Curitiba & Região)', role: 'Líder de Conservação', wage: 'R$ 2.180,00', ben: 'R$ 27,00/d + Saúde', add: 'Gratificação CCT' },
+                        { sind: 'SINDESP / Vigilância', role: 'Vigilante Patrimonial', wage: 'R$ 2.490,00', ben: 'R$ 38,50/d + Seguro', add: 'Pericul. +30%' },
+                      ].map((row, idx) => (
+                        <div key={idx} style={{ padding: '13px 16px', display: 'flex', alignItems: 'center', borderBottom: idx < 3 ? '1px solid #E2E8F0' : 'none', fontSize: '12px', background: '#FFFFFF', width: '844px' }}>
+                          <span style={{ width: '230px', fontWeight: 800, color: '#0F172A' }}>{row.sind}</span>
+                          <span style={{ width: '215px', fontWeight: 700, color: '#334155' }}>{row.role}</span>
+                          <span style={{ width: '115px', fontWeight: 800, color: '#1B4D3E' }}>{row.wage}</span>
+                          <span style={{ width: '135px', fontWeight: 600, color: '#475569' }}>{row.ben}</span>
+                          <span style={{ width: '115px', fontWeight: 800, color: '#C2410C', fontSize: '11px' }}>{row.add}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : screenVariant === 'annual_pipeline' ? (
+                  <div style={{ padding: '18px 22px 24px 22px', display: 'flex', flexDirection: 'column', gap: '14px', width: '888px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '844px' }}>
+                      <span style={{ fontSize: '14px', fontWeight: 800, color: '#163B88' }}>
+                        PIPELINE DE CONTRATOS ANUAIS & SIMULAÇÃO TRIBUTÁRIA
+                      </span>
+                      <span style={{ fontSize: '12px', fontWeight: 800, color: '#059669', background: '#ECFDF5', padding: '5px 12px', borderRadius: '8px' }}>
                         Receita Anual Sob Gestão: R$ 14.820.000,00
                       </span>
                     </div>
-
-                    <div
-                      style={{
-                        borderRadius: '12px',
-                        overflow: 'hidden',
-                        border: '1px solid #CBD5E1',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        width: '844px',
-                      }}
-                    >
-                      <div
-                        style={{
-                          background: '#163B88',
-                          padding: '10px 16px',
-                          display: 'flex',
-                          fontSize: '10px',
-                          fontWeight: 800,
-                          color: '#FFFFFF',
-                          width: '844px',
-                        }}
-                      >
+                    <div style={{ borderRadius: '12px', overflow: 'hidden', border: '1px solid #CBD5E1', display: 'flex', flexDirection: 'column', width: '844px' }}>
+                      <div style={{ background: '#163B88', padding: '10px 16px', display: 'flex', fontSize: '10px', fontWeight: 800, color: '#FFFFFF', width: '844px' }}>
                         <span style={{ width: '120px' }}>ID / PROPOSTA</span>
-                        <span style={{ width: '250px' }}>CLIENTE CORPORATIVO (EXEMPLO)</span>
-                        <span style={{ width: '145px' }}>REGIME / IMPOSTO</span>
-                        <span style={{ width: '130px' }}>VALOR ANUAL (12M)</span>
+                        <span style={{ width: '250px' }}>CLIENTE CORPORATIVO</span>
+                        <span style={{ width: '145px' }}>REGIME / CENÁRIO</span>
+                        <span style={{ width: '130px' }}>ANUAL (12M)</span>
                         <span style={{ width: '100px' }}>STATUS</span>
-                        <span style={{ width: '65px' }}>VERSÃO</span>
+                        <span style={{ width: '65px' }}>REVISÃO</span>
                       </div>
-
                       {[
-                        {
-                          id: 'FPV-114 (Jan)',
-                          client: 'Complexo Empresarial Alpha Park',
-                          tax: 'IVA Dual (IBS/CBS)',
-                          val: 'R$ 514.680,00',
-                          st: 'APROVADA',
-                          ver: 'v2 (CCT)',
-                        },
-                        {
-                          id: 'FPV-113 (Fev)',
-                          client: 'Hospital & Maternidade Santa Clara',
-                          tax: 'Lucro Real (Crédito)',
-                          val: 'R$ 1.284.900,00',
-                          st: 'APROVADA',
-                          ver: 'v1',
-                        },
-                        {
-                          id: 'FPV-112 (Mar)',
-                          client: 'Rede Atacadista Sul Brasil (6 Lojas)',
-                          tax: 'Lucro Presumido',
-                          val: 'R$ 892.400,00',
-                          st: 'EM REAJUSTE',
-                          ver: '+6.8% CCT',
-                        },
-                        {
-                          id: 'FPV-111 (Abr)',
-                          client: 'Parque Industrial Metropolitano',
-                          tax: 'IVA Dual (IBS/CBS)',
-                          val: 'R$ 748.200,00',
-                          st: 'APROVADA',
-                          ver: 'v1',
-                        },
+                        { id: 'FPV-114', client: 'Complexo Empresarial Alpha Park', tax: 'IVA Dual (IBS/CBS)', val: 'R$ 514.680,00', st: 'APROVADA', ver: 'v2 (CCT)' },
+                        { id: 'FPV-113', client: 'Hospital & Maternidade Santa Clara', tax: 'Lucro Real (Crédito)', val: 'R$ 1.284.900,00', st: 'APROVADA', ver: 'v1' },
+                        { id: 'FPV-112', client: 'Rede Atacadista Sul Brasil', tax: 'Lucro Presumido', val: 'R$ 892.400,00', st: 'EM REAJUSTE', ver: '+6.8% CCT' },
+                        { id: 'FPV-111', client: 'Parque Industrial Metropolitano', tax: 'Simples Anexo III', val: 'R$ 748.200,00', st: 'APROVADA', ver: 'v1' },
                       ].map((row, idx) => (
-                        <div
-                          key={idx}
-                          style={{
-                            padding: '12px 16px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            borderBottom: idx < 3 ? '1px solid #E2E8F0' : 'none',
-                            fontSize: '12px',
-                            background: '#FFFFFF',
-                            width: '844px',
-                          }}
-                        >
+                        <div key={idx} style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', borderBottom: idx < 3 ? '1px solid #E2E8F0' : 'none', fontSize: '12px', background: '#FFFFFF', width: '844px' }}>
                           <span style={{ width: '120px', fontWeight: 800, color: '#0F172A' }}>{row.id}</span>
                           <span style={{ width: '250px', fontWeight: 700, color: '#1E293B' }}>{row.client}</span>
                           <span style={{ width: '145px', fontWeight: 700, color: '#1D4ED8' }}>{row.tax}</span>
@@ -1199,234 +2189,41 @@ export async function GET(request: Request) {
                         </div>
                       ))}
                     </div>
-
-                    <div
-                      style={{
-                        borderRadius: '12px',
-                        background: '#F8FAFC',
-                        border: '1px solid #E2E8F0',
-                        padding: '11px 16px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        width: '844px',
-                      }}
-                    >
-                      <span style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>
-                        • Memória de Repactuação: Quadro Comparativo Antes vs. Depois (Montante A por CCT + Montante B por IPCA + Gross-up 2027)
-                      </span>
-                      <span style={{ fontSize: '12px', fontWeight: 800, color: '#059669' }}>Margem Blindada • Ativo</span>
-                    </div>
                   </div>
                 ) : (
-                  /* TELA 1: PLANILHA DE CUSTOS — DEMONSTRATIVO ANALÍTICO (IDÊNTICO AO SLIDE 01 APROVADO) */
                   <div style={{ padding: '18px 22px 24px 22px', display: 'flex', flexDirection: 'column', width: '888px' }}>
-                    <div
-                      style={{
-                        borderRadius: '14px',
-                        overflow: 'hidden',
-                        border: '1px solid #CBD5E1',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        width: '844px',
-                      }}
-                    >
-                      <div
-                        style={{
-                          background: '#163B88',
-                          padding: '13px 20px',
-                          display: 'flex',
-                          justifyContent: 'center',
-                          color: '#FFFFFF',
-                          fontSize: '17px',
-                          fontWeight: 800,
-                          letterSpacing: '0.12em',
-                          borderBottom: '1px solid rgba(255,255,255,0.18)',
-                          width: '844px',
-                        }}
-                      >
+                    <div style={{ borderRadius: '14px', overflow: 'hidden', border: '1px solid #CBD5E1', display: 'flex', flexDirection: 'column', width: '844px' }}>
+                      <div style={{ background: '#163B88', padding: '12px 20px', display: 'flex', justifyContent: 'center', color: '#FFFFFF', fontSize: '16px', fontWeight: 800, letterSpacing: '0.1em', width: '844px' }}>
                         PLANILHA DE CUSTOS — DEMONSTRATIVO ANALÍTICO
                       </div>
-                      <div
-                        style={{
-                          background: '#1E4699',
-                          padding: '7px 20px',
-                          display: 'flex',
-                          justifyContent: 'center',
-                          color: '#E2E8F0',
-                          fontSize: '11px',
-                          fontWeight: 800,
-                          letterSpacing: '0.08em',
-                          width: '844px',
-                        }}
-                      >
-                        {`MONTANTE "A" - MÃO DE OBRA + ENCARGOS SOCIAIS (CCT)`}
-                      </div>
-
-                      <div
-                        style={{
-                          background: '#F8FAFC',
-                          padding: '9px 20px',
-                          display: 'flex',
-                          fontSize: '11px',
-                          fontWeight: 800,
-                          color: '#475569',
-                          borderBottom: '1px solid #E2E8F0',
-                          width: '844px',
-                        }}
-                      >
+                      <div style={{ background: '#F8FAFC', padding: '9px 20px', display: 'flex', fontSize: '11px', fontWeight: 800, color: '#475569', borderBottom: '1px solid #E2E8F0', width: '844px' }}>
                         <span style={{ width: '400px' }}>1) FUNÇÃO / ESCALA</span>
                         <span style={{ width: '90px' }}>POSTOS</span>
                         <span style={{ width: '120px' }}>ESCALA</span>
                         <span style={{ width: '110px' }}>UNITÁRIO</span>
                         <span style={{ width: '84px' }}>TOTAL</span>
                       </div>
-
-                      <div
-                        style={{
-                          padding: '11px 20px',
-                          display: 'flex',
-                          fontSize: '13px',
-                          color: '#0F172A',
-                          borderBottom: '1px solid #F1F5F9',
-                          alignItems: 'center',
-                          width: '844px',
-                        }}
-                      >
+                      <div style={{ padding: '11px 20px', display: 'flex', fontSize: '13px', color: '#0F172A', borderBottom: '1px solid #F1F5F9', width: '844px' }}>
                         <span style={{ width: '400px', fontWeight: 700 }}>Auxiliar de Limpeza & Conservação (Insalub. 20%)</span>
                         <span style={{ width: '90px', fontWeight: 800 }}>04</span>
                         <span style={{ width: '120px', fontWeight: 600, color: '#475569' }}>5x2 (44h)</span>
-                        <span style={{ width: '110px', fontWeight: 600, color: '#334155' }}>R$ 4.605,00</span>
+                        <span style={{ width: '110px', fontWeight: 600 }}>R$ 4.605,00</span>
                         <span style={{ width: '84px', fontWeight: 800 }}>R$ 18.420,00</span>
                       </div>
-
-                      <div
-                        style={{
-                          padding: '11px 20px',
-                          display: 'flex',
-                          fontSize: '13px',
-                          color: '#0F172A',
-                          borderBottom: '1px solid #E2E8F0',
-                          alignItems: 'center',
-                          width: '844px',
-                        }}
-                      >
-                        <span style={{ width: '400px', fontWeight: 700 }}>Líder de Limpeza Técnica & Conservação Predial</span>
-                        <span style={{ width: '90px', fontWeight: 800 }}>01</span>
-                        <span style={{ width: '120px', fontWeight: 600, color: '#475569' }}>5x2 (44h)</span>
-                        <span style={{ width: '110px', fontWeight: 600, color: '#334155' }}>R$ 5.480,00</span>
-                        <span style={{ width: '84px', fontWeight: 800 }}>R$ 5.480,00</span>
+                      <div style={{ padding: '11px 20px', display: 'flex', fontSize: '13px', color: '#0F172A', borderBottom: '1px solid #E2E8F0', width: '844px' }}>
+                        <span style={{ width: '400px', fontWeight: 700 }}>Porteiro / Controlador de Acesso Diurno e Noturno</span>
+                        <span style={{ width: '90px', fontWeight: 800 }}>04</span>
+                        <span style={{ width: '120px', fontWeight: 600, color: '#475569' }}>12x36 (24h)</span>
+                        <span style={{ width: '110px', fontWeight: 600 }}>R$ 5.390,00</span>
+                        <span style={{ width: '84px', fontWeight: 800 }}>R$ 21.560,00</span>
                       </div>
-
-                      <div
-                        style={{
-                          background: '#163B88',
-                          padding: '9px 20px',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          color: '#FFFFFF',
-                          fontSize: '12px',
-                          fontWeight: 800,
-                          width: '844px',
-                        }}
-                      >
-                        <span>{`TOTAL DO MONTANTE "A" (BLOCO A)`}</span>
-                        <span>R$ 23.900,00</span>
+                      <div style={{ padding: '10px 20px', display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#0F172A', background: '#E2E8F0', fontWeight: 800, width: '844px' }}>
+                        <span>Montante B (EPIs, Saneantes e Máquinas) + BDI & Impostos Gross-up</span>
+                        <span>R$ 14.890,00</span>
                       </div>
-
-                      <div
-                        style={{
-                          background: '#1E4699',
-                          padding: '7px 20px',
-                          display: 'flex',
-                          color: '#E2E8F0',
-                          fontSize: '11px',
-                          fontWeight: 800,
-                          letterSpacing: '0.06em',
-                          width: '844px',
-                        }}
-                      >
-                        {`MONTANTE "B" - INSUMOS, UNIFORMES, EPIS E EQUIPAMENTOS`}
-                      </div>
-
-                      <div
-                        style={{
-                          padding: '10px 20px',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          fontSize: '13px',
-                          color: '#1E293B',
-                          borderBottom: '1px solid #F1F5F9',
-                          background: '#FFFFFF',
-                          width: '844px',
-                        }}
-                      >
-                        <span style={{ fontWeight: 600 }}>1) Materiais Químicos, Saneantes e Descartáveis</span>
-                        <span style={{ fontWeight: 700 }}>R$ 1.540,00</span>
-                      </div>
-                      <div
-                        style={{
-                          padding: '10px 20px',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          fontSize: '13px',
-                          color: '#1E293B',
-                          borderBottom: '1px solid #E2E8F0',
-                          background: '#FFFFFF',
-                          width: '844px',
-                        }}
-                      >
-                        <span style={{ fontWeight: 600 }}>2) Enxoval de Uniformes, EPIs (NR-6) e Depreciação de Máquinas</span>
-                        <span style={{ fontWeight: 700 }}>R$ 1.120,00</span>
-                      </div>
-
-                      <div
-                        style={{
-                          background: '#1E4699',
-                          padding: '7px 20px',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          color: '#FFFFFF',
-                          fontSize: '11px',
-                          fontWeight: 800,
-                          width: '844px',
-                        }}
-                      >
-                        <span>{`MONTANTE "D" - BDI (TAXA ADM + LUCRO) + IMPOSTOS POR DENTRO`}</span>
-                        <span>27.25%</span>
-                      </div>
-
-                      <div
-                        style={{
-                          padding: '10px 20px',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          fontSize: '13px',
-                          color: '#0F172A',
-                          background: '#E2E8F0',
-                          fontWeight: 800,
-                          width: '844px',
-                        }}
-                      >
-                        <span>BDI (13.00%) + Impostos Gross-up (ISS / PIS / COFINS / CBS 14.25%)</span>
-                        <span>R$ 9.955,39</span>
-                      </div>
-
-                      <div
-                        style={{
-                          background: '#0F296B',
-                          padding: '13px 20px',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          color: '#FFFFFF',
-                          width: '844px',
-                        }}
-                      >
-                        <span style={{ fontSize: '14px', fontWeight: 800, letterSpacing: '0.06em' }}>
-                          TOTAL MENSAL DOS MONTANTES + IMPOSTOS
-                        </span>
-                        <span style={{ fontSize: '20px', fontWeight: 800, color: '#FF9E6D' }}>R$ 36.515,39</span>
+                      <div style={{ background: '#0F296B', padding: '13px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#FFFFFF', width: '844px' }}>
+                        <span style={{ fontSize: '14px', fontWeight: 800 }}>TOTAL MENSAL AUDITADO DO CONTRATO</span>
+                        <span style={{ fontSize: '20px', fontWeight: 800, color: '#FF9E6D' }}>R$ 54.870,00</span>
                       </div>
                     </div>
                   </div>
@@ -1436,16 +2233,12 @@ export async function GET(request: Request) {
           </div>
         </div>
       ),
-      {
-        width: 1080,
-        height: 1350,
-        fonts,
-      }
+      { width: 1080, height: 1350, fonts }
     );
   }
 
   // ============================================================================
-  // MODELO 01: CASCATA 3D DE AGÊNCIA + CORES DA LP (style=cascade) — 1080 x 1350 px
+  // MODELO 01: CASCATA 3D DE AGÊNCIA DINÂMICA (style=cascade) — 1080 x 1350 px
   // ============================================================================
   const { whitePart, orangePart } = splitUpperHeadline(rawTitle);
   const spacedKicker = category.split('').join(' ');
@@ -1476,7 +2269,6 @@ export async function GET(request: Request) {
           fontFamily: '"Plus Jakarta Sans", sans-serif',
         }}
       >
-        {/* Curva Orgânica Superior Direita */}
         <div
           style={{
             position: 'absolute',
@@ -1492,20 +2284,6 @@ export async function GET(request: Request) {
         <div
           style={{
             position: 'absolute',
-            top: '-220px',
-            right: '-80px',
-            width: '680px',
-            height: '680px',
-            borderRadius: '9999px',
-            border: '1.5px solid rgba(216,232,220,0.28)',
-            display: 'flex',
-          }}
-        />
-
-        {/* Curva Orgânica Inferior Esquerda */}
-        <div
-          style={{
-            position: 'absolute',
             bottom: '-260px',
             left: '-180px',
             width: '720px',
@@ -1517,21 +2295,7 @@ export async function GET(request: Request) {
           }}
         />
 
-        {/* Curva Inferior Direita Creme */}
-        <div
-          style={{
-            position: 'absolute',
-            bottom: '-180px',
-            right: '-120px',
-            width: '420px',
-            height: '360px',
-            borderRadius: '9999px',
-            background: 'linear-gradient(135deg, #E8E1D1 0%, #C7BFA8 100%)',
-            display: 'flex',
-          }}
-        />
-
-        {/* COLUNA ESQUERDA: Kicker + Título Display Gigante (Creme + Laranja LP) + Subtítulo + Botão Pílula + 3 Ícones */}
+        {/* COLUNA ESQUERDA */}
         <div
           style={{
             position: 'relative',
@@ -1543,32 +2307,23 @@ export async function GET(request: Request) {
           }}
         >
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {/* Kicker Espaçado + Linha Laranja */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginBottom: '34px' }}>
-              <span
-                style={{
-                  fontSize: '16px',
-                  fontWeight: 700,
-                  color: '#D8E6DD',
-                  letterSpacing: '0.18em',
-                }}
-              >
+              <span style={{ fontSize: '15px', fontWeight: 700, color: '#D8E6DD', letterSpacing: '0.16em' }}>
                 {spacedKicker}
               </span>
               <div style={{ width: '84px', height: '3px', background: '#E05A1B', display: 'flex' }} />
             </div>
 
-            {/* TÍTULO DISPLAY GIGANTE EM CAIXA ALTA (2 blocos independentes para quebra 100% perfeita no Satori) */}
             <div
               style={{
                 fontFamily: '"Archivo Black", sans-serif',
-                fontSize: (whitePart.length + orangePart.length) > 48 ? '62px' : '70px',
+                fontSize: whitePart.length + orangePart.length > 48 ? '60px' : '68px',
                 lineHeight: 1.0,
                 letterSpacing: '-0.02em',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '6px',
-                marginBottom: '36px',
+                marginBottom: '34px',
                 width: '565px',
               }}
             >
@@ -1576,11 +2331,11 @@ export async function GET(request: Request) {
               <div style={{ color: '#FF7838', display: 'flex', width: '565px' }}>{orangePart}</div>
             </div>
 
-            {/* Subtítulo Forte + Chamada */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', width: '520px' }}>
+            {/* Gancho e Subtítulo 100% Dinâmicos por Pilar/Artigo */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '18px', width: '525px' }}>
               <div
                 style={{
-                  fontSize: '27px',
+                  fontSize: '26px',
                   fontWeight: 800,
                   lineHeight: 1.24,
                   color: '#FFFFFF',
@@ -1588,122 +2343,70 @@ export async function GET(request: Request) {
                   display: 'flex',
                 }}
               >
-                O que hoje passa na planilha, pode corroer sua margem em 2027.
+                {deck.cascadeHook}
               </div>
               <div
                 style={{
-                  fontSize: '22px',
+                  fontSize: '21px',
                   fontWeight: 500,
                   lineHeight: 1.38,
                   color: '#D0DDD5',
                   display: 'flex',
                 }}
               >
-                Substitua planilhas soltas e blinde os 5 pilares críticos da sua formação de preço antes de enviar a proposta.
+                {clampText(article?.excerpt || deck.cascadeSubtitle, 132)}
               </div>
             </div>
           </div>
 
-          {/* Base Esquerda: Botão Pílula Laranja da LP + 3 Ícones Minimalistas */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '36px', width: '540px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '32px', width: '540px' }}>
             <div
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 width: '530px',
-                height: '82px',
-                padding: '0 36px',
+                height: '80px',
+                padding: '0 34px',
                 borderRadius: '999px',
                 background: 'linear-gradient(90deg, #E05A1B 0%, #F06D2F 100%)',
                 boxShadow: '0 16px 36px rgba(224,90,27,0.32)',
               }}
             >
-              <span style={{ fontSize: '23px', fontWeight: 800, color: '#FFFFFF' }}>
+              <span style={{ fontSize: '22px', fontWeight: 800, color: '#FFFFFF' }}>
                 Começar teste grátis de 30 dias
               </span>
               <span style={{ fontSize: '28px', fontWeight: 800, color: '#FFFFFF' }}>→</span>
             </div>
 
-            {/* 3 Ícones Minimalistas */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '18px' }}>
+              {deck.bottomBadges.map((b, i) => (
                 <div
+                  key={i}
                   style={{
-                    width: '34px',
-                    height: '34px',
+                    padding: '8px 16px',
                     borderRadius: '999px',
-                    border: '2px solid #D8E6DD',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#D8E6DD',
-                    fontSize: '15px',
-                    fontWeight: 800,
-                  }}
-                >
-                  2m
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', fontSize: '15px', lineHeight: 1.25, color: '#D8E6DD', fontWeight: 500 }}>
-                  <span>Cálculo em</span>
-                  <span>2 minutos</span>
-                </div>
-              </div>
-
-              <div style={{ width: '1px', height: '36px', background: 'rgba(216,230,221,0.28)', display: 'flex' }} />
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div
-                  style={{
-                    width: '34px',
-                    height: '34px',
-                    borderRadius: '8px',
-                    border: '2px solid #D8E6DD',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
+                    background: 'rgba(255,255,255,0.08)',
+                    border: '1px solid rgba(216,230,221,0.28)',
                     color: '#D8E6DD',
                     fontSize: '14px',
-                    fontWeight: 800,
-                  }}
-                >
-                  ↗
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', fontSize: '15px', lineHeight: 1.25, color: '#D8E6DD', fontWeight: 500 }}>
-                  <span>Proposta</span>
-                  <span>por link</span>
-                </div>
-              </div>
-
-              <div style={{ width: '1px', height: '36px', background: 'rgba(216,230,221,0.28)', display: 'flex' }} />
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div
-                  style={{
-                    width: '34px',
-                    height: '34px',
-                    borderRadius: '8px',
-                    border: '2px solid #D8E6DD',
+                    fontWeight: 700,
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#D8E6DD',
-                    fontSize: '11px',
-                    fontWeight: 800,
+                    gap: '7px',
                   }}
                 >
-                  PDF
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                    <path d="M5 13L9 17L19 7" stroke="#34D399" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <span>{b}</span>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', fontSize: '15px', lineHeight: 1.25, color: '#D8E6DD', fontWeight: 500 }}>
-                  <span>DRE & FPV</span>
-                  <span>em PDF</span>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
         </div>
 
-        {/* COLUNA DIREITA: 5 CARDS EMPILHADOS EM CASCATA 3D (01 a 05) */}
+        {/* COLUNA DIREITA: 5 CARDS EM CASCATA 3D */}
         <div
           style={{
             position: 'relative',
@@ -1735,81 +2438,28 @@ export async function GET(request: Request) {
                   width: '328px',
                 }}
               >
-                <span
-                  style={{
-                    fontSize: '14px',
-                    fontWeight: 800,
-                    color: isLightCard ? '#112A20' : '#C2DACB',
-                  }}
-                >
-                  {`0${idx + 1}`}
-                </span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <div
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: '14px', fontWeight: 800, color: isLightCard ? '#112A20' : '#C2DACB' }}>
+                    {`0${idx + 1}`}
+                  </span>
+                  <span style={{ fontSize: '12px', fontWeight: 800, color: isLightCard ? '#C2410C' : '#FF9E6D' }}>
+                    {card.metric}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', width: '280px' }}>
+                  <span style={{ fontSize: '20px', fontWeight: 800, color: isLightCard ? '#0F291E' : '#FFFFFF' }}>
+                    {card.title}
+                  </span>
+                  <span
                     style={{
-                      width: '54px',
-                      height: '54px',
-                      borderRadius: '999px',
-                      background: idx === 4 ? 'rgba(224,90,27,0.15)' : isLightCard ? 'rgba(17,42,32,0.1)' : 'rgba(255,255,255,0.06)',
-                      border: isLightCard ? 'none' : '1.5px solid rgba(255,255,255,0.3)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
+                      fontSize: '13px',
+                      fontWeight: isLightCard ? 700 : 500,
+                      color: isLightCard ? '#264637' : '#D0E3D7',
+                      lineHeight: 1.28,
                     }}
                   >
-                    {idx === 0 && (
-                      <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-                        <path d="M5 20V14M10 20V10M15 20V13M20 20V6" stroke="#F5EFE6" strokeWidth="2.2" strokeLinecap="round" />
-                        <path d="M3 20H21" stroke="#F5EFE6" strokeWidth="2.2" strokeLinecap="round" />
-                      </svg>
-                    )}
-                    {idx === 1 && (
-                      <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-                        <circle cx="12" cy="12" r="8" stroke="#F5EFE6" strokeWidth="2" />
-                        <circle cx="12" cy="12" r="4" stroke="#F5EFE6" strokeWidth="2" />
-                        <path d="M15 9L20 4M20 4H16M20 4V8" stroke="#FF7838" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    )}
-                    {idx === 2 && (
-                      <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-                        <path d="M12 3L4 6.5V12C4 16.8 7.4 20.8 12 22C16.6 20.8 20 16.8 20 12V6.5L12 3Z" stroke="#F5EFE6" strokeWidth="2" strokeLinejoin="round" />
-                        <path d="M9 12L11 14L15 10" stroke="#FF7838" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    )}
-                    {idx === 3 && (
-                      <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-                        <rect x="3" y="4" width="18" height="14" rx="2.5" stroke="#0F291E" strokeWidth="2" />
-                        <path d="M8 21H16M12 18V21" stroke="#0F291E" strokeWidth="2" strokeLinecap="round" />
-                      </svg>
-                    )}
-                    {idx === 4 && (
-                      <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-                        <path d="M12 2L14.8 8.5L22 9.3L16.5 14L18.2 21L12 17.3L5.8 21L7.5 14L2 9.3L9.2 8.5L12 2Z" stroke="#E05A1B" strokeWidth="2" strokeLinejoin="round" />
-                      </svg>
-                    )}
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', width: '214px' }}>
-                    <span
-                      style={{
-                        fontSize: '19px',
-                        fontWeight: 800,
-                        color: isLightCard ? '#0F291E' : '#FFFFFF',
-                      }}
-                    >
-                      {card.title}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: '13px',
-                        fontWeight: isLightCard ? 700 : 500,
-                        color: isLightCard ? '#264637' : '#D0E3D7',
-                        lineHeight: 1.25,
-                      }}
-                    >
-                      {card.subtitle}
-                    </span>
-                  </div>
+                    {card.subtitle}
+                  </span>
                 </div>
               </div>
             );
@@ -1817,10 +2467,6 @@ export async function GET(request: Request) {
         </div>
       </div>
     ),
-    {
-      width: 1080,
-      height: 1350,
-      fonts,
-    }
+    { width: 1080, height: 1350, fonts }
   );
 }

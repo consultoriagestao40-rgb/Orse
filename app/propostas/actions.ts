@@ -1009,7 +1009,7 @@ export async function updatePropostaStatus(id: string, status: string) {
   }
 }
 
-export async function getPropostaCompleta(id: string, versionId?: string, isPublic: boolean = false) {
+export async function getPropostaCompleta(id: string, versionId?: string | number, isPublic: boolean = false) {
   noStore();
   try {
     const loggedUser = isPublic ? null : await getLoggedUser();
@@ -1022,7 +1022,7 @@ export async function getPropostaCompleta(id: string, versionId?: string, isPubl
         client: true,
         versoes: {
           orderBy: { versao: 'desc' },
-          include: { items: true }
+          include: { items: { orderBy: { id: 'asc' } } }
         },
         shares: true
       }
@@ -1063,8 +1063,8 @@ export async function getPropostaCompleta(id: string, versionId?: string, isPubl
       };
     });
 
-    const v = versionId
-      ? proposta.versoes.find(ver => ver.id === versionId) || proposta.versoes[0]
+    const v = versionId !== undefined && versionId !== null && versionId !== ''
+      ? proposta.versoes.find(ver => ver.id === String(versionId) || ver.versao === Number(versionId)) || proposta.versoes[0]
       : proposta.versoes[0];
 
     const meta = (v.metadados as any) || {};
@@ -1199,7 +1199,8 @@ export async function getPropostaCompleta(id: string, versionId?: string, isPubl
           quantidadeDemanda: i.quantidadeDemanda !== null && i.quantidadeDemanda !== undefined ? Number(i.quantidadeDemanda) : null,
           precoUnitarioDemanda: i.precoUnitarioDemanda !== null && i.precoUnitarioDemanda !== undefined ? Number(i.precoUnitarioDemanda) : null,
           comissaoVendedorPct: i.comissaoVendedorPct !== null && i.comissaoVendedorPct !== undefined ? Number(i.comissaoVendedorPct) : 0,
-          equipeTecnicaId: i.equipeTecnicaId || null
+          equipeTecnicaId: i.equipeTecnicaId || null,
+          savedCctBase: matchedResultItem?.cctBase || null
         };
       }),
       versao: v.versao,
@@ -1223,6 +1224,15 @@ export async function getPropostaCompleta(id: string, versionId?: string, isPubl
 
     // Utiliza o resultado oficial gravado pela FPV no metadados ou recalcula dinamicamente se inexistente
     let resultado = meta.resultado || null;
+    if (resultado && Array.isArray(resultado.items) && resultado.items.length === returnObj.equipe.length) {
+      resultado = {
+        ...resultado,
+        items: resultado.items.map((it: any, idx: number) => ({
+          ...it,
+          id: returnObj.equipe[idx]?.id || it.id,
+        })),
+      };
+    }
     if (!resultado) {
       const totalTributos = (() => {
         if (Array.isArray(impostos)) return impostos.reduce((a: number, b: any) => a + (b.percent || 0), 0);

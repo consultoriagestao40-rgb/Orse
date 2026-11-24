@@ -1,4 +1,21 @@
 import { prisma } from '@/lib/prisma';
+import {
+  ART_STYLE_ROTATION,
+  PILLAR_CREATIVE_DECKS,
+  PILLAR_ROTATION_ORDER,
+  INTERLEAVED_CURATED_TOPICS,
+  areTopicsSemanticallySimilar,
+  buildSocialPostCopy,
+  classifyTopicPillar,
+  extractDistinctiveStems,
+  hashStringDeterministic,
+  isValidSeoArtStyle,
+  type SeoArtStyle,
+  type SeoPillarId,
+} from '@/lib/seo-post-templates';
+
+export { ART_STYLE_ROTATION, isValidSeoArtStyle, classifyTopicPillar };
+export type { SeoArtStyle, SeoPillarId };
 
 export interface SeoArticleSection {
   heading: string;
@@ -600,55 +617,33 @@ export const PILLAR_SEO_ARTICLES: SeoArticle[] = [
   },
 ];
 
-export const AUTOPILOT_SEO_TOPICS = [
-  'Você trava quando o cliente pede sua planilha de custos aberta? Como enviar o Demonstrativo Analítico de Custos (FPV) sem expor seu Excel',
-  'Controle de propostas comerciais e revisões (REV-01 e REV-02) em empresas de Facilities: como rastrear a abertura pelo cliente em tempo real',
-  'Como estruturar o funil comercial de conversão na terceirização: de leads e visitas técnicas ao fechamento de contratos B2B',
-  'Seu orçamento anual de Facilities está pronto para o dissídio da CCT e o IVA 2027 (IBS e CBS)? Como blindar a margem na repactuação',
-  'Como montar proposta comercial de limpeza e conservação para condomínios e empresas (Modelo e Custos)',
-  'Como calcular adicional de insalubridade 20% e 40% na limpeza de banheiros de uso coletivo (Súmula 448 TST)',
-  'Planilha de custos para portaria presencial 24 horas: cálculo de 4 postos 12x36, intrajornada e adicional noturno',
-  'Planilha de custos para jardinagem e conservação de áreas verdes: equipamentos, combustível e mão de obra',
-  'Como orçar serviços Spot de limpeza pós-obra e tratamento de pisos com margem acima de 25%',
-  'Checklist de implantação de contrato de Facilities (PIC): do fechamento comercial ao início operacional',
-  'Como calcular o custo de ferista e reserva técnica em contratos de terceirização de mão de obra',
-  'Diferença entre empreitada global e cessão de mão de obra (retenção de 11% INSS na Nota Fiscal)',
-  'Como estruturar um processo de prospecção B2B para fechar contratos com indústrias, hospitais e condomínios',
-  'Cálculo de depreciação de máquinas de limpeza (lavadoras de piso, enceradeiras e aspiradores) na FPV',
-  'Como reduzir o turnover e o absenteísmo em contratos de limpeza e portaria terceirizada',
-  'Guia de EPIs obrigatórios para limpeza hospitalar, industrial e trabalho em altura (NR-6 e NR-35)',
-  'Como calcular repactuação e reajuste anual de contratos de terceirização pelo dissídio da CCT e IPCA',
-  'Planilha de orçamento para recepção corporativa e controle de acesso terceirizado: salários, uniformes e BDI',
-  'Tabela de produtividade de limpeza por m² (ABNT NBR 14082): áreas administrativas, banheiros, galpões e vidros',
-  'Simples Nacional Anexo III vs Anexo IV na terceirização de limpeza, vigilância e portaria: qual escolher?',
-  'Como calcular Vale-Transporte com desconto de 6% e Vale-Refeição nas escalas 5x2, 6x1 e 12x36',
-  'Proposta comercial para manutenção predial preventiva e corretiva (PMOC, elétrica e hidráulica): como precificar',
-  'Como apresentar uma proposta comercial de terceirização que vence concorrentes que jogam o preço lá embaixo',
-  'Como calcular o Grupo B e Grupo C de encargos sociais (férias, 13º salário, aviso prévio e multa de 40% FGTS)',
-  'Planilha de custos para zeladoria e bombeiro civil em condomínios comerciais e shoppings',
-  'Cálculo de adicional noturno, hora noturna reduzida (52m30s) e reflexo no DSR para portaria e vigilância',
-  'Como dimensionar enxoval de materiais químicos, papel higiênico e sabonete em contratos de limpeza empresarial',
-  'Auditoria de folha e encargos trabalhistas em contratos de terceirização: como evitar passivo solidário',
-  'Sistema de orçamento e propostas para empresas de segurança patrimonial, portaria e facilities',
-  'Reforma Tributária (IBS e CBS) em contratos de limpeza e portaria: como calcular o novo Gross-up na FPV',
-  'Impacto do Split Payment (IBS e CBS) no capital de giro das empresas de terceirização e facilities',
-  'Lucro Presumido vs Lucro Real na terceirização de mão de obra após a Reforma Tributária (IBS e CBS)',
-  'Modelo de cláusula de reequilíbrio econômico-financeiro para repasse de IBS e CBS em contratos de facilities',
-];
+export const AUTOPILOT_SEO_TOPICS = INTERLEAVED_CURATED_TOPICS;
 
 const GOOGLE_SUGGEST_SEEDS = [
-  'planilha de custos de terceirização ',
-  'como calcular posto 12x36 ',
-  'proposta comercial de limpeza e conservação ',
-  'orçamento de portaria e limpeza ',
-  'software de propostas para terceirização ',
-  'cálculo de encargos sociais na terceirização ',
-  'formação de preço de serviços terceirizados ',
-  'planilha orçamentária de facilities ',
-  'reajuste de contrato de prestação de serviços ',
-  'custo de funcionário de limpeza terceirizada ',
-  'reforma tributária para empresas de serviços ibs cbs ',
-  'impacto da reforma tributária na terceirização ',
+  'proposta comercial limpeza e conservação ',
+  'como calcular posto 12x36 portaria ',
+  'checklist visita técnica facilities ',
+  'insalubridade limpeza banheiro coletivo ',
+  'implantação de contrato terceirização ',
+  'reforma tributária empresas de serviços ibs cbs ',
+  'como prospectar clientes limpeza terceirizada ',
+  'tabela produtividade limpeza m2 ',
+  'adicional noturno hora reduzida 12x36 ',
+  'cálculo ferista reserva técnica terceirização ',
+  'simples nacional anexo iii ou iv limpeza ',
+  'orçamento manutenção predial pmoc ',
+  'epis obrigatórios limpeza hospitalar ',
+  'como reduzir turnover limpeza e portaria ',
+  'planilha custos jardinagem áreas verdes ',
+  'split payment terceirização de serviços ',
+  'auditoria trabalhista terceirização risco solidário ',
+  'como calcular bdi prestação de serviços ',
+  'proposta portaria 24 horas condomínio ',
+  'licitação serviços terceirizados lei 14133 ',
+  'depreciação máquinas de limpeza planilha ',
+  'dissídio retroativo convenção coletiva ',
+  'vale transporte e refeição escala 12x36 ',
+  'funil de vendas empresas de facilities ',
 ];
 
 /**
@@ -658,7 +653,7 @@ const GOOGLE_SUGGEST_SEEDS = [
 export async function fetchTrendingGoogleSearchTerms(liveOnly = false): Promise<string[]> {
   const collected = new Set<string>();
 
-  // 1. Temas estratégicos revisados (reserva). Com liveOnly, retorna apenas as buscas em alta do Google.
+  // 1. Temas estratégicos revisados intercalados entre os 8 pilares. Com liveOnly, retorna apenas buscas ao vivo.
   if (!liveOnly) {
     for (const topic of AUTOPILOT_SEO_TOPICS) {
       collected.add(normalizePortugueseTopic(topic));
@@ -666,13 +661,10 @@ export async function fetchTrendingGoogleSearchTerms(liveOnly = false): Promise<
   }
 
   const dayOfYear = Math.floor(Date.now() / 86400000);
-  // Seleciona 4 sementes rotativas por consulta para enriquecer com buscas ao vivo
-  const seedsToQuery = [
-    GOOGLE_SUGGEST_SEEDS[dayOfYear % GOOGLE_SUGGEST_SEEDS.length],
-    GOOGLE_SUGGEST_SEEDS[(dayOfYear + 2) % GOOGLE_SUGGEST_SEEDS.length],
-    GOOGLE_SUGGEST_SEEDS[(dayOfYear + 5) % GOOGLE_SUGGEST_SEEDS.length],
-    GOOGLE_SUGGEST_SEEDS[(dayOfYear + 7) % GOOGLE_SUGGEST_SEEDS.length],
-  ];
+  // Seleciona 6 sementes bem espaçadas entre os 24 eixos temáticos para evitar repetição
+  const seedsToQuery = [0, 4, 9, 13, 18, 22].map(
+    (offset) => GOOGLE_SUGGEST_SEEDS[(dayOfYear * 3 + offset) % GOOGLE_SUGGEST_SEEDS.length]
+  );
 
   await Promise.all(
     seedsToQuery.map(async (seed) => {
@@ -687,8 +679,8 @@ export async function fetchTrendingGoogleSearchTerms(liveOnly = false): Promise<
           const suggestions: string[] = Array.isArray(data?.[1]) ? data[1] : [];
           for (const s of suggestions) {
             const clean = String(s || '').trim();
-            if (clean.length >= 18) {
-              // Normaliza ortografia, acentuação e preposições antes de adicionar
+            // Exige ao menos 3 radicais distintivos para descartar buscas telegráficas genéricas repetidas
+            if (clean.length >= 24 && extractDistinctiveStems(clean).length >= 3) {
               const normalized = normalizePortugueseTopic(clean);
               collected.add(normalized);
             }
@@ -701,6 +693,47 @@ export async function fetchTrendingGoogleSearchTerms(liveOnly = false): Promise<
   );
 
   return Array.from(collected);
+}
+
+/**
+ * Verifica se um tópico já foi coberto (por slug exato ou similaridade semântica de radicais)
+ */
+export function isTopicCoveredByExisting(candidate: string, existingArticles: SeoArticle[]): boolean {
+  const candSlug = slugify(candidate);
+  if (!candSlug) return true;
+
+  for (let i = 0; i < existingArticles.length; i++) {
+    const art = existingArticles[i];
+    if (art.slug === candSlug) return true;
+    const isRecent = i < 12;
+    if (areTopicsSemanticallySimilar(candidate, `${art.title} ${art.slug.replace(/-/g, ' ')}`, isRecent)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Retorna sugestões inéditas e balanceadas entre todos os 8 pilares para o painel /admin/seo
+ */
+export async function getFreshSuggestedTopics(existingArticles: SeoArticle[], withLiveTrends = false): Promise<string[]> {
+  const pool: string[] = [];
+  if (withLiveTrends) {
+    const live = await fetchTrendingGoogleSearchTerms(true);
+    pool.push(...live);
+  }
+  pool.push(...AUTOPILOT_SEO_TOPICS);
+
+  const accepted: string[] = [];
+  for (const raw of pool) {
+    const norm = normalizePortugueseTopic(raw);
+    if (!norm) continue;
+    if (isTopicCoveredByExisting(norm, existingArticles)) continue;
+    if (accepted.some((prev) => areTopicsSemanticallySimilar(norm, prev, true))) continue;
+    accepted.push(norm);
+    if (accepted.length >= 24) break;
+  }
+  return accepted;
 }
 
 /**
@@ -912,13 +945,10 @@ export async function getAllSeoArticles(): Promise<SeoArticle[]> {
   });
 }
 
-export const ART_STYLE_ROTATION = ['cascade', 'light', 'lphero'] as const;
-export type SeoArtStyle = (typeof ART_STYLE_ROTATION)[number];
-
 /**
- * Resolve de forma determinística e rotativa o layout da arte editorial (1080x1350) de cada artigo.
+ * Resolve de forma determinística e rotativa o layout da arte editorial (1080x1350) entre os 8 modelos criativos.
  * Usa o índice cronológico (do mais antigo para o mais recente) para garantir matematicamente que:
- * 1) Dias consecutivos NUNCA repitam o mesmo modelo (ciclo estrito: Cascata 3D -> Claro Bento -> Hero LP).
+ * 1) 8 dias consecutivos NUNCA repitam o mesmo modelo visual ou paleta de cores.
  * 2) A publicação de novos artigos nunca altere o modelo dos artigos anteriores.
  */
 export async function resolveAutoArtStyle(
@@ -1046,28 +1076,56 @@ export async function ensureDailyAutopilotArticle(): Promise<{
 }
 
 /**
- * Gera um artigo completo de SEO estruturado (usando Gemini/OpenAI quando configurado ou o motor especialista nativo)
- * com base nos termos mais pesquisados no Google e salva automaticamente no banco para /conteudos/[slug] e /sitemap.xml
+ * Seleciona de forma inteligente o próximo tema inédito do piloto automático garantindo:
+ * 1) Zero repetição semântica contra qualquer artigo já publicado (radicais distintivos).
+ * 2) Cooldown de Pilar Editorial: nunca repete o pilar dos últimos 3 artigos e prioriza pilares ausentes nos últimos 5.
+ * 3) Alternância saudável entre pautas editoriais de alta conversão (64 pautas em 8 pilares) e buscas long-tail ao vivo do Google.
+ */
+async function selectDiverseAutopilotTopic(existing: SeoArticle[]): Promise<string> {
+  const recentPillars = existing
+    .slice(0, 5)
+    .map((a) => classifyTopicPillar(`${a.slug} ${a.title} ${a.category}`));
+  const blockedLast3 = new Set(recentPillars.slice(0, 3));
+  const blockedLast5 = new Set(recentPillars);
+
+  const liveTerms = await fetchTrendingGoogleSearchTerms(true);
+  const useLiveFirst = existing.length % 3 === 2;
+  const primaryPool = useLiveFirst
+    ? [...liveTerms, ...AUTOPILOT_SEO_TOPICS]
+    : [...AUTOPILOT_SEO_TOPICS, ...liveTerms];
+
+  const unseenCandidates = primaryPool
+    .map((t) => normalizePortugueseTopic(t))
+    .filter((t) => Boolean(t) && !isTopicCoveredByExisting(t, existing));
+
+  // Prioridade 1: Pilar inédito nos últimos 5 artigos
+  const tier1 = unseenCandidates.find((t) => !blockedLast5.has(classifyTopicPillar(t)));
+  if (tier1) return tier1;
+
+  // Prioridade 2: Pilar inédito nos últimos 3 artigos
+  const tier2 = unseenCandidates.find((t) => !blockedLast3.has(classifyTopicPillar(t)));
+  if (tier2) return tier2;
+
+  // Prioridade 3: Qualquer candidato genuinamente inédito
+  if (unseenCandidates.length > 0) return unseenCandidates[0];
+
+  // Fallback rotativo determinístico por pilar menos usado
+  const nextPillar = PILLAR_ROTATION_ORDER[existing.length % PILLAR_ROTATION_ORDER.length];
+  const deck = PILLAR_CREATIVE_DECKS[nextPillar];
+  return `${deck.categoryLabel}: estratégias práticas de margem e escala B2B (${new Date().toLocaleDateString('pt-BR')})`;
+}
+
+/**
+ * Gera um artigo completo de SEO estruturado (usando Gemini/OpenAI quando configurado ou o motor especialista nativo de 8 pilares)
+ * com antirrepetição semântica e salva automaticamente no banco para /conteudos/[slug] e /sitemap.xml
  */
 export async function generateAndPublishSeoArticle(topicOrKeyword?: string): Promise<SeoArticle> {
   const existing = await getAllSeoArticles();
-  const existingSlugs = new Set(existing.map(a => a.slug));
+  const existingSlugs = new Set(existing.map((a) => a.slug));
 
   let chosenTopic = normalizePortugueseTopic(topicOrKeyword || '');
   if (!chosenTopic) {
-    // 1. Prioriza o que está em alta agora no Google (Autocomplete Brasil) e ainda não foi publicado
-    const trending = await fetchTrendingGoogleSearchTerms(true);
-    const availableLive = trending.filter(t => !existingSlugs.has(slugify(t)));
-    if (availableLive.length > 0) {
-      chosenTopic = normalizePortugueseTopic(availableLive[0]);
-    } else {
-      // 2. Reserva: fila curada de alta intenção comercial ainda não publicada
-      const availableCurated = AUTOPILOT_SEO_TOPICS.filter(t => !existingSlugs.has(slugify(t)));
-      chosenTopic = normalizePortugueseTopic(
-        availableCurated[0] ||
-          `Guia prático de formação de preços e orçamento de terceirização (${new Date().toLocaleDateString('pt-BR')})`
-      );
-    }
+    chosenTopic = await selectDiverseAutopilotTopic(existing);
   }
 
   let baseSlug = slugify(chosenTopic);
@@ -1075,55 +1133,62 @@ export async function generateAndPublishSeoArticle(topicOrKeyword?: string): Pro
     baseSlug = `${baseSlug}-${Date.now().toString(36).slice(-4)}`;
   }
 
+  const detectedPillar = classifyTopicPillar(chosenTopic);
+  const pillarDeck = PILLAR_CREATIVE_DECKS[detectedPillar];
   const nowIso = new Date().toISOString();
   let generated: SeoArticle | null = null;
 
-  const prompt = `Você é um especialista sênior em Engenharia de Custos, Formação de Preço de Venda (FPV), Convenções Coletivas (CCT), Tributação e Gestão Comercial para empresas de Facilities e Terceirização de Serviços no Brasil (Limpeza, Portaria, Manutenção, Vigilância, Jardinagem).
-Crie um artigo técnico completo de SEO altamente persuasivo e otimizado para o Google e para a "Visão geral criada por IA" (AI Overviews) sobre o termo pesquisado: "${chosenTopic}".
+  const prompt = `Você é um especialista sênior em ${pillarDeck.categoryLabel}, Engenharia de Custos (FPV), Convenções Coletivas (CCT) e Gestão Comercial para empresas de Facilities e Terceirização de Serviços no Brasil (Limpeza, Portaria, Manutenção, Vigilância, Jardinagem e Apoio).
+Crie um artigo técnico completo de SEO altamente persuasivo e otimizado para o Google e para AI Overviews sobre o tema: "${chosenTopic}".
+IMPORTANTE SOBRE VARIEDADE EDITORIAL:
+- Crie um Título H1 magnético, natural e direto (60 a 86 caracteres). NÃO use sufixos repetitivos como ": Guia Prático e Memória de Cálculo (2027)". Varie entre perguntas executivas, contrastes práticos, números concretos ou promessas diretas.
+- Categoria exata sugerida: "${pillarDeck.categoryLabel}".
+- Traga exemplos concretos, dores reais do mercado B2B e métricas específicas deste tema (evite texto genérico igual para todos os artigos).
 Retorne APENAS um JSON válido (sem markdown) no seguinte formato exato:
 {
-  "title": "Título H1 magnético e otimizado para SEO (60 a 85 caracteres)",
+  "title": "Título H1 magnético e único (60 a 86 caracteres)",
   "metaDescription": "Resumo persuasivo de 140 a 158 caracteres para o Google",
-  "category": "Engenharia de Custos & FPV",
+  "category": "${pillarDeck.categoryLabel}",
   "readTimeMinutes": 8,
   "keywords": ["palavra 1", "palavra 2", "palavra 3", "palavra 4", "palavra 5"],
-  "excerpt": "Subtítulo executivo de 2 linhas resumindo o valor prático do guia",
+  "excerpt": "Subtítulo executivo de 2 linhas resumindo o valor prático e específico deste tema",
   "sections": [
     {
-      "heading": "Subtítulo H2 da Seção 1 respondendo diretamente à intenção de busca",
+      "heading": "Subtítulo H2 da Seção 1 respondendo diretamente à dor principal do tema",
       "paragraphs": ["Parágrafo 1 técnico com números reais do setor...", "Parágrafo 2 detalhado..."],
-      "bullets": ["Ponto técnico 1", "Ponto técnico 2", "Ponto técnico 3"],
+      "bullets": ["Ponto técnico específico 1", "Ponto técnico específico 2", "Ponto técnico específico 3"],
       "highlightBox": {
-        "title": "Dica Prática SmartBid Hub",
-        "text": "Explicação prática de como resolver isso automaticamente no SmartBid Hub..."
+        "title": "Ponto de Atenção na Prática",
+        "text": "Insight executivo específico sobre este tema e como o SmartBid Hub automatiza..."
       }
     },
     {
-      "heading": "Subtítulo H2 da Seção 2 com Tabela de Memória de Cálculo",
+      "heading": "Subtítulo H2 da Seção 2 com Quadro Comparativo ou Memória Prática",
       "paragraphs": ["Explicação técnica da tabela..."],
       "table": {
-        "headers": ["Item / Rubrica", "Regra Técnica / Base", "Impacto na Margem"],
+        "headers": ["Etapa / Critério", "Regra Prática no Setor", "Impacto Direto no Contrato"],
         "rows": [
-          ["Exemplo 1", "Detalhe 1", "Impacto 1"],
-          ["Exemplo 2", "Detalhe 2", "Impacto 2"],
-          ["Exemplo 3", "Detalhe 3", "Impacto 3"]
+          ["Item 1", "Regra específica 1", "Impacto 1"],
+          ["Item 2", "Regra específica 2", "Impacto 2"],
+          ["Item 3", "Regra específica 3", "Impacto 3"],
+          ["Item 4", "Regra específica 4", "Impacto 4"]
         ]
       }
     },
     {
-      "heading": "Como automatizar esse cálculo e blindar sua margem no SmartBid Hub",
-      "paragraphs": ["Conclusão prática mostrando como o SmartBid Hub substitui planilhas manuais com 30 dias de teste grátis..."]
+      "heading": "Subtítulo H2 da Seção 3 conectando operação, comercial e ganho de escala",
+      "paragraphs": ["Conclusão prática mostrando como o SmartBid Hub resolve esse fluxo com 30 dias de teste grátis..."]
     }
   ],
   "faqs": [
-    { "question": "Pergunta frequente 1 sobre o tema?", "answer": "Resposta técnica e direta 1." },
-    { "question": "Pergunta frequente 2 sobre o tema?", "answer": "Resposta técnica e direta 2." }
+    { "question": "Pergunta frequente específica 1?", "answer": "Resposta técnica e direta 1." },
+    { "question": "Pergunta frequente específica 2?", "answer": "Resposta técnica e direta 2." }
   ]
 }`;
 
   const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
   if (geminiKey) {
-    for (const modelName of ['gemini-2.0-flash', 'gemini-1.5-flash']) {
+    for (const modelName of ['gemini-2.5-flash', 'gemini-2.0-flash']) {
       if (generated) break;
       try {
         const res = await fetch(
@@ -1133,7 +1198,7 @@ Retorne APENAS um JSON válido (sem markdown) no seguinte formato exato:
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { temperature: 0.4 },
+              generationConfig: { temperature: 0.65 },
             }),
             signal: AbortSignal.timeout(15000),
           }
@@ -1150,11 +1215,11 @@ Retorne APENAS um JSON válido (sem markdown) no seguinte formato exato:
                 slug: baseSlug,
                 title: parsed.title,
                 metaDescription: parsed.metaDescription || parsed.excerpt || chosenTopic,
-                category: parsed.category || 'Engenharia de Custos & FPV',
+                category: parsed.category || pillarDeck.categoryLabel,
                 readTimeMinutes: Number(parsed.readTimeMinutes) || 8,
                 publishedAt: nowIso,
                 updatedAt: nowIso,
-                keywords: Array.isArray(parsed.keywords) ? parsed.keywords : [chosenTopic, 'SmartBid', 'Facilities', 'FPV'],
+                keywords: Array.isArray(parsed.keywords) ? parsed.keywords : [chosenTopic, 'SmartBid Hub', 'Facilities', pillarDeck.categoryLabel],
                 excerpt: parsed.excerpt || parsed.metaDescription || chosenTopic,
                 sections: parsed.sections,
                 faqs: Array.isArray(parsed.faqs) ? parsed.faqs : [],
@@ -1181,7 +1246,7 @@ Retorne APENAS um JSON válido (sem markdown) no seguinte formato exato:
         body: JSON.stringify({
           model: 'gpt-4o-mini',
           messages: [{ role: 'user', content: prompt }],
-          temperature: 0.4,
+          temperature: 0.65,
         }),
         signal: AbortSignal.timeout(15000),
       });
@@ -1196,11 +1261,11 @@ Retorne APENAS um JSON válido (sem markdown) no seguinte formato exato:
               slug: baseSlug,
               title: parsed.title,
               metaDescription: parsed.metaDescription || parsed.excerpt || chosenTopic,
-              category: parsed.category || 'Engenharia de Custos & FPV',
+              category: parsed.category || pillarDeck.categoryLabel,
               readTimeMinutes: Number(parsed.readTimeMinutes) || 8,
               publishedAt: nowIso,
               updatedAt: nowIso,
-              keywords: Array.isArray(parsed.keywords) ? parsed.keywords : [chosenTopic, 'SmartBid', 'Facilities', 'FPV'],
+              keywords: Array.isArray(parsed.keywords) ? parsed.keywords : [chosenTopic, 'SmartBid Hub', 'Facilities', pillarDeck.categoryLabel],
               excerpt: parsed.excerpt || parsed.metaDescription || chosenTopic,
               sections: parsed.sections,
               faqs: Array.isArray(parsed.faqs) ? parsed.faqs : [],
@@ -1212,114 +1277,76 @@ Retorne APENAS um JSON válido (sem markdown) no seguinte formato exato:
     } catch {}
   }
 
-  // Motor Especialista Nativo Contextual (garante 100% de geração diária mesmo sem chave externa)
+  // Motor Especialista Nativo Multi-Pilar (8 arquiteturas distintas sem títulos ou textos repetitivos)
   if (!generated) {
-    const lower = chosenTopic.toLowerCase();
-    const isPortaria12x36 = lower.includes('12x36') || lower.includes('portaria') || lower.includes('vigil') || lower.includes('noturno');
-    const isLimpezaInsalub = lower.includes('limpeza') || lower.includes('insalub') || lower.includes('m²') || lower.includes('jardinagem') || lower.includes('epi');
-    const isTributarioReajuste = lower.includes('simples') || lower.includes('inss') || lower.includes('reajuste') || lower.includes('repactua') || lower.includes('tribut');
-
-    const category = isTributarioReajuste
-      ? 'Tributação & Contratos B2B'
-      : isPortaria12x36
-      ? 'Escalas & Portaria/Segurança'
-      : isLimpezaInsalub
-      ? 'Limpeza, Operações & CCT'
-      : 'Engenharia de Custos & FPV';
-
-    const cleanTitle =
-      chosenTopic.length > 72
-        ? chosenTopic
-        : `${chosenTopic}: Guia Prático e Memória de Cálculo (2027)`;
+    const titleComplements = [
+      'O Que Validar Antes de Assinar o Contrato',
+      'Passo a Passo para Blindar Margem e Operação',
+      'Erros Ocultos e Boas Práticas em Facilities',
+      'Estratégia Prática para Prestadoras de Serviços B2B',
+      'Critérios Técnicos que Compras e Diretoria Avaliam',
+      'Como Estruturar com Precisão e Ganhar Escala',
+    ];
+    const compIdx = hashStringDeterministic(baseSlug) % titleComplements.length;
+    const hasRichPunctuation = chosenTopic.includes(':') || chosenTopic.includes('?') || chosenTopic.length >= 56;
+    const cleanTitle = hasRichPunctuation ? chosenTopic : `${chosenTopic}: ${titleComplements[compIdx]}`;
 
     generated = {
       slug: baseSlug,
       title: cleanTitle,
-      metaDescription: `Guia técnico completo sobre ${chosenTopic.toLowerCase()}. Veja a memória de cálculo exata na planilha de custos (FPV), regras de CCT, encargos e como automatizar no SmartBid Hub.`,
-      category,
-      readTimeMinutes: 8,
+      metaDescription: `${pillarDeck.lightBannerInsight} Veja o passo a passo prático sobre ${chosenTopic.toLowerCase()} no SmartBid Hub.`.slice(0, 158),
+      category: pillarDeck.categoryLabel,
+      readTimeMinutes: 7 + (compIdx % 3),
       publishedAt: nowIso,
       updatedAt: nowIso,
       keywords: [
         chosenTopic.toLowerCase(),
-        'software montagem de propostas terceirização',
-        'planilha de custos e formação de preços facilities',
-        'cálculo de CCT e encargos sociais',
-        'orçamento prestação de serviços',
+        pillarDeck.categoryLabel.toLowerCase(),
+        'empresas de facilities e terceirização',
+        'gestão e orçamento de serviços b2b',
         'SmartBid Hub',
       ],
-      excerpt: `Análise técnica passo a passo sobre ${chosenTopic.toLowerCase()}, incluindo composição dos Montantes A, B e C, encargos trabalhistas, BDI e proteção de margem líquida em contratos de terceirização.`,
+      excerpt: `${pillarDeck.cascadeHook} ${pillarDeck.cascadeSubtitle}`,
       sections: [
         {
-          heading: `1. Entendendo na prática: ${chosenTopic}`,
+          heading: `1. Diagnóstico Executivo: ${chosenTopic}`,
           paragraphs: [
-            `Para empresas de terceirização de mão de obra e gestão de Facilities (limpeza e conservação, portaria, controle de acesso, manutenção predial, jardinagem e apoio operacional), dominar o cálculo e as regras de "${chosenTopic}" é o que separa contratos lucrativos de operações deficitárias.`,
-            `Quando o orçamento é montado em planilhas de Excel improvisadas, rubricas críticas como reflexo de adicionais sobre DSR, incidência cumulativa do Grupo A sobre o Grupo B (13º salário e férias), teto de 6% do Vale-Transporte e gross-up de impostos na Nota Fiscal costumam apresentar distorções que consomem de 4% a 8% da margem líquida.`,
+            `${pillarDeck.cascadeHook} Nas operações B2B de Facilities e Terceirização de Serviços, dominar "${chosenTopic}" com método padronizado evita tanto a perda de competitividade comercial quanto a erosão silenciosa de resultado ao longo da vigência contratual.`,
+            `Referência prática de mercado: ${pillarDeck.bigKpiValue} (${pillarDeck.bigKpiLabel}) — ${pillarDeck.bigKpiContext}`,
           ],
-          bullets: [
-            'Memória de cálculo aberta e auditável (Montantes A, B, C, BDI e Tributos) pronta para exigências de compras B2B e licitações.',
-            'Vinculação direta às Convenções Coletivas de Trabalho (CCT) de cada sindicato e região.',
-            'Cálculo automático por regime tributário (Simples Nacional, Lucro Presumido, Lucro Real e transição IBS/CBS).',
-          ],
+          bullets: pillarDeck.checklistItems.slice(0, 4).map((item) => `${item.title}: ${item.detail}`),
           highlightBox: {
-            title: 'Automatize este cálculo em segundos no SmartBid Hub',
-            text: 'No SmartBid Hub, você seleciona a empresa emissora, o cargo da CCT e a escala de trabalho, e o motor de FPV calcula automaticamente todos os encargos, benefícios, materiais e impostos sem risco de erro humano.',
+            title: pillarDeck.lightBannerTag,
+            text: `${pillarDeck.lightBannerInsight} No SmartBid Hub, todo esse fluxo já opera conectado nativamente da prospecção ao contrato.`,
           },
         },
         {
-          heading: '2. Quadro Técnico e Memória de Cálculo de Referência na FPV',
+          heading: `2. Matriz Prática de Governança — ${pillarDeck.categoryLabel}`,
           paragraphs: [
-            `A tabela abaixo resume os parâmetros técnicos que todo diretor comercial ou orçamentista deve validar ao estruturar "${chosenTopic}" dentro da Formação de Preço de Venda (FPV):`,
+            `Confira os parâmetros objetivos utilizados por diretorias comerciais, engenharia de custos e gestores operacionais para validar este processo sem retrabalho:`,
           ],
           table: {
-            headers: ['Bloco da FPV / Rubrica', 'Regra Técnica de Cálculo', 'Como o SmartBid Hub Automatiza'],
-            rows: [
-              [
-                'Montante A — Salário Base + Adicionais',
-                'Piso normativo da CCT vigente + Insalubridade (20%/40%), Periculosidade (30%) ou Adicional Noturno + DSR',
-                'Puxa automaticamente o piso e adicionais do cargo cadastrado na CCT com lupa de detalhamento',
-              ],
-              [
-                'Grupos A, B, C, D, E e F de Encargos',
-                'INSS Patronal (20%), FGTS (8%), RAT/FAP, Sistema S, 13º Salário, Férias + 1/3 e Provisão de Rescisão',
-                'Aplica as alíquotas exatas com incidência cumulativa auditada sobre a remuneração total',
-              ],
-              [
-                'Montante C — Benefícios Sindicais',
-                'Vale-Refeição/Alimentação por dias trabalhados na escala + Vale-Transporte líquido da dedução de 6%',
-                'Calcula os dias exatos conforme a escala (5x2, 6x1, 12x36 Diurno/Noturno, SDF ou Ferista)',
-              ],
-              [
-                'Montante B — Uniformes, EPIs e Materiais',
-                'Custo unitário dividido pela vida útil em meses + rateio mensal de químicos, descartáveis e máquinas',
-                'Catálogo próprio integrado com buscador de preços de mercado na Web em tempo real',
-              ],
-              [
-                'BDI e Impostos por Dentro (Gross-up)',
-                'Preço Final = Custo Direto ÷ (1 − [% Tributos + % Taxa Adm + % Lucro + % Comissão])',
-                'Calcula o divisor exato conforme a empresa emissora e gera a DRE projetada do contrato',
-              ],
-            ],
+            headers: ['Pilar / Rubrica Crítica', 'Regra Prática Recomendada', 'Impacto Direto no Resultado'],
+            rows: pillarDeck.blueprintRows.map((r) => [r.rubric, r.rule, r.impact]),
           },
         },
         {
-          heading: '3. Como transformar sua FPV em uma Proposta Comercial de Alta Conversão',
+          heading: '3. Comparativo: Improviso Manual vs. Gestão Integrada no SmartBid Hub',
           paragraphs: [
-            'Não basta ter o cálculo técnico perfeito se a proposta demora dias para ficar pronta ou chega ao cliente como um PDF estático sem diferencial competitivo.',
-            'Com o SmartBid Hub, assim que você finaliza a planilha de custos (FPV), o sistema gera automaticamente a Proposta Comercial executiva (por link interativo rastreável e PDF premium), avisa no seu painel quando o cliente abre a proposta e permite assinatura digital com validade jurídica.',
+            `Quando esse controle fica espalhado em planilhas paralelas e mensagens soltas, ocorrem falhas recorrentes: ${pillarDeck.versusManualPains.slice(0, 2).join('; ').toLowerCase()}.`,
+            `Já com o ecossistema integrado do SmartBid Hub, sua prestadora ganha agilidade imediata: ${pillarDeck.versusSmartWins.join('; ').toLowerCase()}. Você pode testar todos os módulos gratuitamente por 30 dias em smartbidhub.com.br/cadastro.`,
           ],
         },
       ],
       faqs: [
         {
-          question: `Como evitar erros de planilha ao calcular "${chosenTopic}"?`,
-          answer:
-            'Substituindo planilhas manuais de Excel pelo motor de Formação de Preço de Venda (FPV) do SmartBid Hub, onde as fórmulas de encargos sociais, CCT, escalas, insumos e impostos por dentro já estão homologadas.',
+          question: `Qual o erro mais comum das prestadoras em relação a "${chosenTopic}"?`,
+          answer: `${pillarDeck.versusManualPains[0]}. Resolver isso exige padronizar o processo em plataforma integrada como o SmartBid Hub, conectando CCT, FPV, Proposta Interativa e Gestão Contratual.`,
         },
         {
-          question: 'Posso testar o SmartBid Hub gratuitamente para montar minhas propostas?',
+          question: 'Como aplicar essa estrutura na minha empresa de Facilities hoje mesmo?',
           answer:
-            'Sim! Acesse smartbidhub.com.br/cadastro e libere imediatamente 30 dias de teste grátis com acesso completo a todos os módulos (CRM, Prospecção, CCTs, FPV, Propostas e Contratos), sem cartão de crédito.',
+            'Acesse smartbidhub.com.br/cadastro e ative 30 dias de teste gratuito no SmartBid Hub (CRM B2B, Central de CCTs, Motor de FPV, Propostas por Link Rastreado, PIC e Gestão de Contratos), sem cartão de crédito.',
         },
       ],
       isCustom: true,
@@ -1342,46 +1369,10 @@ Retorne APENAS um JSON válido (sem markdown) no seguinte formato exato:
 }
 
 /**
- * Monta um post executivo de alta conversão para o LinkedIn (em 1ª pessoa como Especialista em Facilities & Founder da SmartBid Hub)
+ * Monta um post executivo com rotação de 6 ângulos de copywriting e hashtags dinâmicas por pilar
  */
-export function buildLinkedInPostFromArticle(article: SeoArticle): string {
-  const cleanTitle = article.title
-    .replace(/\(Guia 2026\)/gi, '(Guia 2027)')
-    .replace(/\(2026\)/gi, '(2027)')
-    .replace(/no SmartBid Hub/gi, 'na prática')
-    .replace(/SmartBid Hub/gi, '');
-
-  const cleanExcerpt = (article.excerpt || article.metaDescription || '')
-    .replace(/no SmartBid Hub/gi, 'com automação de cálculo')
-    .replace(/para o SmartBid Hub/gi, 'para um sistema integrado')
-    .replace(/SmartBid Hub/gi, 'sistema especializado');
-
-  const bullets = (
-    article.sections?.[0]?.bullets?.slice(0, 3) || [
-      'Memória de cálculo auditável de Montantes A, B e C por CCT;',
-      'Simulação automática de tributos por dentro (Gross-up) incluindo a virada de 2027 da Reforma Tributária (IBS e CBS);',
-      'Geração imediata de Proposta Comercial interativa com rastreamento de abertura.',
-    ]
-  ).map((b) =>
-    b
-      .replace(/SmartBid Hub\s*\([^)]*\):\s*/gi, '')
-      .replace(/no SmartBid Hub/gi, 'em plataforma especializada')
-      .replace(/SmartBid Hub/gi, 'plataforma especializada')
-  );
-
-  return `📊 ${cleanTitle.trim()}
-
-Quem vive a operação e a área comercial de Facilities e Terceirização de Serviços (Limpeza, Portaria, Vigilância e Manutenção) sabe: um único erro de fórmula na planilha de custos corrói de 4% a 8% da margem líquida durante o contrato — e com a virada tributária de 2027 (extinção de PIS/COFINS e entrada da CBS e do Split Payment), o rigor técnico na precificação passa a ser questão de sobrevivência.
-
-${cleanExcerpt}
-
-Pontos críticos que todo diretor e orçamentista precisa blindar antes de enviar uma proposta:
-${bullets.map((b) => `✅ ${b}`).join('\n')}
-
-🚀 Quer substituir planilhas soltas de Excel por um motor completo de Engenharia de Custos (FPV por CCT), CRM e Propostas Interativas?
-Acesse e libere 30 dias de teste grátis: https://www.smartbidhub.com.br/lp?post=${encodeURIComponent(article.slug)}
-
-#Facilities #Terceirizacao #EngenhariaDeCustos #GestaoDeContratos #LimpezaEConservacao #Portaria #ReformaTributaria2027`;
+export function buildLinkedInPostFromArticle(article: SeoArticle, style?: SeoArtStyle): string {
+  return buildSocialPostCopy(article, style);
 }
 
 const LINKEDIN_CONFIG_KEY = '[SEO_LINKEDIN_CONFIG]';
@@ -1461,13 +1452,13 @@ export async function publishToLinkedInAutopilot(
   message: string;
 }> {
   const cfg = await getLinkedInConfig();
-  const rawText = (customPostText || '').trim() || buildLinkedInPostFromArticle(article);
+  const optStyle = options?.style;
+  const resolvedStyle: SeoArtStyle = isValidSeoArtStyle(optStyle)
+    ? optStyle
+    : (await resolveAutoArtStyle(article.slug)).style;
+  const rawText = (customPostText || '').trim() || buildLinkedInPostFromArticle(article, resolvedStyle);
   const postText = rawText.replace(/perceiriza(c|ç)(a|ã)o/gi, 'Terceirização');
   const articleUrl = `https://www.smartbidhub.com.br/conteudos/${article.slug}`;
-  const resolvedStyle: SeoArtStyle =
-    options?.style === 'cascade' || options?.style === 'light' || options?.style === 'lphero'
-      ? options.style
-      : (await resolveAutoArtStyle(article.slug)).style;
   const styleParam = `&style=${encodeURIComponent(resolvedStyle)}`;
   const photoParam =
     options?.photo !== undefined && options?.photo !== null ? `&photo=${encodeURIComponent(String(options.photo))}` : '';
@@ -1704,12 +1695,12 @@ export async function publishToMetaAutopilot(
     return { ok: false, message: 'Token da Meta (Instagram/Facebook) ainda não configurado.' };
   }
 
-  const rawText = (customPostText || '').trim() || buildLinkedInPostFromArticle(article);
+  const optMetaStyle = options?.style;
+  const resolvedMetaStyle: SeoArtStyle = isValidSeoArtStyle(optMetaStyle)
+    ? optMetaStyle
+    : (await resolveAutoArtStyle(article.slug)).style;
+  const rawText = (customPostText || '').trim() || buildLinkedInPostFromArticle(article, resolvedMetaStyle);
   const caption = rawText.replace(/perceiriza(c|ç)(a|ã)o/gi, 'Terceirização');
-  const resolvedMetaStyle: SeoArtStyle =
-    options?.style === 'cascade' || options?.style === 'light' || options?.style === 'lphero'
-      ? options.style
-      : (await resolveAutoArtStyle(article.slug)).style;
   const styleParam = `&style=${encodeURIComponent(resolvedMetaStyle)}`;
   const photoParam =
     options?.photo !== undefined && options?.photo !== null ? `&photo=${encodeURIComponent(String(options.photo))}` : '';

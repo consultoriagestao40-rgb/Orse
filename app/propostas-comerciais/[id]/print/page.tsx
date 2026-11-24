@@ -55,7 +55,7 @@ export default async function PropostaPrintServer(props: { params: Promise<{ id:
     // Busca a proposta completa (isPublic=true para não exigir login)
     let fullProposta: any = null;
     try {
-      fullProposta = await getPropostaCompleta(res.propostaId, undefined, true);
+      fullProposta = await getPropostaCompleta(res.propostaId, res.versaoFPV || undefined, true);
     } catch (e) {
       console.error('[print] Erro ao buscar fullProposta:', e);
     }

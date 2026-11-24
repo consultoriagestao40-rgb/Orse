@@ -84,7 +84,7 @@ export async function getTenantsWithStats() {
         users: {
           take: 1,
           orderBy: { createdAt: 'asc' },
-          select: { nome: true, email: true, celular: true },
+          select: { nome: true, email: true, celular: true, emailVerified: true },
         },
         _count: {
           select: {
@@ -114,6 +114,7 @@ export async function getTenantsWithStats() {
         whatsappPhone: t.whatsappPhone || t.users?.[0]?.celular || null,
         responsavelNome: t.users?.[0]?.nome || null,
         responsavelEmail: t.users?.[0]?.email || null,
+        responsavelEmailVerified: t.users?.[0]?.emailVerified ?? true,
         attributionBadge: attrInfo?.shortBadge || null,
         attributionFull: attrInfo?.fullSummary || null,
         attributionChannel: attrInfo?.channel || null,

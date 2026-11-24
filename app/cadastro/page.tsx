@@ -117,24 +117,26 @@ function CadastroForm() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        const userData = { email: form.email, phone: form.celular };
-        trackEvent(
-          'CompleteRegistration',
-          {
-            content_name: plano || 'Trial 30 Dias',
-            status: 'registered',
-          },
-          { eventId: `${eventId}_reg`, userData }
-        );
-        trackEvent(
-          'StartTrial',
-          {
-            content_name: plano || 'Trial 30 Dias',
-            value: 149,
-            currency: 'BRL',
-          },
-          { eventId, userData }
-        );
+        if (!data.reusedPendingAccount) {
+          const userData = { email: form.email, phone: form.celular };
+          trackEvent(
+            'CompleteRegistration',
+            {
+              content_name: plano || 'Trial 30 Dias',
+              status: 'registered',
+            },
+            { eventId: `${eventId}_reg`, userData }
+          );
+          trackEvent(
+            'StartTrial',
+            {
+              content_name: plano || 'Trial 30 Dias',
+              value: 149,
+              currency: 'BRL',
+            },
+            { eventId, userData }
+          );
+        }
         setRegisteredEmail(data.email || form.email);
         setStep('VERIFICATION_INSTRUCTIONS');
       } else {

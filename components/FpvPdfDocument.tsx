@@ -41,7 +41,7 @@ export default function FpvPdfDocument({
   const isSpot = proposta?.cliente?.tipoProposta === 'SPOT';
 
   const shouldRender = (tabId: string) => {
-    if (mode === 'ALL') return true;
+    if (mode === 'ALL') return tabId !== 'dre';
     return mode === tabId;
   };
 
@@ -873,12 +873,12 @@ export default function FpvPdfDocument({
                 </tbody>
               </table>
             </div>
-
-            <div className="mt-2 text-center text-[8px] text-slate-400 border-t border-slate-200 pt-0.5">
-              Documento gerado eletronicamente pelo SmartBid Hub • Sistema de Formação de Preço de Vendas (FPV)
-            </div>
           </div>
         )}
+
+        <div className="mt-2 text-center text-[8px] text-slate-400 border-t border-slate-200 pt-0.5">
+          Documento gerado eletronicamente pelo SmartBid Hub • Sistema de Formação de Preço de Vendas (FPV)
+        </div>
 
       </div>
     </>

@@ -3,9 +3,8 @@ import {
   getAllSeoArticles,
   generateAndPublishSeoArticle,
   deleteCustomSeoArticle,
-  fetchTrendingGoogleSearchTerms,
+  getFreshSuggestedTopics,
   ensureDailyAutopilotArticle,
-  AUTOPILOT_SEO_TOPICS,
 } from '@/lib/seo-engine';
 
 export async function GET(request: Request) {
@@ -16,11 +15,7 @@ export async function GET(request: Request) {
     // Garante que o artigo diário automático de hoje já está gerado e publicado
     const dailyStatus = await ensureDailyAutopilotArticle();
     const articles = await getAllSeoArticles();
-
-    let suggestedTopics = AUTOPILOT_SEO_TOPICS;
-    if (fetchLiveTrends) {
-      suggestedTopics = await fetchTrendingGoogleSearchTerms();
-    }
+    const suggestedTopics = await getFreshSuggestedTopics(articles, fetchLiveTrends);
 
     return NextResponse.json({
       success: true,
