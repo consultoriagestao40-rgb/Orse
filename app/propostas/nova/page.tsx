@@ -5371,7 +5371,7 @@ function PropostaEditor() {
 
            {/* ABA 7: DRE - ORÇAMENTO EXECUTIVO E DRE ULTRA PREMIUM */}
             {activeTab === 'dre' && (() => {
-               // 1. Cálculos de Remuneração e Adicionais dos Colaboradores
+               // 1. Cálculos de Remuneração e Adicionais dos Colaboradores (100% reconciliado com o Pricing Engine / CCT)
                let totalSalarios = 0;
                let totalInsalubridade = 0;
                let totalPericulosidade = 0;
@@ -5382,82 +5382,147 @@ function PropostaEditor() {
 
                proposta.equipe.forEach((colab: any) => {
                   const qty = Number(colab.quantidade) || 1;
+                  const itemEngine = resultado?.items?.find((x: any) => x.id === colab.id);
+                  const dA = itemEngine?.detalhes?.detalheBlocoA;
                   const cargo = colab.cargo || {};
                   const param = colab.parametrosPosto || {};
                   const cctEfetiva = colab.cctBase || {};
-                  const salarioBase = Number(cargo.pisoSalarial || 0) || 0;
-                  
-                  const temPericulosidade = param.periculosidade !== undefined ? param.periculosidade : (cargo.periculosidade || false);
-                  const adicionalPericulosidade = temPericulosidade ? salarioBase * 0.3 : 0;
-                  
-                  const pctInsalubridade = param.insalubridadePercent !== undefined ? param.insalubridadePercent : (cargo.insalubridadePercent || 0);
-                  const baseInsalubridade = cctEfetiva.insalubridadeBase === 'SALARIO' ? salarioBase : (Number(cctEfetiva.salarioMinimo) || 1621);
-                  const adicionalInsalubridade = baseInsalubridade * (pctInsalubridade / 100);
-                  
-                  let adicionalNoturno = 0;
-                  if (param.adicionalNoturnoHoras > 0) {
-                    const valorHora = salarioBase / 220; 
-                    adicionalNoturno = (valorHora * 0.2) * param.adicionalNoturnoHoras;
-                  }
-                  
-                  let intrajornada = 0;
-                  if (param.intrajornadaHoras > 0) {
-                    const valorHora = salarioBase / 220;
-                    intrajornada = (valorHora * 1.5) * param.intrajornadaHoras;
-                  }
+                  const salarioMinimoRef = Number(cctEfetiva.salarioMinimo) || 1621;
 
-                  let dsrAdicionais = 0;
-                  if (param.dsrPercent > 0) {
-                    dsrAdicionais = (adicionalNoturno + intrajornada) * (param.dsrPercent / 100);
-                  }
+                  if (dA) {
+                     const salBase = Number(dA.salarioBase) || 0;
+                     let insalVal = Number(dA.insalubridade) || 0;
+                     let outrosVal = Number(dA.outros) || 0;
 
-                  const adicionalExtra = Number(param.adicionalExtraValor) || 0;
-                  const adicionalExtraIncide = param.adicionalExtraIncideEncargos !== false;
-                  if (adicionalExtraIncide && adicionalExtra > 0) {
-                     totalOutrosAdicionais += adicionalExtra * qty;
-                  }
+                     // Quando a CCT (ex.: SIEMACO Coletores) grava o adicional de insalubridade (10%, 20% ou 40% do SM/Piso) em cargo.gratificacoes:
+                     const gratCargo = Number(cargo.gratificacoes) || 0;
+                     const pareceInsalubridadeNaGrat =
+                        insalVal === 0 &&
+                        gratCargo > 0 &&
+                        outrosVal >= gratCargo &&
+                        ([0.1, 0.2, 0.4].some((f) => Math.abs(gratCargo - salarioMinimoRef * f) < 1.5) ||
+                         [0.1, 0.2, 0.4].some((f) => Math.abs(gratCargo - salBase * f) < 1.5));
 
-                  totalSalarios += salarioBase * qty;
-                  totalInsalubridade += adicionalInsalubridade * qty;
-                  totalPericulosidade += adicionalPericulosidade * qty;
-                  totalNoturno += adicionalNoturno * qty;
-                  totalIntrajornada += intrajornada * qty;
-                  totalDsr += dsrAdicionais * qty;
+                     if (pareceInsalubridadeNaGrat) {
+                        insalVal += gratCargo;
+                        outrosVal = Math.max(0, outrosVal - gratCargo);
+                     }
+
+                     totalSalarios += salBase * qty;
+                     totalInsalubridade += insalVal * qty;
+                     totalPericulosidade += (Number(dA.periculosidade) || 0) * qty;
+                     totalNoturno += (Number(dA.noturno) || 0) * qty;
+                     totalIntrajornada += (Number(dA.intrajornada) || 0) * qty;
+                     totalDsr += (Number(dA.dsr) || 0) * qty;
+                     totalOutrosAdicionais += outrosVal * qty;
+                  } else {
+                     const salarioBase = Number(cargo.pisoSalarial || 0) || 0;
+                     const temPericulosidade = param.periculosidade !== undefined ? param.periculosidade : (cargo.periculosidade || false);
+                     const adicionalPericulosidade = temPericulosidade ? salarioBase * 0.3 : 0;
+
+                     const pctInsalubridade = param.insalubridadePercent !== undefined ? param.insalubridadePercent : (cargo.insalubridadePercent || 0);
+                     const baseInsalubridade = cctEfetiva.insalubridadeBase === 'SALARIO' ? salarioBase : salarioMinimoRef;
+                     let adicionalInsalubridade = baseInsalubridade * (pctInsalubridade / 100);
+
+                     let adicionalNoturno = 0;
+                     if (param.adicionalNoturnoHoras > 0) {
+                       const valorHora = salarioBase / 220;
+                       adicionalNoturno = (valorHora * 0.2) * param.adicionalNoturnoHoras;
+                     }
+
+                     let intrajornada = 0;
+                     if (param.intrajornadaHoras > 0) {
+                       const valorHora = salarioBase / 220;
+                       intrajornada = (valorHora * 1.5) * param.intrajornadaHoras;
+                     }
+
+                     let dsrAdicionais = 0;
+                     if (param.dsrPercent > 0) {
+                       dsrAdicionais = (adicionalNoturno + intrajornada) * (param.dsrPercent / 100);
+                     }
+
+                     const adicionalExtra = Number(param.adicionalExtraValor) || 0;
+                     const adicionalExtraIncide = param.adicionalExtraIncideEncargos !== false;
+                     const gratCargo = Number(cargo.gratificacoes) || 0;
+                     let outrosCargo =
+                        (Number(cargo.adicionalCopa) || 0) +
+                        gratCargo +
+                        (Number(cargo.assiduidade) || 0) +
+                        (Number(cargo.anuenio) || 0) +
+                        (adicionalExtraIncide && adicionalExtra > 0 ? adicionalExtra : 0);
+
+                     const pareceInsalubridadeNaGrat =
+                        adicionalInsalubridade === 0 &&
+                        gratCargo > 0 &&
+                        ([0.1, 0.2, 0.4].some((f) => Math.abs(gratCargo - salarioMinimoRef * f) < 1.5) ||
+                         [0.1, 0.2, 0.4].some((f) => Math.abs(gratCargo - salarioBase * f) < 1.5));
+
+                     if (pareceInsalubridadeNaGrat) {
+                        adicionalInsalubridade += gratCargo;
+                        outrosCargo = Math.max(0, outrosCargo - gratCargo);
+                     }
+
+                     totalSalarios += salarioBase * qty;
+                     totalInsalubridade += adicionalInsalubridade * qty;
+                     totalPericulosidade += adicionalPericulosidade * qty;
+                     totalNoturno += adicionalNoturno * qty;
+                     totalIntrajornada += intrajornada * qty;
+                     totalDsr += dsrAdicionais * qty;
+                     totalOutrosAdicionais += outrosCargo * qty;
+                  }
                });
 
                const totalRemuneracaoBase = totalSalarios + totalInsalubridade + totalPericulosidade + totalNoturno + totalIntrajornada + totalDsr + totalOutrosAdicionais;
 
-               // 2. Cálculos de Encargos Parametrizados na Tela
+               // 2. Cálculos de Encargos Parametrizados na Tela (+ encargos customizados se houver)
+               const totalCustomEncargos = Array.isArray(proposta.encargos?.outrosEncargos)
+                  ? proposta.encargos.outrosEncargos.reduce((acc: number, c: any) => acc + (Number(c.valor) || 0), 0)
+                  : 0;
                const encargosValores = {
                   fgts: totalRemuneracaoBase * (dreEncargos.fgts / 100),
                   decimoTerceiro: totalRemuneracaoBase * (dreEncargos.decimoTerceiro / 100),
                   ferias: totalRemuneracaoBase * (dreEncargos.ferias / 100),
                   fgtsRescisorio: totalRemuneracaoBase * (dreEncargos.fgtsRescisorio / 100),
-                  outros: totalRemuneracaoBase * (dreEncargos.outros / 100),
+                  outros: totalRemuneracaoBase * (dreEncargos.outros / 100) + totalCustomEncargos,
                   inss: totalRemuneracaoBase * (dreEncargos.inss / 100)
                };
                const totalEncargosSociais = Object.values(encargosValores).reduce((a, b) => a + b, 0);
 
-               // 3. Cálculos de Benefícios a partir do Pricing Engine
+               // 3. Cálculos de Benefícios a partir do Pricing Engine (incluindo Cesta/Assiduidade Indenizatória integral sem desconto!)
                const totalVT = resultado?.items?.reduce((acc: number, i: any) => acc + ((i.detalhes?.detalheBlocoC?.vt || 0) * i.quantidade), 0) || 0;
                const totalVA = resultado?.items?.reduce((acc: number, i: any) => acc + ((i.detalhes?.detalheBlocoC?.va || 0) * i.quantidade), 0) || 0;
                const totalVAFerias = resultado?.items?.reduce((acc: number, i: any) => acc + ((i.detalhes?.detalheBlocoC?.vaFerias || 0) * i.quantidade), 0) || 0;
                const totalCesta = resultado?.items?.reduce((acc: number, i: any) => acc + ((i.detalhes?.detalheBlocoC?.cestaBasica || 0) * i.quantidade), 0) || 0;
+               const totalAssiduidadeIndenizatoria = resultado?.items?.reduce((acc: number, i: any) => {
+                  const qty = Number(i.quantidade) || 1;
+                  const assidPosto = Number(i.detalhes?.detalheBlocoC?.adicionalAssiduidade) || 0;
+                  const extraIndeniz = Number(i.detalhes?.outrosBlocoA ?? i.detalhes?.detalheBlocoC?.adicionalExtraIndenizatorio) || 0;
+                  return acc + (assidPosto + extraIndeniz) * qty;
+               }, 0) || 0;
+               const totalCestaEAssiduidade = totalCesta + totalAssiduidadeIndenizatoria;
                const totalSindicato = resultado?.items?.reduce((acc: number, i: any) => acc + ((i.detalhes?.detalheBlocoC?.custosSindicato || 0) * i.quantidade), 0) || 0;
+               const totalReservaTecnica = resultado?.items?.reduce((acc: number, i: any) => acc + ((i.detalhes?.detalheBlocoC?.reservaTecnica || 0) * i.quantidade), 0) || 0;
                const totalOutrosBen = resultado?.items?.reduce((acc: number, i: any) => acc + ((i.detalhes?.detalheBlocoC?.outros || 0) * i.quantidade), 0) || 0;
+               const totalCustomBeneficios = Array.isArray(proposta.premissas?.outrosBeneficios)
+                  ? proposta.premissas.outrosBeneficios.reduce((acc: number, b: any) => acc + (Number(b.valor) || 0), 0)
+                  : 0;
                const totalDescontoVA = Math.abs(resultado?.items?.reduce((acc: number, i: any) => acc + ((i.detalhes?.detalheBlocoC?.descontoVA || 0) * i.quantidade), 0) || 0);
                const totalDescontoVT = Math.abs(resultado?.items?.reduce((acc: number, i: any) => acc + ((i.detalhes?.detalheBlocoC?.descontoVT || 0) * i.quantidade), 0) || 0);
 
-               const totalBeneficiosSubtotal = (totalVT + totalVA + totalVAFerias + totalCesta + totalSindicato + totalOutrosBen) - (totalDescontoVA + totalDescontoVT);
+               const totalBeneficiosSubtotal = (totalVT + totalVA + totalVAFerias + totalCestaEAssiduidade + totalSindicato + totalReservaTecnica + totalOutrosBen + totalCustomBeneficios) - (totalDescontoVA + totalDescontoVT);
 
                // 4. Cálculos de SSMA
                const totalEpi = resultado?.items?.reduce((acc: number, i: any) => acc + ((i.detalhes?.ativos || 0) * i.quantidade), 0) || 0;
                const totalExames = resultado?.items?.reduce((acc: number, i: any) => acc + ((i.detalhes?.detalheBlocoC?.exames || 0) * i.quantidade), 0) || 0;
                const totalSSMASubtotal = totalEpi + totalExames;
 
-               // 5. Materiais e Equipamentos
-               const totalMateriais = proposta.insumos.materiais || 0;
-               const totalMaquinas = proposta.insumos.maquinas || 0;
+               // 5. Materiais, Descartáveis e Equipamentos
+               const totalOutrosCustosInsumos = Array.isArray(proposta.insumos?.outrosCustos) && proposta.insumos.outrosCustos.length > 0
+                  ? proposta.insumos.outrosCustos.reduce((acc: number, c: any) => acc + (Number(c.valor) || 0), 0)
+                  : (Number(proposta.insumos?.servicos) || 0);
+               const totalMateriais = (Number(proposta.insumos?.materiais) || 0) + (Number(proposta.insumos?.descartaveis) || 0) + totalOutrosCustosInsumos;
+               const totalManutencaoMaq = resultado?.items?.reduce((acc: number, i: any) => acc + ((i.detalhes?.detalheBlocoC?.manutencao || 0) * i.quantidade), 0) || 0;
+               const totalMaquinas = (Number(proposta.insumos?.maquinas) || 0) + totalManutencaoMaq;
 
                // 6. Valores Totais Mensais e Anuais
                const receitaMensal = resultado?.faturamentoBruto || 0;
@@ -5848,10 +5913,11 @@ function PropostaEditor() {
 
                               {/* Sub-itens de Benefícios */}
                               {dreExpandedRows['03'] && dreExpandedRows['03.3'] && [
-                                 { lbl: '03.3.1 - Vale Transporte', val: totalVT - totalDescontoVT },
-                                 { lbl: '03.3.2 - Vale Alimentação', val: totalVA - totalDescontoVA },
+                                 { lbl: '03.3.1 - Vale Transporte (Líquido)', val: totalVT - totalDescontoVT },
+                                 { lbl: '03.3.2 - Vale Alimentação (Líquido)', val: totalVA - totalDescontoVA },
                                  { lbl: '03.3.3 - Vale Alimentação Sobre Férias', val: totalVAFerias },
-                                 { lbl: '03.3.4 - Cesta Básica / Benefícios CCT', val: totalCesta + totalSindicato + totalOutrosBen }
+                                 { lbl: '03.3.4 - Cesta Básica / Assiduidade (Integral s/ Desconto)', val: totalCestaEAssiduidade },
+                                 { lbl: '03.3.5 - Custos Sindicais / Outros Benefícios CCT', val: totalSindicato + totalReservaTecnica + totalOutrosBen + totalCustomBeneficios }
                               ].map(item => (
                                  <tr key={item.lbl} className="border-b border-slate-100/50 hover:bg-slate-50/30 transition-colors">
                                     <td className="p-2 pl-14 text-xs text-slate-500 font-medium">{item.lbl}</td>
@@ -9578,7 +9644,14 @@ function PropostaEditor() {
                                        )}
                                        {Number(dA.outros) > 0 && (
                                           <div className="flex justify-between py-1">
-                                             <span className="font-semibold text-slate-600">Gratificações / Assiduidade / Adicionais CCT</span>
+                                             <span className="font-semibold text-slate-600">
+                                                {Number(dA.insalubridade) === 0 &&
+                                                Number(cargo.gratificacoes) > 0 &&
+                                                ([0.1, 0.2, 0.4].some((f) => Math.abs(Number(cargo.gratificacoes) - (Number(cct.salarioMinimo) || 1621) * f) < 1.5) ||
+                                                 [0.1, 0.2, 0.4].some((f) => Math.abs(Number(cargo.gratificacoes) - (Number(cargo.pisoSalarial) || 0) * f) < 1.5))
+                                                   ? 'Insalubridade / Adicionais CCT'
+                                                   : 'Gratificações / Assiduidade / Adicionais CCT'}
+                                             </span>
                                              <span className="font-bold text-slate-900">{formatCurrency(dA.outros)}</span>
                                           </div>
                                        )}
@@ -9610,6 +9683,14 @@ function PropostaEditor() {
                                           </span>
                                           <span className="font-bold text-slate-900">{formatCurrency(calc.encargos || 0)}</span>
                                        </div>
+                                       {Number(dA.outrosIndenizatorios) > 0 && (
+                                          <div className="flex justify-between py-1 text-emerald-800 bg-emerald-50/60 px-2 rounded">
+                                             <span className="font-semibold">
+                                                {dA.adicionalExtraNome || 'Cesta / Assiduidade'} (Isento de Encargos · s/ Desconto)
+                                             </span>
+                                             <span className="font-bold">{formatCurrency(dA.outrosIndenizatorios)}</span>
+                                          </div>
+                                       )}
                                     </div>
                                  </div>
 
@@ -9646,8 +9727,14 @@ function PropostaEditor() {
                                        )}
                                        {Number(dC.cestaBasica) > 0 && (
                                           <div className="flex justify-between py-1">
-                                             <span className="font-semibold text-slate-600">Cesta Básica / Assiduidade (CCT)</span>
+                                             <span className="font-semibold text-slate-600">Cesta Básica / Assiduidade (CCT · s/ Desconto)</span>
                                              <span className="font-bold text-slate-900">{formatCurrency(dC.cestaBasica)}</span>
+                                          </div>
+                                       )}
+                                       {Number(dC.adicionalAssiduidade) > 0 && (
+                                          <div className="flex justify-between py-1">
+                                             <span className="font-semibold text-slate-600">Adicional Assiduidade do Posto (s/ Desconto)</span>
+                                             <span className="font-bold text-slate-900">{formatCurrency(dC.adicionalAssiduidade)}</span>
                                           </div>
                                        )}
                                        {Number(dC.exames) > 0 && (
@@ -9656,16 +9743,16 @@ function PropostaEditor() {
                                              <span className="font-bold text-slate-900">{formatCurrency(dC.exames)}</span>
                                           </div>
                                        )}
-                                       {Number(dC.descontoVA) > 0 && (
+                                       {Math.abs(Number(dC.descontoVA)) > 0 && (
                                           <div className="flex justify-between py-1 text-rose-600">
                                              <span className="font-semibold">(-) Desconto Legal de Vale Alimentação ({cct.vaDescPercent || 0}%)</span>
-                                             <span className="font-bold">-{formatCurrency(dC.descontoVA)}</span>
+                                             <span className="font-bold">-{formatCurrency(Math.abs(Number(dC.descontoVA)))}</span>
                                           </div>
                                        )}
-                                       {Number(dC.descontoVT) > 0 && (
+                                       {Math.abs(Number(dC.descontoVT)) > 0 && (
                                           <div className="flex justify-between py-1 text-rose-600">
                                              <span className="font-semibold">(-) Desconto Legal de Vale Transporte ({cct.vtDescPercent ?? 6}%)</span>
-                                             <span className="font-bold">-{formatCurrency(dC.descontoVT)}</span>
+                                             <span className="font-bold">-{formatCurrency(Math.abs(Number(dC.descontoVT)))}</span>
                                           </div>
                                        )}
                                     </div>
