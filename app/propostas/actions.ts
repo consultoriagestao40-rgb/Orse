@@ -573,6 +573,7 @@ export async function saveProposta(data: any) {
       empresaEmissoraId: cliente.empresaEmissoraId || premissas?.empresaEmissoraId || '',
       regimeTributario: premissas?.regimeTributario || cliente.regimeTributario || 'LUCRO_REAL',
       modoTributario: premissas?.modoTributario || cliente.modoTributario || 'ATUAL',
+      anexoSimples: premissas?.anexoSimples || cliente.anexoSimples || 'ANEXO_IV',
       vendedorNome: cliente.vendedorNome || 'Ádamo Quadros',
       vendedorCargo: cliente.vendedorCargo || 'Novos Negócios',
       vendedorTelefone: cliente.vendedorTelefone || '(41) 9 9737-0880',
@@ -1099,6 +1100,7 @@ export async function getPropostaCompleta(id: string, versionId?: string | numbe
         empresaEmissoraId: meta.empresaEmissoraId || meta.premissas?.empresaEmissoraId || '',
         regimeTributario: meta.regimeTributario || meta.premissas?.regimeTributario || 'LUCRO_REAL',
         modoTributario: meta.modoTributario || meta.premissas?.modoTributario || 'ATUAL',
+        anexoSimples: meta.anexoSimples || meta.premissas?.anexoSimples || 'ANEXO_IV',
         vendedorNome: meta.vendedorNome || proposta.user?.nome || 'Ádamo Quadros',
         vendedorCargo: meta.vendedorCargo || proposta.user?.cargo || 'Novos Negócios',
         vendedorTelefone: meta.vendedorTelefone || proposta.user?.celular || '(41) 9 9737-0880',
@@ -1148,6 +1150,7 @@ export async function getPropostaCompleta(id: string, versionId?: string | numbe
         empresaEmissoraId: meta.empresaEmissoraId || meta.premissas?.empresaEmissoraId || '',
         regimeTributario: meta.regimeTributario || meta.premissas?.regimeTributario || 'LUCRO_REAL',
         modoTributario: meta.modoTributario || meta.premissas?.modoTributario || 'ATUAL',
+        anexoSimples: meta.anexoSimples || meta.premissas?.anexoSimples || 'ANEXO_IV',
         outrosBeneficios: Array.isArray(meta.premissas?.outrosBeneficios)
           ? meta.premissas.outrosBeneficios
           : (Array.isArray(margens?.outrosBeneficios) ? margens.outrosBeneficios : []),
@@ -1245,6 +1248,8 @@ export async function getPropostaCompleta(id: string, versionId?: string | numbe
       const calcInput = {
         items: returnObj.equipe,
         impostos: { list: Array.isArray(impostos) ? impostos : (impostos?.list || []), total: Number(totalTributos) },
+        regimeTributario: meta.regimeTributario || meta.premissas?.regimeTributario || 'LUCRO_REAL',
+        modoTributario: meta.modoTributario || meta.premissas?.modoTributario || 'ATUAL',
         margens: { 
           adm: margens?.adm ?? 5, 
           lucro: margens?.lucro ?? 10,

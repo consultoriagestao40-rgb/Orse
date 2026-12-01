@@ -1,4 +1,5 @@
 import { EnterpriseCalculationResult } from '@/types/enterprise';
+import { detectAutoLucroRole, isTributoIss, isTributoIvaPorFora } from '@/lib/taxRegimes';
 
 export function calculateLaborCost(colab: any, premissas: any): any {
   const isSpot = colab.tipoItem === 'SPOT' || premissas?.isSpot || premissas?.tipoProposta === 'SPOT';
@@ -323,16 +324,26 @@ function computeCltLaborCost(colab: any, premissas: any): any {
 }
 
 export function calculateEnterprisePrice(proposal: any): any {
-  const { items = [], impostos, margens, reservaTecnicaPct, manutencaoPct, encargos, insumosGlobais, outrosEncargosTotal = 0, outrosBeneficiosTotal = 0 } = proposal;
+  const {
+    items = [],
+    impostos,
+    margens,
+    reservaTecnicaPct,
+    manutencaoPct,
+    encargos,
+    insumosGlobais,
+    outrosEncargosTotal = 0,
+    outrosBeneficiosTotal = 0,
+    regimeTributario,
+  } = proposal;
 
   const isSpot = proposal.tipoProposta === 'SPOT' || proposal.cliente?.tipoProposta === 'SPOT' || items.some((i: any) => i.tipoItem === 'SPOT');
 
   let custoDiretoTotal = 0;
-  
-  // Soma custos globais de insumos (Materiais, Máquinas, Descartáveis) que não estão vinculados a um cargo específico
+
   // 1. Custo dos Insumos Globais e Custos Adicionais
-  const custoInsumosGlobais = (Number(insumosGlobais?.materiais) || 0) + 
-                             (Number(insumosGlobais?.maquinas) || 0) + 
+  const custoInsumosGlobais = (Number(insumosGlobais?.materiais) || 0) +
+                             (Number(insumosGlobais?.maquinas) || 0) +
                              (Number(insumosGlobais?.descartaveis) || 0) +
                              (Number(insumosGlobais?.servicos) || 0);
 
@@ -340,16 +351,61 @@ export function calculateEnterprisePrice(proposal: any): any {
 
   custoDiretoTotal += custoInsumosGlobais + outrosCustosGlobais;
 
-  // 2. Parâmetros de Margens e Impostos
+  // 2. Parâmetros de Margens, Regime e Impostos (Por Dentro, Lucro 34% e CBS/IBS Por Fora s/ ISS na Base)
   const txAdm = (Number(margens?.adm) || 0) / 100;
   const txLucro = (Number(margens?.lucro) || 0) / 100;
   const txComissao = (Number(margens?.comissaoVendedor) || 0) / 100;
-  const totalTributosPct = Array.isArray(impostos?.list) 
-    ? impostos.list.reduce((acc: number, t: any) => acc + (Number(t.percent) || 0), 0)
-    : (Number(impostos?.total) || 0);
-  
-  // Divisor para tributos e comissão (por dentro)
-  const divisorTributos = 1 - (totalTributosPct / 100) - txComissao;
+
+  const listaImpostos: any[] = Array.isArray(impostos?.list) ? impostos.list : [];
+  const hasStructuredList = listaImpostos.length > 0;
+
+  let pctPorDentro = 0;
+  let pctIss = 0;
+  let pctIvaPorFora = 0;
+  let hasIrpjAuto34 = false;
+  let hasCsllAuto34 = false;
+
+  if (hasStructuredList) {
+    for (const t of listaImpostos) {
+      const role = detectAutoLucroRole(t, regimeTributario);
+      if (role === 'IRPJ_25') {
+        hasIrpjAuto34 = true;
+        continue;
+      }
+      if (role === 'CSLL_9') {
+        hasCsllAuto34 = true;
+        continue;
+      }
+      const p = Math.max(0, Number(t.percent) || 0);
+      if (isTributoIvaPorFora(t)) {
+        pctIvaPorFora += p;
+      } else {
+        pctPorDentro += p;
+        if (isTributoIss(t)) {
+          pctIss += p;
+        }
+      }
+    }
+  } else {
+    pctPorDentro = Math.max(0, Number(impostos?.total) || 0);
+  }
+
+  // Regra dos 34% sobre o lucro da operação (25% IRPJ + 9% CSLL sobre o LAIR)
+  const rateIr34 = (hasIrpjAuto34 ? 0.25 : 0) + (hasCsllAuto34 ? 0.09 : 0);
+  const multLucroBrutoPreIr = rateIr34 > 0 && rateIr34 < 0.95 ? (txLucro / (1 - rateIr34)) : txLucro;
+
+  // Divisor apenas dos tributos "Por Dentro" + comissão sobre o valor da prestação antes do IVA
+  const divisorDentro = Math.max(0.05, 1 - (pctPorDentro / 100) - txComissao);
+
+  // Fator Por Fora do IVA (CBS / IBS) retirando o ISS da base (LC 214/2025, art. 12, § 2º, I e V)
+  const baseIvaRatioSobrePrecoBase = Math.max(0, 1 - (pctIss / 100));
+  const fatorIvaPorFora = 1 + baseIvaRatioSobrePrecoBase * (pctIvaPorFora / 100);
+
+  // Multiplicador linear exato do Custo Direto -> Preço Final de Venda c/ IVA
+  const fatorCascataTotal = ((1 + txAdm) * (1 + multLucroBrutoPreIr) / divisorDentro) * fatorIvaPorFora;
+  const divisorEquivalente = fatorCascataTotal > 0
+    ? ((1 + txAdm) * (1 + txLucro)) / fatorCascataTotal
+    : 1;
 
   const totalEquipeQtd = items.reduce((acc: number, x: any) => acc + (Number(x.quantidade) || 0), 0);
 
@@ -369,31 +425,15 @@ export function calculateEnterprisePrice(proposal: any): any {
         isSpot: isItemSpot
       }
     );
-    
-    // CÁLCULO EM CASCATA SOLICITADO:
-    // 1. Custo Direto
-    const custoD = res.custoTotalDireto;
-    let precoVendaItem = 0;
 
+    const custoD = Number(res.custoTotalDireto) || 0;
+    const precoVendaItem = custoD * fatorCascataTotal;
     if (isItemSpot) {
-      // 2. Adiciona Taxa Adm sobre o Custo
-      const comAdm = custoD * (1 + txAdm);
-      // 3. Adiciona Lucro sobre (Custo + Adm)
-      const comLucro = comAdm * (1 + txLucro);
-      // 4. Aplica Tributos (Gross-up sobre o montante com margens)
-      precoVendaItem = divisorTributos > 0 ? (comLucro / divisorTributos) : comLucro;
       faturamentoServicosSpot += precoVendaItem;
-    } else {
-      // 2. Adiciona Taxa Adm sobre o Custo
-      const comAdm = custoD * (1 + txAdm);
-      // 3. Adiciona Lucro sobre (Custo + Adm)
-      const comLucro = comAdm * (1 + txLucro);
-      // 4. Aplica Tributos (Gross-up sobre o montante com margens)
-      precoVendaItem = divisorTributos > 0 ? (comLucro / divisorTributos) : comLucro;
     }
 
     custoDiretoTotal += custoD;
-    
+
     return {
       ...item,
       tipoItem: isItemSpot ? 'SPOT' : (item.tipoItem || 'POSTO_FIXO'),
@@ -403,58 +443,92 @@ export function calculateEnterprisePrice(proposal: any): any {
     };
   });
 
-  let faturamentoBruto = 0;
-  let valorImpostos = 0;
-  let valorAdm = 0;
-  let valorMargemLucro = 0;
-
   const totalExtras = custoInsumosGlobais + outrosCustosGlobais;
+  const faturamentoExtras = totalExtras > 0 ? (totalExtras * fatorCascataTotal) : 0;
+  const faturamentoMaoDeObra = isSpot
+    ? faturamentoServicosSpot
+    : itemResults.reduce((acc: number, i: any) => acc + (i.precoVenda || 0), 0);
 
-  if (isSpot) {
-    // Para Spot, os insumos operacionais globais e extras são precificados em cascata
-    let faturamentoExtras = 0;
-    if (totalExtras > 0) {
-      const comAdmExtras = totalExtras * (1 + txAdm);
-      const comLucroExtras = comAdmExtras * (1 + txLucro);
-      faturamentoExtras = divisorTributos > 0 ? (comLucroExtras / divisorTributos) : comLucroExtras;
-    }
+  const faturamentoBruto = faturamentoMaoDeObra + faturamentoExtras;
 
-    faturamentoBruto = faturamentoServicosSpot + faturamentoExtras;
-    valorImpostos = faturamentoBruto * (totalTributosPct / 100);
-    
-    // Taxa administrativa sobre o custo direto total do projeto
-    valorAdm = custoDiretoTotal * txAdm;
-    
-    // Margem real de lucro calculada de forma padrão e positiva baseada no custo
-    valorMargemLucro = (custoDiretoTotal + valorAdm) * txLucro;
-  } else {
-    // Cálculo do Faturamento Bruto Total garantindo soma exata de mão de obra + insumos/extras globais em cascata
-    const faturamentoMaoDeObra = itemResults.reduce((acc, i) => acc + (i.precoVenda || 0), 0);
-    let faturamentoExtras = 0;
-    if (totalExtras > 0) {
-      const comAdmExtras = totalExtras * (1 + txAdm);
-      const comLucroExtras = comAdmExtras * (1 + txLucro);
-      faturamentoExtras = divisorTributos > 0 ? (comLucroExtras / divisorTributos) : comLucroExtras;
-    }
+  // Decomposição financeira exata da cascata
+  const valorAdm = custoDiretoTotal * txAdm;
+  const subtotalComAdm = custoDiretoTotal + valorAdm;
+  const valorMargemLucro = subtotalComAdm * txLucro;
+  const valorLair = rateIr34 > 0 && rateIr34 < 0.95 ? (valorMargemLucro / (1 - rateIr34)) : valorMargemLucro;
+  const valorIrpjAuto = hasIrpjAuto34 ? (valorLair * 0.25) : 0;
+  const valorCsllAuto = hasCsllAuto34 ? (valorLair * 0.09) : 0;
 
-    faturamentoBruto = faturamentoMaoDeObra + faturamentoExtras;
+  const precoBaseSemIva = fatorIvaPorFora > 0 ? (faturamentoBruto / fatorIvaPorFora) : faturamentoBruto;
+  const valorComissao = precoBaseSemIva * txComissao;
+  const valorIss = precoBaseSemIva * (pctIss / 100);
+  const baseCalculoIva = Math.max(0, precoBaseSemIva - valorIss);
 
-    valorImpostos = faturamentoBruto * (totalTributosPct / 100);
-    const totalComAdm = custoDiretoTotal * (1 + txAdm);
-    valorMargemLucro = faturamentoBruto - valorImpostos - totalComAdm;
-    valorAdm = totalComAdm - custoDiretoTotal;
+  let valorImpostos = 0;
+  const tributosDetalhados = hasStructuredList
+    ? listaImpostos.map((t: any) => {
+        const role = detectAutoLucroRole(t, regimeTributario);
+        const pNom = Math.max(0, Number(t.percent) || 0);
+        let valor = 0;
+        let baseCalculo = precoBaseSemIva;
+        let tipo: 'POR_DENTRO' | 'POR_FORA' | 'LUCRO_34' = 'POR_DENTRO';
+
+        if (role === 'IRPJ_25') {
+          valor = valorIrpjAuto;
+          baseCalculo = valorLair;
+          tipo = 'LUCRO_34';
+        } else if (role === 'CSLL_9') {
+          valor = valorCsllAuto;
+          baseCalculo = valorLair;
+          tipo = 'LUCRO_34';
+        } else if (isTributoIvaPorFora(t)) {
+          valor = baseCalculoIva * (pNom / 100);
+          baseCalculo = baseCalculoIva;
+          tipo = 'POR_FORA';
+        } else {
+          valor = precoBaseSemIva * (pNom / 100);
+          baseCalculo = precoBaseSemIva;
+          tipo = 'POR_DENTRO';
+        }
+
+        valorImpostos += valor;
+        const percentVisualExtrato = faturamentoBruto > 0 ? (valor / faturamentoBruto) * 100 : pNom;
+
+        return {
+          id: t.id,
+          nome: t.nome,
+          percentNominal: pNom,
+          percentVisualExtrato,
+          valor,
+          baseCalculo,
+          tipoCalculo: tipo,
+        };
+      })
+    : [];
+
+  if (!hasStructuredList) {
+    valorImpostos = precoBaseSemIva * (pctPorDentro / 100);
   }
 
-  const valorComissao = faturamentoBruto * txComissao;
+  const cargaEfetivaTotalPct = faturamentoBruto > 0 ? (valorImpostos / faturamentoBruto) * 100 : pctPorDentro;
 
   return {
     items: itemResults,
     custoDiretoTotal,
     faturamentoBruto,
+    precoBaseSemIva,
+    valorIss,
+    baseCalculoIva,
+    valorIvaPorFora: faturamentoBruto - precoBaseSemIva,
     impostosTotais: valorImpostos,
+    cargaEfetivaTotalPct,
+    tributosDetalhados,
     margemLucro: valorMargemLucro,
+    lairOperacional: valorLair,
     taxaAdm: valorAdm,
-    divisor: divisorTributos,
+    divisor: divisorEquivalente,
+    divisorDentro,
+    fatorCascataTotal,
     comissaoVendedor: valorComissao,
     outrosEncargosTotal: Number(outrosEncargosTotal) || 0,
     outrosBeneficiosTotal: Number(outrosBeneficiosTotal) || 0

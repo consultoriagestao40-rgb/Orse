@@ -1950,14 +1950,14 @@ export default function ViewClient({ doc, fullProposta, isInternalUser = false }
                     // Custo Direto Unitário do Posto
                     const custoDiretoUnit = Number(itemRes?.detalhes?.custoTotal ?? (blocoATotal + beneficiosTotal + uniformesEpis));
 
-                    // Formação de Preço em Cascata (Mesmas premissas do extrato de custos)
+                    // Formação de Preço em Cascata (Mesmas premissas do motor oficial: Por Dentro + Lucro 34% + CBS/IBS Por Fora s/ ISS na Base)
                     const txAdm = (Number(fullProposta.premissas?.taxaAdm) || 0) / 100;
                     const txLucro = (Number(fullProposta.premissas?.margemLucro) || 0) / 100;
                     const txComissao = (Number(fullProposta.premissas?.comissaoVendedor) || 0) / 100;
                     const totalTributosPct = Array.isArray(fullProposta.premissas?.tributos) 
                       ? fullProposta.premissas.tributos.reduce((acc: number, t: any) => acc + (Number(t.percent) || 0), 0) 
                       : 0;
-                    const divisorTributos = 1 - (totalTributosPct / 100) - txComissao;
+                    const divisorTributos = Number(versao?.resultado?.divisor) || (1 - (totalTributosPct / 100) - txComissao);
 
                     const admUnit = custoDiretoUnit * txAdm;
                     const lucroUnit = (custoDiretoUnit + admUnit) * txLucro;
@@ -1965,8 +1965,13 @@ export default function ViewClient({ doc, fullProposta, isInternalUser = false }
                     const precoVendaUnit = itemRes?.precoVenda 
                       ? (itemRes.precoVenda / (qtd || 1)) 
                       : (divisorTributos > 0 ? (subtotalMargensUnit / divisorTributos) : subtotalMargensUnit);
-                    const comissaoUnit = precoVendaUnit * txComissao;
-                    const impostosUnit = precoVendaUnit * (totalTributosPct / 100);
+                    const ratioFaturamento = (versao?.resultado?.faturamentoBruto || 0) > 0 ? (precoVendaUnit / versao.resultado.faturamentoBruto) : 0;
+                    const comissaoUnit = (versao?.resultado?.comissaoVendedor || 0) > 0
+                      ? (versao.resultado.comissaoVendedor * ratioFaturamento)
+                      : (precoVendaUnit * txComissao);
+                    const impostosUnit = (versao?.resultado?.impostosTotais || 0) > 0
+                      ? (versao.resultado.impostosTotais * ratioFaturamento)
+                      : Math.max(0, precoVendaUnit - subtotalMargensUnit - comissaoUnit);
 
                     return {
                       id: p.id || idx,
@@ -3081,20 +3086,41 @@ export default function ViewClient({ doc, fullProposta, isInternalUser = false }
 
                           {/* IMPOSTOS */}
                           {(() => {
-                            const totalTributos = ((fullProposta.premissas?.tributos || []).reduce((acc: number, t: any) => acc + (t.percent || 0), 0));
+                            const listaDetalhada = Array.isArray(versao?.resultado?.tributosDetalhados) && versao.resultado.tributosDetalhados.length > 0
+                              ? versao.resultado.tributosDetalhados
+                              : (fullProposta.premissas?.tributos || []).map((t: any) => ({
+                                  id: t.id,
+                                  nome: t.nome,
+                                  percentNominal: Number(t.percent) || 0,
+                                  percentVisualExtrato: Number(t.percent) || 0,
+                                  valor: (versao?.resultado?.faturamentoBruto || 0) * ((Number(t.percent) || 0) / 100),
+                                  tipoCalculo: 'POR_DENTRO',
+                                }));
+                            const totalTributosEfetivo = versao?.resultado?.cargaEfetivaTotalPct !== undefined
+                              ? Number(versao.resultado.cargaEfetivaTotalPct)
+                              : ((fullProposta.premissas?.tributos || []).reduce((acc: number, t: any) => acc + (Number(t.percent) || 0), 0));
                             return (
                               <>
                                 <tr className="bg-[#8ec277] text-slate-900 border-b border-white text-[9.5px]">
                                   <td className="py-2 px-6 font-bold uppercase text-slate-900 !text-slate-900">Impostos</td>
-                                  <td colSpan={isSpot ? 3 : 2} className="py-2 px-6 text-center font-bold bg-slate-50/50 text-slate-900 !text-slate-900">{totalTributos.toFixed(2)}%</td>
+                                  <td colSpan={isSpot ? 3 : 2} className="py-2 px-6 text-center font-bold bg-slate-50/50 text-slate-900 !text-slate-900">{totalTributosEfetivo.toFixed(2)}%</td>
                                   <td className="py-2 px-6 text-right font-bold border-l border-[#7bb363] text-slate-900 !text-slate-900">{formatCurrency(versao?.resultado?.impostosTotais || 0)}</td>
                                 </tr>
-                                {(fullProposta.premissas?.tributos || []).map((t: any, i: number) => (
-                                  <tr key={i} className="border-b border-slate-200 border-dotted bg-white">
-                                    <td className="py-1 px-6 font-bold text-slate-800 !text-slate-800">{t.nome}</td>
-                                    <td colSpan={isSpot ? 3 : 2} className="py-1 px-6 text-center font-bold bg-slate-50 text-slate-800 !text-slate-800">{t.percent.toFixed(2)}%</td>
+                                {listaDetalhada.map((t: any, i: number) => (
+                                  <tr key={t.id || i} className="border-b border-slate-200 border-dotted bg-white">
+                                    <td className="py-1 px-6 font-bold text-slate-800 !text-slate-800">
+                                      {t.nome}
+                                      {t.tipoCalculo === 'POR_FORA' && Math.abs(t.percentNominal - t.percentVisualExtrato) > 0.01 && (
+                                        <span className="ml-1.5 text-[9px] font-normal text-slate-500">
+                                          (Alíq. nominal {Number(t.percentNominal).toFixed(2)}% s/ base sem ISS)
+                                        </span>
+                                      )}
+                                    </td>
+                                    <td colSpan={isSpot ? 3 : 2} className="py-1 px-6 text-center font-bold bg-slate-50 text-slate-800 !text-slate-800">
+                                      {Number(t.percentVisualExtrato).toFixed(2)}%
+                                    </td>
                                     <td className="py-1 px-6 text-right bg-emerald-100/30 font-semibold border-l border-slate-100 text-emerald-800 !text-emerald-800">
-                                      {formatCurrency((versao?.resultado?.faturamentoBruto || 0) * (t.percent / 100))}
+                                      {formatCurrency(Number(t.valor) || 0)}
                                     </td>
                                   </tr>
                                 ))}
