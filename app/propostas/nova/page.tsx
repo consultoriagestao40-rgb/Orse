@@ -36,6 +36,8 @@ import {
   buildDreEncargosFromCLT,
   computeGrupoFCumulativo,
   applyAutoLucroRealToTributos,
+  computeLucroRealVisualIrCsll,
+  computeEffectiveDreTaxPct,
   detectAutoLucroRole,
   isTributoIvaPorFora,
   isTributoIss,
@@ -1178,6 +1180,7 @@ function PropostaEditor() {
   };
 
   const addTributo = () => {
+    loadedSnapshotRef.current = null;
     setProposta({ ...proposta, premissas: { ...proposta.premissas, tributos: [...proposta.premissas.tributos, { id: Math.random().toString(), nome: '', percent: 0 }] } });
   };
 
@@ -1207,25 +1210,12 @@ function PropostaEditor() {
     const nextEncargos = getDefaultEncargosForRegime(newRegime, anexoEfetivo, proposta.encargos);
     const nextDreEncargos = buildDreEncargosFromCLT(nextEncargos);
 
-    // Estima a carga efetiva total sobre a NF (considerando CBS/IBS por fora s/ ISS na base)
-    let pctDentro = 0;
-    let pctIss = 0;
-    let pctIva = 0;
-    let pctAuto34Visual = 0;
-    for (const t of nextTributos) {
-      if (detectAutoLucroRole(t, newRegime)) {
-        pctAuto34Visual += Number(t.percent) || 0;
-      } else if (isTributoIvaPorFora(t)) {
-        pctIva += Number(t.percent) || 0;
-      } else {
-        pctDentro += Number(t.percent) || 0;
-        if (isTributoIss(t)) pctIss += Number(t.percent) || 0;
-      }
-    }
-    const fatorIva = 1 + Math.max(0, 1 - pctIss / 100) * (pctIva / 100);
-    const cargaEfetivaDre = Number(
-      (((pctDentro + Math.max(0, 1 - pctIss / 100) * pctIva) / fatorIva) + pctAuto34Visual).toFixed(2)
-    );
+    const cargaEfetivaDre = computeEffectiveDreTaxPct({
+      tributos: nextTributos,
+      regime: newRegime,
+      margemLucroPct: mLucro,
+      comissaoPct: cVend,
+    });
 
     setDreTaxPercent(cargaEfetivaDre);
     setDreEncargos(nextDreEncargos);
@@ -4129,6 +4119,14 @@ function PropostaEditor() {
                                 Number(val) || 0,
                                 Number(proposta.premissas?.comissaoVendedor) || 0
                              );
+                             setDreTaxPercent(
+                                computeEffectiveDreTaxPct({
+                                   tributos: nextT,
+                                   regime: reg,
+                                   margemLucroPct: Number(val) || 0,
+                                   comissaoPct: Number(proposta.premissas?.comissaoVendedor) || 0,
+                                })
+                             );
                              setProposta({
                                 ...proposta,
                                 premissas: { ...proposta.premissas, margemLucro: val, tributos: nextT },
@@ -4152,6 +4150,14 @@ function PropostaEditor() {
                                  reg,
                                  Number(proposta.premissas?.margemLucro) || 0,
                                  Number(val) || 0
+                              );
+                              setDreTaxPercent(
+                                 computeEffectiveDreTaxPct({
+                                    tributos: nextT,
+                                    regime: reg,
+                                    margemLucroPct: Number(proposta.premissas?.margemLucro) || 0,
+                                    comissaoPct: Number(val) || 0,
+                                 })
                               );
                               setProposta({
                                  ...proposta,
@@ -4280,132 +4286,198 @@ function PropostaEditor() {
                        </div>
                     </div>
                     <div className="p-6 space-y-3">
-                       {proposta.premissas.tributos.map((t: any) => {
+                       {(() => {
                           const regAtual = (proposta.premissas?.regimeTributario || 'LUCRO_REAL') as RegimeTributario;
-                          const autoRole = detectAutoLucroRole(t, regAtual);
-                          const isPorFora = isTributoIvaPorFora(t);
-                          const isManualIrLucroReal =
-                             regAtual === 'LUCRO_REAL' &&
-                             !autoRole &&
-                             (/\b(CSLL|IRPJ|IR)\b/i.test(String(t.nome || '')));
+                          const autoIrRates =
+                             regAtual === 'LUCRO_REAL'
+                                ? computeLucroRealVisualIrCsll({
+                                     margemLucroPct: Number(proposta.premissas?.margemLucro) || 0,
+                                     comissaoPct: Number(proposta.premissas?.comissaoVendedor) || 0,
+                                     tributos: proposta.premissas.tributos || [],
+                                  })
+                                : { irpjVisualPct: 0, csllVisualPct: 0 };
 
-                          return (
-                             <div key={t.id} className="flex flex-wrap sm:flex-nowrap gap-3 items-center">
-                                <div className="flex-1 min-w-[220px]">
-                                   <input
-                                      type="text"
-                                      className="w-full bg-white border border-slate-300 rounded px-3 py-2 text-sm text-slate-800 focus:border-[#1B4D3E] outline-none"
-                                      placeholder="Descrição do Imposto..."
-                                      value={t.nome}
-                                      onChange={(e) => {
-                                         loadedSnapshotRef.current = null;
-                                         const newT = proposta.premissas.tributos.map((x: any) =>
-                                            x.id === t.id ? { ...x, nome: e.target.value } : x
-                                         );
-                                         const synced = applyAutoLucroRealToTributos(
-                                            newT,
-                                            regAtual,
-                                            Number(proposta.premissas?.margemLucro) || 0,
-                                            Number(proposta.premissas?.comissaoVendedor) || 0
-                                         );
-                                         setProposta({ ...proposta, premissas: { ...proposta.premissas, tributos: synced } });
-                                      }}
-                                   />
-                                </div>
+                          return proposta.premissas.tributos.map((t: any) => {
+                             const autoRole = detectAutoLucroRole(t, regAtual);
+                             const isPorFora = isTributoIvaPorFora(t);
+                             const isManualIrLucroReal =
+                                regAtual === 'LUCRO_REAL' &&
+                                !autoRole &&
+                                (/\b(CSLL|IRPJ|IR)\b/i.test(String(t.nome || '')));
+                             const displayedInputPercent =
+                                autoRole === 'IRPJ_25'
+                                   ? autoIrRates.irpjVisualPct
+                                   : autoRole === 'CSLL_9'
+                                     ? autoIrRates.csllVisualPct
+                                     : t.percent;
 
-                                {isPorFora && (
-                                   <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap">
-                                      Por Fora · Base s/ ISS
-                                   </span>
-                                )}
-                                {autoRole && (
-                                   <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-indigo-50 text-indigo-700 border border-indigo-200 whitespace-nowrap">
-                                      Auto 34% s/ Lucro → % Extrato
-                                   </span>
-                                )}
-                                {isManualIrLucroReal && (
+                             return (
+                                <div key={t.id} className="flex flex-wrap sm:flex-nowrap gap-3 items-center">
+                                   <div className="flex-1 min-w-[220px]">
+                                      <input
+                                         type="text"
+                                         className="w-full bg-white border border-slate-300 rounded px-3 py-2 text-sm text-slate-800 focus:border-[#1B4D3E] outline-none"
+                                         placeholder="Descrição do Imposto..."
+                                         value={t.nome}
+                                         onChange={(e) => {
+                                            loadedSnapshotRef.current = null;
+                                            const newT = proposta.premissas.tributos.map((x: any) =>
+                                               x.id === t.id ? { ...x, nome: e.target.value } : x
+                                            );
+                                            const synced = applyAutoLucroRealToTributos(
+                                               newT,
+                                               regAtual,
+                                               Number(proposta.premissas?.margemLucro) || 0,
+                                               Number(proposta.premissas?.comissaoVendedor) || 0
+                                            );
+                                            setDreTaxPercent(
+                                               computeEffectiveDreTaxPct({
+                                                  tributos: synced,
+                                                  regime: regAtual,
+                                                  margemLucroPct: Number(proposta.premissas?.margemLucro) || 0,
+                                                  comissaoPct: Number(proposta.premissas?.comissaoVendedor) || 0,
+                                               })
+                                            );
+                                            setProposta({ ...proposta, premissas: { ...proposta.premissas, tributos: synced } });
+                                         }}
+                                      />
+                                   </div>
+
+                                   {isPorFora && (
+                                      <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap">
+                                         Por Fora · Base s/ ISS
+                                      </span>
+                                   )}
+                                   {autoRole && (
+                                      <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-indigo-50 text-indigo-700 border border-indigo-200 whitespace-nowrap">
+                                         Auto 34% s/ Lucro → % Extrato
+                                      </span>
+                                   )}
+                                   {isManualIrLucroReal && (
+                                      <button
+                                         type="button"
+                                         onClick={() => {
+                                            loadedSnapshotRef.current = null;
+                                            const inferredRole = /CSLL/i.test(String(t.nome || '')) ? 'CSLL_9' : 'IRPJ_25';
+                                            const restored = proposta.premissas.tributos.map((x: any) =>
+                                               x.id === t.id ? { ...x, tipoCalculo: 'LUCRO_34', autoLucroRole: inferredRole } : x
+                                            );
+                                            const synced = applyAutoLucroRealToTributos(
+                                               restored,
+                                               regAtual,
+                                               Number(proposta.premissas?.margemLucro) || 0,
+                                               Number(proposta.premissas?.comissaoVendedor) || 0
+                                            );
+                                            setDreTaxPercent(
+                                               computeEffectiveDreTaxPct({
+                                                  tributos: synced,
+                                                  regime: regAtual,
+                                                  margemLucroPct: Number(proposta.premissas?.margemLucro) || 0,
+                                                  comissaoPct: Number(proposta.premissas?.comissaoVendedor) || 0,
+                                               })
+                                            );
+                                            setProposta({ ...proposta, premissas: { ...proposta.premissas, tributos: synced } });
+                                         }}
+                                         className="px-2 py-1 rounded text-[10px] font-bold bg-slate-100 hover:bg-indigo-50 text-indigo-700 border border-slate-300 whitespace-nowrap cursor-pointer"
+                                         title="Voltar para o cálculo automático de 34% sobre o lucro operacional"
+                                      >
+                                         ↺ Usar 34% s/ Lucro
+                                      </button>
+                                   )}
+
+                                   <div className="relative w-32">
+                                      <input
+                                         type="number"
+                                         step="0.01"
+                                         className="w-full bg-white border border-slate-300 rounded px-3 py-2 text-sm font-bold text-slate-800 focus:border-[#1B4D3E] outline-none text-right pr-8"
+                                         value={displayedInputPercent}
+                                         onChange={(e) => {
+                                            loadedSnapshotRef.current = null;
+                                            const val = e.target.value === '' ? '' : Number(e.target.value);
+                                            const newT = proposta.premissas.tributos.map((x: any) => {
+                                               if (x.id !== t.id) return x;
+                                               // Se o usuário editar manualmente IRPJ/CSLL no Lucro Real, respeita a edição manual (Por Dentro)
+                                               if (autoRole) {
+                                                  return { ...x, percent: val, tipoCalculo: 'POR_DENTRO', autoLucroRole: undefined };
+                                               }
+                                               return { ...x, percent: val };
+                                            });
+                                            const synced = applyAutoLucroRealToTributos(
+                                               newT,
+                                               regAtual,
+                                               Number(proposta.premissas?.margemLucro) || 0,
+                                               Number(proposta.premissas?.comissaoVendedor) || 0
+                                            );
+                                            setDreTaxPercent(
+                                               computeEffectiveDreTaxPct({
+                                                  tributos: synced,
+                                                  regime: regAtual,
+                                                  margemLucroPct: Number(proposta.premissas?.margemLucro) || 0,
+                                                  comissaoPct: Number(proposta.premissas?.comissaoVendedor) || 0,
+                                               })
+                                            );
+                                            setProposta({ ...proposta, premissas: { ...proposta.premissas, tributos: synced } });
+                                         }}
+                                      />
+                                      <span className="absolute right-3 top-2 text-slate-400 text-sm">%</span>
+                                   </div>
                                    <button
-                                      type="button"
                                       onClick={() => {
                                          loadedSnapshotRef.current = null;
-                                         const inferredRole = /CSLL/i.test(String(t.nome || '')) ? 'CSLL_9' : 'IRPJ_25';
-                                         const restored = proposta.premissas.tributos.map((x: any) =>
-                                            x.id === t.id ? { ...x, tipoCalculo: 'LUCRO_34', autoLucroRole: inferredRole } : x
-                                         );
+                                         const filtered = proposta.premissas.tributos.filter((x: any) => x.id !== t.id);
                                          const synced = applyAutoLucroRealToTributos(
-                                            restored,
+                                            filtered,
                                             regAtual,
                                             Number(proposta.premissas?.margemLucro) || 0,
                                             Number(proposta.premissas?.comissaoVendedor) || 0
                                          );
+                                         setDreTaxPercent(
+                                            computeEffectiveDreTaxPct({
+                                               tributos: synced,
+                                               regime: regAtual,
+                                               margemLucroPct: Number(proposta.premissas?.margemLucro) || 0,
+                                               comissaoPct: Number(proposta.premissas?.comissaoVendedor) || 0,
+                                            })
+                                         );
                                          setProposta({ ...proposta, premissas: { ...proposta.premissas, tributos: synced } });
                                       }}
-                                      className="px-2 py-1 rounded text-[10px] font-bold bg-slate-100 hover:bg-indigo-50 text-indigo-700 border border-slate-300 whitespace-nowrap cursor-pointer"
-                                      title="Voltar para o cálculo automático de 34% sobre o lucro operacional"
+                                      className="text-slate-400 hover:text-red-600"
                                    >
-                                      ↺ Usar 34% s/ Lucro
+                                      <Trash2 size={16}/>
                                    </button>
-                                )}
-
-                                <div className="relative w-32">
-                                   <input
-                                      type="number"
-                                      step="0.01"
-                                      className="w-full bg-white border border-slate-300 rounded px-3 py-2 text-sm font-bold text-slate-800 focus:border-[#1B4D3E] outline-none text-right pr-8"
-                                      value={t.percent}
-                                      onChange={(e) => {
-                                         loadedSnapshotRef.current = null;
-                                         const val = e.target.value === '' ? '' : Number(e.target.value);
-                                         const newT = proposta.premissas.tributos.map((x: any) => {
-                                            if (x.id !== t.id) return x;
-                                            // Se o usuário editar manualmente IRPJ/CSLL no Lucro Real, respeita a edição manual (Por Dentro)
-                                            if (autoRole) {
-                                               return { ...x, percent: val, tipoCalculo: 'POR_DENTRO', autoLucroRole: undefined };
-                                            }
-                                            return { ...x, percent: val };
-                                         });
-                                         const synced = applyAutoLucroRealToTributos(
-                                            newT,
-                                            regAtual,
-                                            Number(proposta.premissas?.margemLucro) || 0,
-                                            Number(proposta.premissas?.comissaoVendedor) || 0
-                                         );
-                                         setProposta({ ...proposta, premissas: { ...proposta.premissas, tributos: synced } });
-                                      }}
-                                   />
-                                   <span className="absolute right-3 top-2 text-slate-400 text-sm">%</span>
                                 </div>
-                                <button
-                                   onClick={() => {
-                                      loadedSnapshotRef.current = null;
-                                      const filtered = proposta.premissas.tributos.filter((x: any) => x.id !== t.id);
-                                      const synced = applyAutoLucroRealToTributos(
-                                         filtered,
-                                         regAtual,
-                                         Number(proposta.premissas?.margemLucro) || 0,
-                                         Number(proposta.premissas?.comissaoVendedor) || 0
-                                      );
-                                      setProposta({ ...proposta, premissas: { ...proposta.premissas, tributos: synced } });
-                                   }}
-                                   className="text-slate-400 hover:text-red-600"
-                                >
-                                   <Trash2 size={16}/>
-                                </button>
-                             </div>
-                          );
-                       })}
+                             );
+                          });
+                       })()}
                     </div>
                     <div className="bg-[#1B4D3E] text-white px-6 py-4 flex flex-wrap justify-between items-center gap-3">
-                       <div>
-                          <span className="font-bold uppercase text-xs tracking-wider block">Carga Tributária Efetiva no Extrato / NF</span>
-                          <span className="text-[10px] text-emerald-200">
-                             Soma das alíquotas nominais: {totalTributos.toFixed(2)}%
-                             {(resultado?.valorIvaPorFora || 0) > 0 && ` • Base CBS/IBS (s/ ISS): ${formatCurrency(resultado?.baseCalculoIva || 0)}`}
-                          </span>
-                       </div>
-                       <span className="text-xl font-bold">
-                          {(resultado?.cargaEfetivaTotalPct !== undefined ? Number(resultado.cargaEfetivaTotalPct) : totalTributos).toFixed(2)}%
-                       </span>
+                       {(resultado?.impostosPorForaPct || 0) > 0 ? (
+                          <>
+                             <div>
+                                <span className="font-bold uppercase text-xs tracking-wider block">
+                                   Tributos Por Dentro (s/ Serviços): {Number(resultado?.impostosPorDentroPct ?? 0).toFixed(2)}%  •  CBS/IBS Por Fora (s/ Base sem ISS): {Number(resultado?.impostosPorForaPct ?? 0).toFixed(2)}%
+                                </span>
+                                <span className="text-[10px] text-emerald-200">
+                                   Base Serviços: {formatCurrency(resultado?.precoBaseSemIva || 0)} • Base CBS/IBS sem ISS: {formatCurrency(resultado?.baseCalculoIva || 0)} • Carga efetiva equivalente na NF: {Number(resultado?.cargaEfetivaTotalPct ?? 0).toFixed(2)}%
+                                </span>
+                             </div>
+                             <span className="text-base font-black whitespace-nowrap">
+                                {Number(resultado?.impostosPorDentroPct ?? 0).toFixed(2)}% + {Number(resultado?.impostosPorForaPct ?? 0).toFixed(2)}% Por Fora
+                             </span>
+                          </>
+                       ) : (
+                          <>
+                             <div>
+                                <span className="font-bold uppercase text-xs tracking-wider block">Total de Tributos sobre Faturamento</span>
+                                <span className="text-[10px] text-emerald-200">
+                                   Alíquota integral refletida 1:1 no Extrato do Cliente
+                                </span>
+                             </div>
+                             <span className="text-xl font-bold">
+                                {Number(resultado?.impostosPorDentroPct ?? totalTributos).toFixed(2)}%
+                             </span>
+                          </>
+                       )}
                     </div>
                  </div>
               </div>
@@ -5418,42 +5490,94 @@ function PropostaEditor() {
                            </td>
                         </tr>
 
-                        {/* IMPOSTOS */}
-                        <tr className="bg-[#8ec277] text-slate-900 border-b border-white">
-                           <td className="py-2 px-6 font-bold uppercase">Impostos</td>
-                           <td colSpan={isSpot ? 3 : 2} className="py-2 px-6 text-center font-bold">
-                              {(resultado?.cargaEfetivaTotalPct !== undefined ? Number(resultado.cargaEfetivaTotalPct) : totalTributos).toFixed(2)}%
-                           </td>
-                           <td className="py-2 px-6 text-right font-bold">{formatCurrency(resultado?.impostosTotais || 0)}</td>
-                        </tr>
-                        {(Array.isArray(resultado?.tributosDetalhados) && resultado.tributosDetalhados.length > 0
-                           ? resultado.tributosDetalhados
-                           : proposta.premissas.tributos.map((t: any) => ({
-                                id: t.id,
-                                nome: t.nome,
-                                percentNominal: Number(t.percent) || 0,
-                                percentVisualExtrato: Number(t.percent) || 0,
-                                valor: (resultado?.faturamentoBruto || 0) * ((Number(t.percent) || 0) / 100),
-                                tipoCalculo: 'POR_DENTRO',
-                             }))
-                        ).map((t: any, i: number) => (
-                           <tr key={t.id || i} className="border-b border-slate-200 border-dotted">
-                              <td className="py-1 px-6 font-bold">
-                                 {t.nome}
-                                 {t.tipoCalculo === 'POR_FORA' && Math.abs(t.percentNominal - t.percentVisualExtrato) > 0.01 && (
-                                    <span className="ml-1.5 text-[10px] font-semibold text-slate-500">
-                                       (Alíq. nominal {Number(t.percentNominal).toFixed(2)}% s/ base sem ISS)
-                                    </span>
+                        {/* IMPOSTOS (POR DENTRO S/ SERVIÇOS + CBS/IBS POR FORA S/ BASE SEM ISS) */}
+                        {(() => {
+                           const todosTributos = Array.isArray(resultado?.tributosDetalhados) && resultado.tributosDetalhados.length > 0
+                              ? resultado.tributosDetalhados
+                              : proposta.premissas.tributos.map((t: any) => ({
+                                   id: t.id,
+                                   nome: t.nome,
+                                   percentNominal: Number(t.percent) || 0,
+                                   percentVisualExtrato: Number(t.percent) || 0,
+                                   valor: (resultado?.faturamentoBruto || 0) * ((Number(t.percent) || 0) / 100),
+                                   baseCalculo: resultado?.faturamentoBruto || 0,
+                                   tipoCalculo: 'POR_DENTRO',
+                                }));
+
+                           const tributosDentro = todosTributos.filter((t: any) => t.tipoCalculo !== 'POR_FORA');
+                           const tributosFora = todosTributos.filter((t: any) => t.tipoCalculo === 'POR_FORA');
+                           const hasPorFora = tributosFora.length > 0;
+
+                           const somaDentroPct = tributosDentro.reduce((acc: number, t: any) => acc + (Number(t.percentNominal) || 0), 0);
+                           const somaDentroVal = tributosDentro.reduce((acc: number, t: any) => acc + (Number(t.valor) || 0), 0);
+                           const somaForaPct = tributosFora.reduce((acc: number, t: any) => acc + (Number(t.percentNominal) || 0), 0);
+                           const somaForaVal = tributosFora.reduce((acc: number, t: any) => acc + (Number(t.valor) || 0), 0);
+                           const precoBaseServico = Number(resultado?.precoBaseSemIva) || ((resultado?.faturamentoBruto || 0) - somaForaVal);
+                           const baseSemIss = Number(resultado?.baseCalculoIva) || precoBaseServico;
+
+                           return (
+                              <>
+                                 <tr className="bg-[#8ec277] text-slate-900 border-b border-white">
+                                    <td className="py-2 px-6 font-bold uppercase">
+                                       {hasPorFora ? 'Impostos s/ Serviços (Por Dentro)' : 'Impostos'}
+                                    </td>
+                                    <td colSpan={isSpot ? 3 : 2} className="py-2 px-6 text-center font-bold">
+                                       {somaDentroPct.toFixed(2)}%
+                                    </td>
+                                    <td className="py-2 px-6 text-right font-bold">{formatCurrency(somaDentroVal)}</td>
+                                 </tr>
+                                 {tributosDentro.map((t: any, i: number) => (
+                                    <tr key={t.id || `dentro-${i}`} className="border-b border-slate-200 border-dotted">
+                                       <td className="py-1 px-6 font-bold">{t.nome}</td>
+                                       <td colSpan={isSpot ? 3 : 2} className="py-1 px-6 text-center font-bold bg-slate-50">
+                                          {Number(t.percentNominal).toFixed(2)}%
+                                       </td>
+                                       <td className="py-1 px-6 text-right bg-emerald-100/50 font-semibold">
+                                          {formatCurrency(Number(t.valor) || 0)}
+                                       </td>
+                                    </tr>
+                                 ))}
+
+                                 {hasPorFora && (
+                                    <>
+                                       <tr className="bg-slate-800 text-white font-bold border-y border-slate-700">
+                                          <td colSpan={isSpot ? 4 : 3} className="py-2.5 px-6 text-right uppercase tracking-wider">
+                                             Valor da Prestação dos Serviços (Base Antes da CBS/IBS)
+                                          </td>
+                                          <td className="py-2.5 px-6 text-right font-bold">
+                                             {formatCurrency(precoBaseServico)}
+                                          </td>
+                                       </tr>
+                                       <tr className="bg-amber-100 text-slate-900 border-b border-amber-200">
+                                          <td className="py-2 px-6 font-bold uppercase">
+                                             IVA Sobre Consumo — Por Fora (Base s/ ISS: {formatCurrency(baseSemIss)})
+                                          </td>
+                                          <td colSpan={isSpot ? 3 : 2} className="py-2 px-6 text-center font-bold">
+                                             {somaForaPct.toFixed(2)}%
+                                          </td>
+                                          <td className="py-2 px-6 text-right font-bold">{formatCurrency(somaForaVal)}</td>
+                                       </tr>
+                                       {tributosFora.map((t: any, i: number) => (
+                                          <tr key={t.id || `fora-${i}`} className="border-b border-slate-200 border-dotted">
+                                             <td className="py-1 px-6 font-bold">
+                                                {t.nome}
+                                                <span className="ml-1.5 text-[10px] font-semibold text-slate-500">
+                                                   (Incidente por fora s/ {formatCurrency(Number(t.baseCalculo) || baseSemIss)} — sem ISS)
+                                                </span>
+                                             </td>
+                                             <td colSpan={isSpot ? 3 : 2} className="py-1 px-6 text-center font-bold bg-amber-50/60">
+                                                {Number(t.percentNominal).toFixed(2)}%
+                                             </td>
+                                             <td className="py-1 px-6 text-right bg-amber-50/60 font-semibold">
+                                                {formatCurrency(Number(t.valor) || 0)}
+                                             </td>
+                                          </tr>
+                                       ))}
+                                    </>
                                  )}
-                              </td>
-                              <td colSpan={isSpot ? 3 : 2} className="py-1 px-6 text-center font-bold bg-slate-50">
-                                 {Number(t.percentVisualExtrato).toFixed(2)}%
-                              </td>
-                              <td className="py-1 px-6 text-right bg-emerald-100/50 font-semibold">
-                                 {formatCurrency(Number(t.valor) || 0)}
-                              </td>
-                           </tr>
-                        ))}
+                              </>
+                           );
+                        })()}
 
                         {/* TOTAIS FINAIS */}
                         <tr className="bg-[#1B4D3E] text-white font-black border-t-4 border-white text-sm tracking-widest">

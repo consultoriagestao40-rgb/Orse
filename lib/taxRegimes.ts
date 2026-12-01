@@ -132,8 +132,8 @@ export function detectAutoLucroRole(t: any, regime?: string): 'IRPJ_25' | 'CSLL_
 
 /**
  * Converte a regra dos 34% sobre o lucro da operação (25% IRPJ + 9% CSLL sobre o LAIR)
- * em alíquotas percentuais visuais sobre o valor final da proposta (Extrato do Cliente),
- * já respeitando o cálculo Por Fora da CBS/IBS e a exclusão do ISS da base da CBS.
+ * em alíquotas percentuais sobre o Preço Base da Prestação dos Serviços (mesma base do ISS
+ * e demais tributos Por Dentro), garantindo 100% de identidade entre a tela de Tributos e o Extrato.
  */
 export function computeLucroRealVisualIrCsll(params: {
   margemLucroPct: number;
@@ -145,18 +145,13 @@ export function computeLucroRealVisualIrCsll(params: {
   if (m <= 0) return { irpjVisualPct: 0, csllVisualPct: 0 };
 
   let pctDentroSemAuto = 0;
-  let pctIss = 0;
-  let pctIvaFora = 0;
 
   for (const t of params.tributos || []) {
     const role = detectAutoLucroRole(t, 'LUCRO_REAL');
     if (role) continue;
     const p = Math.max(0, Number(t.percent) || 0);
-    if (isTributoIvaPorFora(t)) {
-      pctIvaFora += p;
-    } else {
+    if (!isTributoIvaPorFora(t)) {
       pctDentroSemAuto += p;
-      if (isTributoIss(t)) pctIss += p;
     }
   }
 
@@ -165,15 +160,54 @@ export function computeLucroRealVisualIrCsll(params: {
   const bPreTrib = 1 + m / 0.66;
   const divDentro = Math.max(0.05, 1 - pctDentroSemAuto / 100 - c);
   const pBaseSemIva = bPreTrib / divDentro;
-  const fatorIva = 1 + Math.max(0, 1 - pctIss / 100) * (pctIvaFora / 100);
-  const fTotal = pBaseSemIva * fatorIva;
 
-  if (fTotal <= 0) return { irpjVisualPct: 0, csllVisualPct: 0 };
+  if (pBaseSemIva <= 0) return { irpjVisualPct: 0, csllVisualPct: 0 };
 
   return {
-    irpjVisualPct: Number(((vIrpj / fTotal) * 100).toFixed(2)),
-    csllVisualPct: Number(((vCsll / fTotal) * 100).toFixed(2)),
+    irpjVisualPct: Number(((vIrpj / pBaseSemIva) * 100).toFixed(2)),
+    csllVisualPct: Number(((vCsll / pBaseSemIva) * 100).toFixed(2)),
   };
+}
+
+/**
+ * Calcula a carga tributária efetiva total equivalente sobre a Receita Bruta c/ IVA (para a DRE),
+ * combinando tributos Por Dentro (sobre o Preço Base do Serviço) e CBS/IBS Por Fora (sobre Base sem ISS).
+ */
+export function computeEffectiveDreTaxPct(params: {
+  tributos: any[];
+  regime: RegimeTributario | string;
+  margemLucroPct: number;
+  comissaoPct: number;
+}): number {
+  const synced =
+    params.regime === 'LUCRO_REAL'
+      ? applyAutoLucroRealToTributos(
+          params.tributos || [],
+          'LUCRO_REAL',
+          Number(params.margemLucroPct) || 0,
+          Number(params.comissaoPct) || 0
+        )
+      : params.tributos || [];
+
+  let pctDentro = 0;
+  let pctIss = 0;
+  let pctIva = 0;
+
+  for (const t of synced) {
+    const p = Math.max(0, Number(t.percent) || 0);
+    if (isTributoIvaPorFora(t)) {
+      pctIva += p;
+    } else {
+      pctDentro += p;
+      if (isTributoIss(t)) pctIss += p;
+    }
+  }
+
+  const ratioIvaSobreBase = Math.max(0, 1 - pctIss / 100) * (pctIva / 100);
+  const fatorTotalSobreBase = 1 + ratioIvaSobreBase;
+  if (fatorTotalSobreBase <= 0) return Number(pctDentro.toFixed(2));
+
+  return Number((((pctDentro / 100 + ratioIvaSobreBase) / fatorTotalSobreBase) * 100).toFixed(2));
 }
 
 export function applyAutoLucroRealToTributos(

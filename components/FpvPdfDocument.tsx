@@ -203,8 +203,12 @@ export default function FpvPdfDocument({
           const taxaAdmPct = Number(proposta.premissas?.taxaAdm ?? proposta.premissas?.taxaAdministracao ?? 0);
           const lucroPct = Number(proposta.premissas?.margemLucro ?? proposta.premissas?.lucro ?? 0);
           const comissaoPct = Number(proposta.premissas?.comissaoVendedor ?? 0);
-          const tributosList = Array.isArray(proposta.premissas?.tributos) ? proposta.premissas.tributos : [];
-          const totalTributosPct = tributosList.reduce((acc: number, t: any) => acc + Number(t.percent ?? t.aliquota ?? 0), 0);
+          const tributosList = Array.isArray(resultado?.tributosDetalhados) && resultado.tributosDetalhados.length > 0
+            ? resultado.tributosDetalhados
+            : (Array.isArray(proposta.premissas?.tributos) ? proposta.premissas.tributos : []);
+          const totalTributosPct = resultado?.cargaEfetivaTotalPct !== undefined
+            ? Number(resultado.cargaEfetivaTotalPct)
+            : tributosList.reduce((acc: number, t: any) => acc + Number(t.percentNominal ?? t.percent ?? t.aliquota ?? 0), 0);
           const fatBruto = Number(resultado?.faturamentoBruto || 0);
           const valorImpostos = Number(resultado?.impostosTotais ?? (fatBruto * (totalTributosPct / 100)));
 
@@ -242,14 +246,19 @@ export default function FpvPdfDocument({
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {tributosList.map((t: any, idx: number) => {
-                    const aliquota = Number(t.percent ?? t.aliquota ?? 0);
-                    const valorTributo = fatBruto > 0 ? (fatBruto * (aliquota / 100)) : 0;
+                    const aliquota = Number(t.percentNominal ?? t.percent ?? t.aliquota ?? 0);
+                    const valorTributo = t.valor !== undefined ? Number(t.valor) : (fatBruto > 0 ? (fatBruto * (aliquota / 100)) : 0);
+                    const descBase = t.tipoCalculo === 'POR_FORA'
+                      ? `Incidente por fora s/ base sem ISS (${formatCurrency(t.baseCalculo || 0)})`
+                      : t.tipoCalculo === 'LUCRO_34'
+                        ? `Equivalente s/ Serviços (Regra 34% s/ Lucro Operacional)`
+                        : (t.descricao || 'Imposto incidente sobre a prestação de serviços');
                     return (
                       <tr key={t.id || idx}>
                         <td className="py-0.5 px-2 font-semibold text-slate-800">{t.nome || t.tributo || `Tributo ${idx + 1}`}</td>
                         <td className="py-0.5 px-2 text-right font-black text-slate-900">{formatPercent(aliquota)}</td>
                         <td className="py-0.5 px-2 text-right font-semibold text-slate-700">{formatCurrency(valorTributo)}</td>
-                        <td className="py-0.5 px-2 text-slate-500">{t.descricao || 'Imposto incidente sobre faturamento bruto'}</td>
+                        <td className="py-0.5 px-2 text-slate-500">{descBase}</td>
                       </tr>
                     );
                   })}

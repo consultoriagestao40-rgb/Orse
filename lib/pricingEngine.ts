@@ -465,6 +465,11 @@ export function calculateEnterprisePrice(proposal: any): any {
   const baseCalculoIva = Math.max(0, precoBaseSemIva - valorIss);
 
   let valorImpostos = 0;
+  let impostosPorDentroTotais = 0;
+  let impostosPorDentroPct = 0;
+  let impostosPorForaTotais = 0;
+  let impostosPorForaPct = 0;
+
   const tributosDetalhados = hasStructuredList
     ? listaImpostos.map((t: any) => {
         const role = detectAutoLucroRole(t, regimeTributario);
@@ -472,33 +477,47 @@ export function calculateEnterprisePrice(proposal: any): any {
         let valor = 0;
         let baseCalculo = precoBaseSemIva;
         let tipo: 'POR_DENTRO' | 'POR_FORA' | 'LUCRO_34' = 'POR_DENTRO';
+        let percentExibido = pNom;
 
         if (role === 'IRPJ_25') {
           valor = valorIrpjAuto;
-          baseCalculo = valorLair;
+          baseCalculo = precoBaseSemIva;
           tipo = 'LUCRO_34';
+          percentExibido = precoBaseSemIva > 0 ? Number(((valor / precoBaseSemIva) * 100).toFixed(2)) : pNom;
+          impostosPorDentroTotais += valor;
+          impostosPorDentroPct += percentExibido;
         } else if (role === 'CSLL_9') {
           valor = valorCsllAuto;
-          baseCalculo = valorLair;
+          baseCalculo = precoBaseSemIva;
           tipo = 'LUCRO_34';
+          percentExibido = precoBaseSemIva > 0 ? Number(((valor / precoBaseSemIva) * 100).toFixed(2)) : pNom;
+          impostosPorDentroTotais += valor;
+          impostosPorDentroPct += percentExibido;
         } else if (isTributoIvaPorFora(t)) {
           valor = baseCalculoIva * (pNom / 100);
           baseCalculo = baseCalculoIva;
           tipo = 'POR_FORA';
+          percentExibido = pNom;
+          impostosPorForaTotais += valor;
+          impostosPorForaPct += percentExibido;
         } else {
           valor = precoBaseSemIva * (pNom / 100);
           baseCalculo = precoBaseSemIva;
           tipo = 'POR_DENTRO';
+          percentExibido = pNom;
+          impostosPorDentroTotais += valor;
+          impostosPorDentroPct += percentExibido;
         }
 
         valorImpostos += valor;
-        const percentVisualExtrato = faturamentoBruto > 0 ? (valor / faturamentoBruto) * 100 : pNom;
+        const percentSobreNotaTotal = faturamentoBruto > 0 ? (valor / faturamentoBruto) * 100 : percentExibido;
 
         return {
           id: t.id,
           nome: t.nome,
-          percentNominal: pNom,
-          percentVisualExtrato,
+          percentNominal: percentExibido,
+          percentVisualExtrato: percentExibido,
+          percentSobreNotaTotal,
           valor,
           baseCalculo,
           tipoCalculo: tipo,
@@ -508,6 +527,8 @@ export function calculateEnterprisePrice(proposal: any): any {
 
   if (!hasStructuredList) {
     valorImpostos = precoBaseSemIva * (pctPorDentro / 100);
+    impostosPorDentroTotais = valorImpostos;
+    impostosPorDentroPct = pctPorDentro;
   }
 
   const cargaEfetivaTotalPct = faturamentoBruto > 0 ? (valorImpostos / faturamentoBruto) * 100 : pctPorDentro;
@@ -521,6 +542,10 @@ export function calculateEnterprisePrice(proposal: any): any {
     baseCalculoIva,
     valorIvaPorFora: faturamentoBruto - precoBaseSemIva,
     impostosTotais: valorImpostos,
+    impostosPorDentroTotais,
+    impostosPorDentroPct: Number(impostosPorDentroPct.toFixed(2)),
+    impostosPorForaTotais,
+    impostosPorForaPct: Number(impostosPorForaPct.toFixed(2)),
     cargaEfetivaTotalPct,
     tributosDetalhados,
     margemLucro: valorMargemLucro,

@@ -3094,36 +3094,84 @@ export default function ViewClient({ doc, fullProposta, isInternalUser = false }
                                   percentNominal: Number(t.percent) || 0,
                                   percentVisualExtrato: Number(t.percent) || 0,
                                   valor: (versao?.resultado?.faturamentoBruto || 0) * ((Number(t.percent) || 0) / 100),
+                                  baseCalculo: versao?.resultado?.faturamentoBruto || 0,
                                   tipoCalculo: 'POR_DENTRO',
                                 }));
-                            const totalTributosEfetivo = versao?.resultado?.cargaEfetivaTotalPct !== undefined
-                              ? Number(versao.resultado.cargaEfetivaTotalPct)
-                              : ((fullProposta.premissas?.tributos || []).reduce((acc: number, t: any) => acc + (Number(t.percent) || 0), 0));
+                            const tributosDentro = listaDetalhada.filter((t: any) => t.tipoCalculo !== 'POR_FORA');
+                            const tributosFora = listaDetalhada.filter((t: any) => t.tipoCalculo === 'POR_FORA');
+                            const hasPorFora = tributosFora.length > 0;
+
+                            const somaDentroPct = tributosDentro.reduce((acc: number, t: any) => acc + (Number(t.percentNominal) || 0), 0);
+                            const somaDentroVal = tributosDentro.reduce((acc: number, t: any) => acc + (Number(t.valor) || 0), 0);
+                            const somaForaPct = tributosFora.reduce((acc: number, t: any) => acc + (Number(t.percentNominal) || 0), 0);
+                            const somaForaVal = tributosFora.reduce((acc: number, t: any) => acc + (Number(t.valor) || 0), 0);
+                            const precoBaseServico = Number(versao?.resultado?.precoBaseSemIva) || ((versao?.resultado?.faturamentoBruto || 0) - somaForaVal);
+                            const baseSemIss = Number(versao?.resultado?.baseCalculoIva) || precoBaseServico;
+
                             return (
                               <>
                                 <tr className="bg-[#8ec277] text-slate-900 border-b border-white text-[9.5px]">
-                                  <td className="py-2 px-6 font-bold uppercase text-slate-900 !text-slate-900">Impostos</td>
-                                  <td colSpan={isSpot ? 3 : 2} className="py-2 px-6 text-center font-bold bg-slate-50/50 text-slate-900 !text-slate-900">{totalTributosEfetivo.toFixed(2)}%</td>
-                                  <td className="py-2 px-6 text-right font-bold border-l border-[#7bb363] text-slate-900 !text-slate-900">{formatCurrency(versao?.resultado?.impostosTotais || 0)}</td>
+                                  <td className="py-2 px-6 font-bold uppercase text-slate-900 !text-slate-900">
+                                    {hasPorFora ? 'Impostos s/ Serviços (Por Dentro)' : 'Impostos'}
+                                  </td>
+                                  <td colSpan={isSpot ? 3 : 2} className="py-2 px-6 text-center font-bold bg-slate-50/50 text-slate-900 !text-slate-900">
+                                    {somaDentroPct.toFixed(2)}%
+                                  </td>
+                                  <td className="py-2 px-6 text-right font-bold border-l border-[#7bb363] text-slate-900 !text-slate-900">
+                                    {formatCurrency(somaDentroVal)}
+                                  </td>
                                 </tr>
-                                {listaDetalhada.map((t: any, i: number) => (
-                                  <tr key={t.id || i} className="border-b border-slate-200 border-dotted bg-white">
-                                    <td className="py-1 px-6 font-bold text-slate-800 !text-slate-800">
-                                      {t.nome}
-                                      {t.tipoCalculo === 'POR_FORA' && Math.abs(t.percentNominal - t.percentVisualExtrato) > 0.01 && (
-                                        <span className="ml-1.5 text-[9px] font-normal text-slate-500">
-                                          (Alíq. nominal {Number(t.percentNominal).toFixed(2)}% s/ base sem ISS)
-                                        </span>
-                                      )}
-                                    </td>
+                                {tributosDentro.map((t: any, i: number) => (
+                                  <tr key={t.id || `dentro-${i}`} className="border-b border-slate-200 border-dotted bg-white">
+                                    <td className="py-1 px-6 font-bold text-slate-800 !text-slate-800">{t.nome}</td>
                                     <td colSpan={isSpot ? 3 : 2} className="py-1 px-6 text-center font-bold bg-slate-50 text-slate-800 !text-slate-800">
-                                      {Number(t.percentVisualExtrato).toFixed(2)}%
+                                      {Number(t.percentNominal).toFixed(2)}%
                                     </td>
                                     <td className="py-1 px-6 text-right bg-emerald-100/30 font-semibold border-l border-slate-100 text-emerald-800 !text-emerald-800">
                                       {formatCurrency(Number(t.valor) || 0)}
                                     </td>
                                   </tr>
                                 ))}
+
+                                {hasPorFora && (
+                                  <>
+                                    <tr className="bg-slate-800 text-white font-bold border-y border-slate-700 text-[9.5px]">
+                                      <td colSpan={isSpot ? 4 : 3} className="py-2.5 px-6 text-right uppercase tracking-wider text-white !text-white">
+                                        Valor da Prestação dos Serviços (Base Antes da CBS/IBS)
+                                      </td>
+                                      <td className="py-2.5 px-6 text-right border-l border-slate-600 text-white !text-white font-bold">
+                                        {formatCurrency(precoBaseServico)}
+                                      </td>
+                                    </tr>
+                                    <tr className="bg-amber-100 text-slate-900 border-b border-amber-200 text-[9.5px]">
+                                      <td className="py-2 px-6 font-bold uppercase text-slate-900 !text-slate-900">
+                                        IVA Sobre Consumo — Por Fora (Base s/ ISS: {formatCurrency(baseSemIss)})
+                                      </td>
+                                      <td colSpan={isSpot ? 3 : 2} className="py-2 px-6 text-center font-bold bg-amber-50/70 text-slate-900 !text-slate-900">
+                                        {somaForaPct.toFixed(2)}%
+                                      </td>
+                                      <td className="py-2 px-6 text-right font-bold border-l border-amber-300 text-slate-900 !text-slate-900">
+                                        {formatCurrency(somaForaVal)}
+                                      </td>
+                                    </tr>
+                                    {tributosFora.map((t: any, i: number) => (
+                                      <tr key={t.id || `fora-${i}`} className="border-b border-slate-200 border-dotted bg-white">
+                                        <td className="py-1 px-6 font-bold text-slate-800 !text-slate-800">
+                                          {t.nome}
+                                          <span className="ml-1.5 text-[9px] font-normal text-slate-500">
+                                            (Incidente por fora s/ {formatCurrency(Number(t.baseCalculo) || baseSemIss)} — sem ISS)
+                                          </span>
+                                        </td>
+                                        <td colSpan={isSpot ? 3 : 2} className="py-1 px-6 text-center font-bold bg-amber-50/60 text-slate-800 !text-slate-800">
+                                          {Number(t.percentNominal).toFixed(2)}%
+                                        </td>
+                                        <td className="py-1 px-6 text-right bg-amber-50/60 font-semibold border-l border-slate-100 text-amber-900 !text-amber-900">
+                                          {formatCurrency(Number(t.valor) || 0)}
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </>
+                                )}
                               </>
                             );
                           })()}
