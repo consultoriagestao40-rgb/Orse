@@ -167,6 +167,7 @@ export function sendFirstPartyAnalytics(eventType: 'PAGE_VIEW' | 'CTA_CLICK', cu
     if (
       pathname !== '/' &&
       pathname !== '/lp' &&
+      !pathname.startsWith('/academy') &&
       !pathname.startsWith('/cadastro') &&
       !pathname.startsWith('/conteudos')
     ) {

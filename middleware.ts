@@ -15,6 +15,8 @@ export function middleware(request: NextRequest) {
   const isPublicRoute =
     pathname === '/' ||
     pathname === '/lp' ||
+    pathname === '/academy' ||
+    pathname.startsWith('/academy/') ||
     pathname === '/login' ||
     pathname === '/cadastro' ||
     pathname === '/privacidade' ||

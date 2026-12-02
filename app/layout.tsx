@@ -167,7 +167,10 @@ export default function RootLayout({
                 return;
               }
               
-              if (window.location.pathname.indexOf('/admin/empresas') !== -1) {
+              if (
+                window.location.pathname.indexOf('/admin/empresas') !== -1 ||
+                window.location.pathname.indexOf('/academy') === 0
+              ) {
                 color = '#1B4D3E';
                 logoUrl = '';
               }
