@@ -82,6 +82,7 @@ export async function POST(req: NextRequest) {
           cestaBasica: parsedData.cestaBasica || 0,
           examesMedicos: parsedData.examesMedicos || 0,
           custosSindicato: parsedData.custosSindicato || 0,
+          insalubridadeBase: parsedData.insalubridadeBase || 'MINIMO',
           salarioMinimo: parsedData.salarioMinimo || 1621,
           provisFerias: parsedData.provisFerias || 11.11,
           provis13: parsedData.provis13 || 8.33,

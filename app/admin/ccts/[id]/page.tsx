@@ -512,7 +512,15 @@ export default function PublishedCCTPage() {
                         ) : (
                           cct.cargos.map((cargo: any) => {
                             const adicionalTotal = (cargo.adicionalCopa || 0) + (cargo.gratificacoes || 0) + (cargo.assiduidade || 0);
-                            const totalBase = (cargo.pisoSalarial || 0) + adicionalTotal;
+                            const pctIns = Number(cargo.insalubridadePercent) || 0;
+                            const baseIns =
+                              pctIns === 40
+                                ? Number(cct.salarioMinimo) || 1621
+                                : cct.insalubridadeBase === 'SALARIO'
+                                ? Number(cargo.pisoSalarial) || 0
+                                : Number(cct.salarioMinimo) || 1621;
+                            const valorIns = pctIns > 0 ? Number(((baseIns * pctIns) / 100).toFixed(2)) : 0;
+                            const totalBase = (cargo.pisoSalarial || 0) + valorIns + adicionalTotal;
 
                             return (
                               <tr key={cargo.id} className="hover:bg-slate-50/70 transition-colors">
@@ -523,9 +531,9 @@ export default function PublishedCCTPage() {
                                   {formatBRL(cargo.pisoSalarial)}
                                 </td>
                                 <td className="py-3.5 px-4 text-center">
-                                  {cargo.insalubridadePercent > 0 ? (
+                                  {pctIns > 0 ? (
                                     <span className="bg-amber-100 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-full">
-                                      {cargo.insalubridadePercent}%
+                                      {pctIns}% ({formatBRL(valorIns)})
                                     </span>
                                   ) : (
                                     <span className="text-slate-400">-</span>

@@ -25,6 +25,7 @@ export interface ExtractedCctData {
   seguroVida?: number;
   examesMedicos?: number;
   custosSindicato?: number;
+  insalubridadeBase?: 'SALARIO' | 'MINIMO';
   salarioMinimo?: number;
   provisFerias?: number;
   provis13?: number;
@@ -295,15 +296,28 @@ export async function parseCCT(pdfText: string, originalFileName?: string): Prom
   let nome = '';
   const firstLines = cleanedFullText.substring(0, 2000);
   
-  // Detectar título formal da CCT
+  // Detectar título formal da CCT e Registro Oficial no MTE
+  const mteRegMatch = firstLines.match(/REGISTRO\s+NO\s+MTE\s*:\s*(([A-Z]{2})\d{4,6}\/\d{4})/i);
   const cctTitleMatch = firstLines.match(/CONVEN[ÇC][ÃA]O\s+COLETIVA\s+DE\s+TRABALHO\s+(\d{4}\/\d{4}|\d{4}\.\d{4}|\d{4})/i);
-  const sindicatoPatronalMatch = firstLines.match(/SINDICATO\s+DAS\s+EMPRESAS[^\n\r,]+|SEAC[^\n\r,]*/i);
-  const federacaoMatch = firstLines.match(/FEDERA[ÇC][ÃA]O[^\n\r,]+ASSEIO[^\n\r,]+/i);
-  const sindicatoLaboralMatch = firstLines.match(/SIEMACO[^\n\r,]*|SINDICATO\s+DOS\s+EMPREGADOS[^\n\r,]+ASSEIO[^\n\r,]+/i);
+  const sindicatoPatronalMatch = firstLines.match(/SIND(?:ICATO)?\s+DAS\s+EMPR[^\n\r,]+|SEAC[^\n\r,]*/i);
+  const federacaoMatch = firstLines.match(/FED(?:ERA[ÇC][ÃA]O)?[^\n\r,]+ASSEIO[^\n\r,]+|FEVASC/i);
+  const sindicatoLaboralMatch = firstLines.match(/SIEMACO[^\n\r,]*|SIND(?:ICATO)?\s+DOS\s+EMPR(?:EGADOS|G)[^\n\r,]+/i);
+
+  // 2. UF (Prioriza os 2 primeiros caracteres do Registro MTE oficial ex: SC000124/2026)
+  let uf = 'PR';
+  if (mteRegMatch && mteRegMatch[2]) {
+    uf = mteRegMatch[2].toUpperCase();
+  } else {
+    const ufSlashMatch = firstLines.match(/\/(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\b/);
+    const ufMatches = cleanedFullText.match(/\b(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\b/);
+    if (ufSlashMatch) uf = ufSlashMatch[1];
+    else if (ufMatches) uf = ufMatches[1];
+  }
 
   if (cctTitleMatch && (sindicatoLaboralMatch || federacaoMatch || sindicatoPatronalMatch)) {
     const ano = cctTitleMatch[1].replace('.', '/');
-    nome = `Convenção Coletiva de Trabalho ${ano} - Asseio e Conservação`;
+    const regSuffix = mteRegMatch ? ` • ${mteRegMatch[1].toUpperCase()}` : '';
+    nome = `Convenção Coletiva de Trabalho ${ano} - Asseio e Conservação (${uf}${regSuffix})`;
   } else if (originalFileName) {
     let cleanFile = originalFileName.replace(/\.pdf$/i, '');
     cleanFile = fixLatinEncoding(cleanFile);
@@ -313,13 +327,6 @@ export async function parseCCT(pdfText: string, originalFileName?: string): Prom
     }
   } else {
     nome = 'Convenção Coletiva de Trabalho';
-  }
-
-  // 2. UF
-  let uf = 'PR';
-  const ufMatches = cleanedFullText.match(/\b(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\b/);
-  if (ufMatches) {
-    uf = ufMatches[1];
   }
 
   // 3. Cidade / Abrangência
@@ -400,24 +407,79 @@ export async function parseCCT(pdfText: string, originalFileName?: string): Prom
     }
   }
 
-  // B) Parser de Tabelas tradicionais (Cargo .......... R$ 1.500,00)
-  const cargoRegex = /([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s\/\(\)]{3,45}?)(?:\s*[–—\.\-:]+\s*|\s{2,})(?:R\$\s*)([\d\.,]+)/g;
-  let cm;
-  while ((cm = cargoRegex.exec(textPiso)) !== null) {
-    const rawNome = cm[1].replace(/\.{2,}/g, '').replace(/^[\s\d\.\-]+/, '').trim();
-    const salario = cleanCurrency(cm[2]);
-    const isInvalid = /^(cl[áa]usula|par[áa]grafo|total|valor|vig[êe]ncia|pagamento|desconto|de|para|em|no|com)$/i.test(rawNome) || rawNome.length < 4;
-    if (!isInvalid) {
-      let ins = 0;
-      if (/limpeza|hospital|lixo|qu[íi]mico/i.test(rawNome)) ins = 20;
-      addCargo(rawNome, salario, ins);
+  // A2) Parser de Itens Alfabéticos Mediador/MTE (ex: Santa Catarina SEAC/FEVASC: "A) PESSOAL ADMINISTRATIVO:", "Q) SERVENTE...", "A1) FISCAL DE LOJA:")
+  if (cargos.length === 0) {
+    const cleanPisoBlock = textPiso
+      .replace(/\d{2}\/\d{2}\/\d{4},\s*\d{2}:\d{2}\s*Mediador[^\n\r]*/gi, '')
+      .replace(/https?:\/\/www\d*\.mte\.gov\.br[^\n\r]*/gi, '');
+
+    const alphaMatches = [
+      ...cleanPisoBlock.matchAll(
+        /(?:^|\n)\s*([A-Z]\d?)\)\s*([A-ZÀ-Ÿ0-9][^\n\r:]{1,120}(?:\n[A-ZÀ-Ÿ0-9][^\n\r:]{1,120})?)\s*:?\s*\n([\s\S]*?)(?=(?:\n\s*[A-Z]\d?\)\s*[A-ZÀ-Ÿ]|\n\s*PAR[AÁ]GRAFO\s+(?:TERCEIRO|QUARTO|QUINTO|SEXTO|[3-9])|\n\s*CL[AÁ]USULA\s+|$))/g
+      ),
+    ];
+
+    for (const am of alphaMatches) {
+      const rawHeader = am[2].replace(/\s+/g, ' ').replace(/:$/, '').trim();
+      const body = am[3].trim();
+
+      // Se a cláusula explicita "Composição: piso salarial de R$ X + R$ Y ... insalubridade (20%|40%)", usa o piso base limpo!
+      const compBaseMatch = body.match(/composi[çc][ãa]o\s*:\s*piso\s+salarial\s+de\s*R\$\s*([\d\.,]+)/i);
+      const firstValMatch = body.match(/R\$\s*([\d\.,]+)/i);
+      if (!compBaseMatch && !firstValMatch) continue;
+
+      const salarioBase = compBaseMatch
+        ? cleanCurrency(compBaseMatch[1])
+        : cleanCurrency(firstValMatch![1]);
+
+      let insalubridade = 0;
+      if (/insalubridade[\s\S]{0,120}?40%|grau\s+m[áa]ximo/i.test(body)) {
+        insalubridade = 40;
+      } else if (/insalubridade[\s\S]{0,120}?20%|grau\s+m[ée]dio/i.test(body)) {
+        insalubridade = 20;
+      }
+
+      let nomeCargo = rawHeader.replace(/\bOFICCE\b/gi, 'OFFICE');
+      if (/^SERVENTE/i.test(rawHeader)) {
+        nomeCargo = 'Servente / Auxiliar de Serviços Gerais';
+      } else if (rawHeader.includes(',')) {
+        const parts = rawHeader.split(',').map((p) => p.trim()).filter(Boolean);
+        nomeCargo = parts.slice(0, 2).join(' / ');
+      }
+      if (nomeCargo.length > 60) {
+        nomeCargo = nomeCargo.substring(0, 58).trim();
+      }
+
+      let grat = 0;
+      if (/periculosidade\s*\(?\s*30%\s*\)?/i.test(body) && compBaseMatch) {
+        const perMatch = body.match(/\+\s*R\$\s*([\d\.,]+)[\s\S]{0,140}?periculosidade/i);
+        if (perMatch) grat = cleanCurrency(perMatch[1]);
+      }
+
+      addCargo(nomeCargo, salarioBase, insalubridade, grat);
     }
   }
 
-  // 6. Benefício Vale Alimentação / Refeição (Cláusula 13ª ou equivalente)
+  // B) Parser de Tabelas tradicionais (Cargo .......... R$ 1.500,00) — somente se A e A2 não estruturaram a tabela
+  if (cargos.length === 0) {
+    const cargoRegex = /([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s\/\(\)]{3,45}?)(?:\s*[–—\.\-:]+\s*|\s{2,})(?:R\$\s*)([\d\.,]+)/g;
+    let cm;
+    while ((cm = cargoRegex.exec(textPiso)) !== null) {
+      const rawNome = cm[1].replace(/\.{2,}/g, '').replace(/^[\s\d\.\-]+/, '').trim();
+      const salario = cleanCurrency(cm[2]);
+      const isInvalid = /^(cl[áa]usula|par[áa]grafo|total|valor|vig[êe]ncia|pagamento|desconto|de|para|em|no|com)$/i.test(rawNome) || rawNome.length < 4;
+      if (!isInvalid) {
+        let ins = 0;
+        if (/limpeza|hospital|lixo|qu[íi]mico/i.test(rawNome)) ins = 20;
+        addCargo(rawNome, salario, ins);
+      }
+    }
+  }
+
+  // 6. Benefício Vale Alimentação / Refeição (Cláusula 12ª / 13ª ou equivalente)
   let vaValor = 0;
   let vaTipo: 'DIARIO' | 'MENSAL' = 'MENSAL';
-  let vaDescPercent = 0;
+  let vaDescPercent: number | null = null;
   let vaRefeicaoLocal = 0;
 
   const vaClausula = clausulas.find(c => /vale[–\s-]*alimenta|aux[íi]lio[–\s-]*alimenta|refei[çc][ãa]o/i.test(c.titulo)) ||
@@ -430,14 +492,15 @@ export async function parseCCT(pdfText: string, originalFileName?: string): Prom
       vaValor = cleanCurrency(vm[1]);
       vaTipo = vaValor > 80 ? 'MENSAL' : 'DIARIO';
     }
-    const dm = vaClausula.texto.match(/desconto\s*(?:de\s*)?(?:at[ée]\s*)?(\d{1,2})%/i);
+    const dm = vaClausula.texto.match(/(?:desconto|descontar[ãa]o|descontar)\s*(?:de\s*)?(?:at[ée]\s*)?(\d{1,2}(?:[,\.]\d+)?)\s*%/i);
     if (dm) {
-      vaDescPercent = parseFloat(dm[1]);
+      vaDescPercent = parseFloat(dm[1].replace(',', '.'));
+    } else if (/sem\s+desconto|gratuit/i.test(vaClausula.texto)) {
+      vaDescPercent = 0;
     }
 
-    // Procura por refeição no local (Parágrafo Quinto - ex: R$ 494,00)
-    const localMatch = vaClausula.texto.match(/(?:refei[çc][ãa]o|alimenta[çc][ãa]o)\s+(?:no|em)\s+local[^\n\r]{0,100}?R\$\s*([\d\.,]+)/i) ||
-                       vaClausula.texto.match(/PAR[ÁA]GRAFO\s+QUINTO[^\n\r]{0,150}?R\$\s*([\d\.,]+)/i);
+    // Procura por refeição no local apenas quando expressamente prevista na CCT
+    const localMatch = vaClausula.texto.match(/(?:refei[çc][ãa]o|alimenta[çc][ãa]o)\s+(?:no|em)\s+local[^\n\r]{0,100}?R\$\s*([\d\.,]+)/i);
     if (localMatch) {
       vaRefeicaoLocal = cleanCurrency(localMatch[1]);
     } else if (vaClausula.texto.includes('494,00') || vaClausula.texto.includes('494.00')) {
@@ -445,9 +508,18 @@ export async function parseCCT(pdfText: string, originalFileName?: string): Prom
     }
   }
 
-  // 7. Assistência Médica / Saúde (Instituto Sindical)
+  // Base de cálculo da Insalubridade (Piso Salarial vs. Salário Mínimo Nacional)
+  let insalubridadeBase: 'SALARIO' | 'MINIMO' = 'MINIMO';
+  const insClausula = clausulas.find(c => /insalubridade/i.test(c.titulo));
+  if (insClausula && /sobre\s+o\s+piso\s+salarial|piso\s+salarial\s+normativo/i.test(insClausula.texto)) {
+    insalubridadeBase = 'SALARIO';
+  }
+
+  // 7. Assistência Médica / Saúde / Benefício de Assistência ao Trabalhador
   let assistenciaMedica = 0;
-  const medCl = clausulas.find(c => /assist[êe]ncia\s+m[ée]dica|aux[íi]lio\s+sa[úu]de|sa[úu]de/i.test(c.titulo));
+  const medCl = clausulas.find(c =>
+    /assist[êe]ncia\s+m[ée]dica|aux[íi]lio\s+sa[úu]de|benef[íi]cio\s+de\s+assist[êe]ncia\s+ao\s+trabalhador|sa[úu]de/i.test(c.titulo)
+  );
   if (medCl) {
     const mm = medCl.texto.match(/R\$\s*([\d\.,]+)/i);
     if (mm) assistenciaMedica = cleanCurrency(mm[1]);
@@ -456,21 +528,22 @@ export async function parseCCT(pdfText: string, originalFileName?: string): Prom
   // 8. Benefício Social Familiar / Seguro de Vida
   let seguroVida = 0;
   const socCl = clausulas.find(c => /social\s+familiar|assist[êe]ncia\s+social|seguro/i.test(c.titulo));
-  if (socCl) {
+  if (socCl && socCl !== medCl) {
     const sm = socCl.texto.match(/R\$\s*([\d\.,]+)/i);
     if (sm) seguroVida = cleanCurrency(sm[1]);
   }
 
-  // 9. Fundo de Formação / Qualificação Profissional
+  // 9. Fundo de Formação / Qualificação Profissional (evita duplicar quando já unificado com Saúde na mesma cláusula)
   let fundoFormacao = 0;
   const formCl = clausulas.find(c => /fundo\s+de\s+forma[çc][ãa]o|forma[çc][ãa]o\s+profissional|qualifica[çc][ãa]o\s+profissional/i.test(c.titulo));
-  if (formCl) {
+  if (formCl && formCl !== medCl && !/sem\s+quaisquer\s+custos|custeados\s+pela\s+empresa/i.test(formCl.texto)) {
     const fm = formCl.texto.match(/R\$\s*([\d\.,]+)/i);
     if (fm) fundoFormacao = cleanCurrency(fm[1]);
   }
 
-  const somaSindicatoExtraida = Number((assistenciaMedica + seguroVida + fundoFormacao).toFixed(2));
-  const custosSindicato = somaSindicatoExtraida > 0 ? somaSindicatoExtraida : 156.50;
+  // Soma apenas benefícios sindicais com valor monetário mensal fixo (seguro de vida em múltiplo salarial não entra como taxa sindical)
+  const somaSindicatoExtraida = Number((assistenciaMedica + fundoFormacao).toFixed(2));
+  const custosSindicato = somaSindicatoExtraida > 0 ? somaSindicatoExtraida : (uf === 'PR' ? 156.50 : 0);
 
   // Fallback seguro caso seja um PDF não reconhecido
   if (cargos.length === 0) {
@@ -489,14 +562,15 @@ export async function parseCCT(pdfText: string, originalFileName?: string): Prom
     vigenciaFim,
     vaValor: vaValor || 900.0,
     vaTipo,
-    vaDescPercent: vaDescPercent || 20,
-    vaRefeicaoLocal: vaRefeicaoLocal || 494.0,
+    vaDescPercent: vaDescPercent !== null ? vaDescPercent : 20,
+    vaRefeicaoLocal,
     vtValor: 11.00,
     vtDescPercent: 6,
     cestaBasica: 0,
     seguroVida: seguroVida || 31.00,
     examesMedicos: 20.00,
     custosSindicato,
+    insalubridadeBase,
     salarioMinimo: 1621.0,
     provisFerias: 11.11,
     provis13: 8.33,
