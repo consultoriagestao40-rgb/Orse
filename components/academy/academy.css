@@ -1,7 +1,24 @@
 /* =========================================================
-   SmartBid Academy — CSS leve dedicado (< 1.5 KB)
-   Esteira Full-Bleed 100vw (sem limitadores laterais, 60fps GPU)
+   SmartBid Academy — Estética Dark Obsidian & Champagne Gold
+   Esteira Full-Bleed 100vw + Gradientes Metálicos Sóbrios
    ========================================================= */
+
+.academy-gold-text {
+  background: linear-gradient(92deg, #CC8F4E 0%, #F0CE99 48%, #D49E57 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.academy-gold-line {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(212, 164, 89, 0.35) 50%,
+    transparent 100%
+  );
+}
 
 @keyframes academy-marquee-rtl {
   0% {

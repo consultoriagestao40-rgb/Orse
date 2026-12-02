@@ -3,21 +3,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  AlertTriangle,
   ArrowRight,
-  Award,
-  Calculator,
+  ArrowUpRight,
   Check,
-  CheckCircle2,
   ChevronDown,
-  FileSpreadsheet,
   Lock,
   Play,
   ShieldCheck,
-  Sparkles,
   Volume2,
-  XCircle,
-  Zap,
+  X,
 } from 'lucide-react';
 import {
   HOTMART_ACADEMY_167_URL,
@@ -29,9 +23,6 @@ import '@/components/academy/academy.css';
 
 type RegimeDemoKey = 'anexo4' | 'presumido' | 'reforma';
 
-/**
- * Transição suave ao entrar na tela (Scroll Reveal 60fps)
- */
 function Reveal({
   children,
   delay = 0,
@@ -69,7 +60,7 @@ function Reveal({
         transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
       }}
       className={`transition-all will-change-transform ${
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
+        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-5'
       } ${className}`}
     >
       {children}
@@ -78,53 +69,50 @@ function Reveal({
 }
 
 /**
- * Efeito Von Restorff (Contraste Complementar 180°):
- * Laranja Vivo Intenso (#FF6B00 → #EA580C) isolado 100% para os CTAs e Play,
- * saltando imediatamente contra o Azul-Noite Grafite (#0B1120) e o Branco Gelo (#F8FAFC).
+ * Kicker editorial minimalista (sem pílula colorida e sem ícone clichê de IA)
  */
-function ActionCheckoutButton({
+function SectionKicker({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#D8AC69]">
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Botão primário de alta conversão (estilo Kairos / Protagon):
+ * Verde Esmeralda Vivo (#16C469) com texto preto nítido em caixa-alta Sora,
+ * isolado contra o universo 100% Preto Obsidiana + Dourado Champagne.
+ */
+function PrimaryCtaButton({
   href,
   onClick,
   label,
-  sublabel,
-  size = 'lg',
+  size = 'md',
   fullWidth = false,
 }: {
   href: string;
   onClick: () => void;
   label: string;
-  sublabel?: string;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'sm' | 'md' | 'lg';
   fullWidth?: boolean;
 }) {
-  const sizeClasses = {
-    sm: 'px-4 py-2.5 text-xs sm:text-sm rounded-xl',
-    md: 'px-6 py-3.5 text-sm sm:text-base rounded-2xl',
-    lg: 'px-7 py-4 sm:px-9 sm:py-4.5 text-base sm:text-lg rounded-2xl',
-    xl: 'px-8 py-5 sm:px-10 sm:py-5.5 text-base sm:text-xl rounded-2xl',
+  const sizes = {
+    sm: 'px-5 py-2.5 text-[11px] rounded-lg',
+    md: 'px-7 py-4 text-xs sm:text-[13px] rounded-lg',
+    lg: 'px-9 py-4.5 text-xs sm:text-sm rounded-lg',
   }[size];
 
   return (
     <a
       href={href}
       onClick={onClick}
-      className={`group relative overflow-hidden inline-flex flex-col items-center justify-center bg-gradient-to-r from-[#FF6B00] to-[#EA580C] hover:from-[#FF7B1A] hover:to-[#F97316] text-white font-extrabold tracking-tight shadow-[0_14px_34px_-6px_rgba(255,107,0,0.52)] hover:shadow-[0_20px_44px_-6px_rgba(255,107,0,0.68)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300 border border-white/15 ${sizeClasses} ${
+      className={`group inline-flex items-center justify-center gap-2.5 bg-[#16C469] hover:bg-[#22D678] text-[#03140A] font-extrabold uppercase tracking-[0.07em] shadow-[0_0_32px_rgba(22,196,105,0.28)] hover:shadow-[0_0_44px_rgba(22,196,105,0.46)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300 ${sizes} ${
         fullWidth ? 'w-full' : ''
       }`}
     >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent group-hover:translate-x-full transition-transform duration-1000 ease-out"
-      />
-      <span className="relative z-10 inline-flex items-center justify-center gap-2.5 text-center">
-        <span>{label}</span>
-        <ArrowRight className="w-5 h-5 shrink-0 group-hover:translate-x-1 transition-transform duration-300" />
-      </span>
-      {sublabel && (
-        <span className="relative z-10 text-[11px] sm:text-xs font-medium text-white/90 mt-0.5">
-          {sublabel}
-        </span>
-      )}
+      <span>{label}</span>
+      <ArrowRight className="w-4 h-4 stroke-[2.5] shrink-0 group-hover:translate-x-0.5 transition-transform duration-300" />
     </a>
   );
 }
@@ -159,7 +147,7 @@ const REGIME_DEMOS: Record<
     valorTotalNf: 'R$ 5.708,66',
     lucroLiquidoReais: 'R$ 570,87 / mês',
     alertNote:
-      'Armadilha clássica: quem cota Limpeza achando que é Anexo III esquece os 20% de INSS Patronal sobre a folha e amarga prejuízo líquido já no 1º mês.',
+      'Quem cota Limpeza achando que é Anexo III esquece os 20% de INSS Patronal sobre a folha e amarga prejuízo líquido já no 1º mês.',
   },
   presumido: {
     badge: 'Lucro Presumido • Padrão Corporativo B2B',
@@ -189,7 +177,7 @@ const REGIME_DEMOS: Record<
     valorTotalNf: 'R$ 6.609,17',
     lucroLiquidoReais: 'R$ 609,93 / mês',
     alertNote:
-      'Argumento matador de vendas B2B: os R$ 509,90 destacados por fora geram crédito tributário integral para o seu cliente PJ abater na operação dele.',
+      'Diferencial comercial B2B: os R$ 509,90 destacados por fora geram crédito tributário integral para o seu cliente PJ abater na operação dele.',
   },
 };
 
@@ -336,7 +324,7 @@ const VALUE_STACK = [
     price: 'R$ 197,00',
   },
   {
-    title: 'PRESENTE VIP: 30 Dias de Acesso Completo ao Software SmartBid Hub (Motor FPV + CCT + Link Rastreável + CRM)',
+    title: '30 Dias de Acesso VIP Completo ao Software SmartBid Hub (Motor FPV + CCT + Link Rastreável + CRM)',
     tag: 'Presente VIP Incluso',
     price: 'R$ 197,00',
     highlight: true,
@@ -346,35 +334,35 @@ const VALUE_STACK = [
 const FAQS = [
   {
     q: 'Não sou bom em Excel nem em contabilidade. Vou conseguir usar?',
-    a: 'Sim! Desenhamos a Planilha-Sistema de 12 Abas como um painel guiado: você só preenche os campos de entrada (salário da CCT, escala, benefícios e regime) e todas as fórmulas de encargos, gross-up, DRE e Reforma Tributária rodam sozinhas. Além disso, você ganha 30 dias VIP no Software SmartBid Hub, que faz tudo em tela web.',
+    a: 'Sim. A Planilha-Sistema de 12 Abas funciona como um painel guiado: você só preenche os campos de entrada (salário da CCT, escala, benefícios e regime) e todas as fórmulas de encargos, gross-up, DRE e Reforma Tributária calculam sozinhas. Além disso, você recebe 30 dias VIP no Software SmartBid Hub.',
   },
   {
-    q: 'Se eu calcular todos os encargos certos, meu preço não vai ficar caro demais perto da concorrência?',
-    a: 'Primeiro você descobre seu "preço piso real" (Aba 12) para nunca pagar para trabalhar. Segundo, no Módulo 06 você recebe a Minuta Word + Apresentação de 10 Slides que mostram ao comprador corporativo o risco jurídico da Súmula 331 do TST ao contratar empresas amadoras com preço inexequível. É assim que empresas sérias ganham contratos sem entrar em leilão suicida.',
+    q: 'Se eu calcular todos os encargos certos, meu preço não vai ficar caro perto da concorrência?',
+    a: 'Primeiro você descobre seu "preço piso real" (Aba 12) para nunca pagar para trabalhar. Segundo, no Módulo 06 você recebe a Minuta Word + Apresentação de 10 Slides que demonstram ao comprador corporativo o risco jurídico da Súmula 331 do TST ao contratar propostas inexequíveis.',
   },
   {
     q: 'Serve para quais tipos de serviços terceirizados?',
-    a: 'Limpeza Técnica e Conservação, Portaria Presencial 12x36/24h, Controle de Acesso, Recepção, Copa, Jardinagem, Zeladoria, Manutenção Predial, Apoio Administrativo e Facilities multisseriços — tanto para clientes privados (condomínios, indústrias, clínicas, galpões, escolas) quanto como base técnica de composição para licitações (IN 05/2017).',
+    a: 'Limpeza Técnica e Conservação, Portaria Presencial 12x36/24h, Controle de Acesso, Recepção, Copa, Jardinagem, Zeladoria, Manutenção Predial, Apoio Administrativo e Facilities multisseriços — tanto contratos privados quanto base de composição IN 05/2017.',
   },
   {
-    q: 'O curso e a planilha já estão atualizados para a Reforma Tributária (CBS e IBS)?',
-    a: '100% atualizados com a EC 132/2023 e a Lei Complementar 214/2025. Você aplica o cálculo de CBS e IBS "por fora" retirando o ISS da base (art. 12, § 2º, V), entende o impacto do Split Payment no capital de giro e já leva a cláusula contratual pronta de reequilíbrio automático (art. 374) na minuta editável.',
+    q: 'Já está atualizado para a Reforma Tributária (CBS e IBS)?',
+    a: '100% atualizado com a EC 132/2023 e a Lei Complementar 214/2025: cálculo de CBS e IBS "por fora" retirando o ISS da base (art. 12, § 2º, V), impacto do Split Payment no capital de giro e cláusula contratual pronta de reequilíbrio automático (art. 374).',
   },
   {
-    q: 'Não tenho tempo para cursos longos de 40 horas. Quanto tempo duram as aulas?',
-    a: 'Respeitamos a rotina de quem toca operação. São 22 aulas cirúrgicas de 5 a 12 minutos cada, direto na tela da planilha e em estudos de caso reais. Em um único final de semana você domina o método inteiro — e já pode baixar e usar a Planilha e a Proposta nos primeiros 10 minutos após a compra.',
+    q: 'Quanto tempo duram as aulas?',
+    a: 'São 22 aulas objetivas de 5 a 12 minutos cada, direto na tela da planilha e em contratos reais. Você assiste no seu ritmo e já pode baixar e usar a Planilha e a Proposta nos primeiros 10 minutos após a inscrição.',
   },
   {
     q: 'Como funcionam os 30 Dias VIP no Software SmartBid Hub?',
-    a: 'Assim que sua inscrição é confirmada na Hotmart, você recebe na Aula 00 o passo a passo para liberar 30 dias de acesso completo ao SmartBid Hub sem custo adicional: monte orçamentos automatizados, dispare propostas por link interativo (recebendo alerta quando o cliente abre) e mapeie empresas da sua região por CNAE.',
+    a: 'Assim que sua inscrição é confirmada na Hotmart, a Aula 00 libera seu acesso VIP de 30 dias ao SmartBid Hub sem custo adicional: monte orçamentos automatizados, dispare propostas por link rastreável e mapeie empresas da sua região por CNAE.',
   },
   {
-    q: 'Os arquivos (Planilha .xlsx, Word .docx, PowerPoint .pptx e Apostilas PDF) são meus para sempre?',
-    a: 'Sim! Todos os materiais baixáveis ficam liberados para download vitalício e são 100% editáveis/desbloqueados para personalizar com a logomarca da sua empresa. O acesso às videoaulas na Hotmart Club fica disponível por 12 meses completos.',
+    q: 'Os arquivos (Planilha .xlsx, Word .docx, PowerPoint .pptx e Apostilas) ficam comigo para sempre?',
+    a: 'Sim. Todos os arquivos são liberados para download vitalício, 100% desbloqueados e editáveis para personalizar com a marca da sua empresa. O acesso às videoaulas na Hotmart Club permanece ativo por 12 meses.',
   },
   {
-    q: 'E se eu comprar e achar que não valeu a pena?',
-    a: 'O risco é 100% nosso. Você tem 7 Dias de Garantia Incondicional garantidos pela própria Hotmart. Entre, assista às aulas, abra a planilha e avalie os modelos de proposta. Se não ficar impressionado com o nível técnico, basta 1 clique para receber 100% do seu dinheiro de volta.',
+    q: 'Como funciona a garantia de 7 dias?',
+    a: 'Você tem 7 dias corridos de garantia incondicional processada diretamente pela Hotmart. Se entrar, baixar os materiais e entender que não era o momento, basta solicitar o reembolso em 1 clique para receber 100% do valor de volta.',
   },
 ];
 
@@ -435,143 +423,113 @@ export default function AcademyLandingPage() {
   const activeDemo = REGIME_DEMOS[regimeKey];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] selection:bg-[#0B1120] selection:text-white pb-24 md:pb-0 overflow-x-hidden">
-      {/* FAIXA DE TOPO EXECUTIVA (Azul-Noite #060B16 + Selo Esmeralda + Contraste Nítido) */}
-      <div className="bg-[#060B16] text-slate-200 px-4 py-2.5 text-center text-xs sm:text-[13px] font-medium border-b border-white/10">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 font-bold text-[11px] uppercase tracking-wider">
-            <Sparkles className="w-3 h-3" /> Atualizado LC 214/2025
-          </span>
-          <span>
-            Formação Completa + Planilha 12 Abas + Proposta Blindada + <strong className="text-white">30 Dias VIP SmartBid Hub</strong> com{' '}
-            <strong className="text-emerald-300 underline underline-offset-2">88% OFF hoje</strong>
-          </span>
-        </div>
-      </div>
-
-      {/* HEADER CINEMATOGRÁFICO ESCURO (Estilo G4 Educação / Finclass — Vidro Azul-Noite #0B1120) */}
-      <header className="sticky top-0 z-40 bg-[#0B1120]/95 backdrop-blur-md border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <Link href="/academy" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white flex items-center justify-center font-black text-sm shadow-sm">
-              SB
-            </div>
-            <div className="leading-tight">
-              <div className="font-extrabold text-base tracking-tight text-white">
-                SmartBid <span className="text-emerald-400">Academy</span>
-              </div>
-              <div className="text-[11px] text-slate-400 hidden sm:block">
-                Formação Executiva em Custos & Precificação B2B
-              </div>
+    <div className="min-h-screen bg-[#02040D] text-white selection:bg-[#D8AC69] selection:text-[#02040D] pb-24 md:pb-0 overflow-x-hidden">
+      {/* HEADER SÓBRIO E MINIMALISTA (Obsidiana #02040D + Fio Dourado Sutil) */}
+      <header className="sticky top-0 z-40 bg-[#02040D]/90 backdrop-blur-md border-b border-white/[0.06]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between gap-4">
+          <Link href="/academy" className="flex items-center gap-3">
+            <div className="flex flex-col leading-none">
+              <span className="text-[9px] font-semibold uppercase tracking-[0.28em] text-[#D8AC69]">
+                FORMAÇÃO EXECUTIVA
+              </span>
+              <span className="text-base sm:text-lg font-extrabold tracking-tight text-white mt-0.5">
+                SMARTBID <span className="academy-gold-text">ACADEMY</span>
+              </span>
             </div>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-300">
-            <a href="#dor" className="hover:text-white transition-colors">
-              Diagnóstico
+          <nav className="hidden lg:flex items-center gap-7 text-[13px] font-medium text-white/70">
+            <a href="#diagnostico" className="hover:text-white transition-colors">
+              O Método
             </a>
             <a href="#modulos" className="hover:text-white transition-colors">
-              8 Módulos
+              Módulos
             </a>
             <a href="#simulador" className="hover:text-white transition-colors">
               Simulador FPV
             </a>
             <a href="#arsenal" className="hover:text-white transition-colors">
-              Planilha + Proposta
+              Ferramentas
             </a>
-            <a href="#oferta" className="text-emerald-400 hover:text-emerald-300 font-semibold transition-colors">
-              Inscrição
+            <a href="#especialista" className="hover:text-white transition-colors">
+              Mentor
+            </a>
+            <a href="#oferta" className="text-[#F0CE99] hover:text-white transition-colors">
+              Investimento
             </a>
           </nav>
 
-          <ActionCheckoutButton
+          <PrimaryCtaButton
             href={checkoutUrls.academy_topbar}
             onClick={() => handleCheckout('academy_topbar')}
-            label="Garantir Vaga • R$ 167"
+            label="Garantir Vaga"
             size="sm"
           />
         </div>
       </header>
 
-      {/* 1. PRIMEIRA DOBRA CINEMATOGRÁFICA (AZUL-NOITE GRAFITE #0B1120 → #0F172A + BOTÃO LARANJA VIVO #FF6B00) */}
+      {/* 1. HERO CINEMATOGRÁFICO DARK & GOLD (Estilo Wendell Carvalho / Protagon) */}
       <section
-        className="relative bg-[#0B1120] text-white pt-10 pb-16 sm:pt-16 sm:pb-24 border-b border-white/10 overflow-hidden"
+        className="relative pt-12 pb-16 sm:pt-20 sm:pb-24 overflow-hidden"
         style={{
           backgroundImage:
-            'radial-gradient(850px 500px at 85% 12%, rgba(16, 185, 129, 0.13), transparent 65%), radial-gradient(700px 450px at 10% 0%, rgba(30, 64, 175, 0.18), transparent 65%)',
+            'radial-gradient(760px 440px at 78% 36%, rgba(204, 143, 78, 0.14), transparent 70%), radial-gradient(600px 380px at 18% 10%, rgba(204, 143, 78, 0.06), transparent 70%)',
         }}
       >
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            {/* Coluna Esquerda: Headline de Alta Autoridade + Contraste Absoluto */}
-            <div className="lg:col-span-7 space-y-5">
-              <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.06] border border-white/15 text-emerald-300 text-xs font-bold tracking-wide">
-                <Award className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
-                <span>
-                  FORMAÇÃO EXECUTIVA + PLANILHA 12 ABAS + KIT PROPOSTA + 30 DIAS DO SISTEMA
+            {/* Coluna Esquerda: Tipografia Esculpida Branca + Ouro Champagne */}
+            <div className="lg:col-span-7 space-y-6">
+              {/* Tag fina com borda 1px dourada e ponto vivo */}
+              <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-[#D8AC69]/35 bg-[#080B18]/80">
+                <span className="w-2 h-2 rounded-full bg-[#16C469]" />
+                <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/90">
+                  INSCRIÇÕES ABERTAS • ATUALIZADO LC 214/2025
                 </span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-[46px] font-black tracking-tight leading-[1.1] text-white">
-                Pare de orçar no escuro: precifique contratos de terceirização em minutos com{' '}
-                <span className="text-emerald-400">margem líquida blindada.</span>
+              <h1 className="text-3xl sm:text-5xl lg:text-[48px] font-extrabold tracking-[-0.03em] leading-[1.09] text-white">
+                Pare de orçar no escuro:{' '}
+                <span className="academy-gold-text">
+                  domine a engenharia de preços que blinda o lucro na terceirização
+                </span>
               </h1>
 
-              <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl">
-                Domine o método prático de <strong className="text-white">20+ anos nas gigantes de Facilities</strong> e
-                já receba pronto para usar hoje o <strong className="text-white">Curso Completo (22 aulas)</strong>, a{' '}
-                <strong className="text-white">Planilha-Sistema FPV de 12 Abas</strong>, os{' '}
-                <strong className="text-white">Modelos de Proposta Blindada (Word e PowerPoint)</strong> e{' '}
-                <strong className="text-emerald-300">30 Dias VIP no Software SmartBid Hub</strong>.
+              <p className="text-base sm:text-[17px] text-[#A3A9B7] leading-[1.68] max-w-xl font-normal">
+                O treinamento prático de Cristiano Silva que entrega o método real das grandes operações de Facilities —
+                já com a Planilha-Sistema de 12 Abas, Minuta Blindada e 30 dias VIP no Software SmartBid Hub.
               </p>
 
-              {/* Bullets com checks Esmeralda Luminoso */}
-              <div className="grid sm:grid-cols-2 gap-3 pt-1">
-                {[
-                  'Descubra na hora o preço piso exato antes de dar desconto',
-                  'Planilha 12 Abas desbloqueada: preencha e gere a DRE pronta',
-                  '100% atualizado c/ Reforma Tributária (LC 214/2025)',
-                  'Desarme concorrentes amadores usando a Súmula 331 TST',
-                  '22 aulas curtas (5 a 12 min) direto na prática sem enrolação',
-                  'Incluso: 30 Dias VIP Grátis no Software SmartBid Hub',
-                ].map((b, idx) => (
-                  <div key={idx} className="flex items-start gap-2.5 text-sm text-slate-200 font-medium">
-                    <div className="w-5 h-5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
-                      <Check className="w-3 h-3 stroke-[3]" />
-                    </div>
-                    <span>{b}</span>
-                  </div>
-                ))}
+              {/* Par de Botões Executivo (Primário Verde + Secundário Ghost Dourado) */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
+                <PrimaryCtaButton
+                  href={checkoutUrls.academy_hero}
+                  onClick={() => handleCheckout('academy_hero')}
+                  label="Garantir minha inscrição"
+                  size="md"
+                />
+                <a
+                  href="#modulos"
+                  className="inline-flex items-center justify-center px-6 py-4 rounded-lg border border-[#D8AC69]/30 hover:border-[#F0CE99]/60 bg-white/[0.02] hover:bg-white/[0.05] text-[#F0CE99] text-xs sm:text-[13px] font-bold uppercase tracking-[0.07em] transition-all"
+                >
+                  Conhecer os 8 módulos
+                </a>
               </div>
 
-              {/* 10% CONTRASTE COMPLEMENTAR (180°): Laranja Vivo #FF6B00 saltando no Azul-Noite */}
-              <div className="pt-3 space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                  <ActionCheckoutButton
-                    href={checkoutUrls.academy_hero}
-                    onClick={() => handleCheckout('academy_hero')}
-                    label="QUERO BLINDAR MEUS ORÇAMENTOS AGORA"
-                    sublabel="Acesso imediato ao Curso + Planilha 12 Abas + Proposta + 30d VIP"
-                    size="lg"
-                  />
-                </div>
-
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-300">
-                  <span>
-                    De <span className="line-through text-slate-500">R$ 1.382,00</span> por{' '}
-                    <strong className="text-white text-sm">12x de R$ 17,27</strong> (ou R$ 167 à vista)
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold">
-                    <ShieldCheck className="w-4 h-4" /> Garantia Incondicional de 7 Dias
-                  </span>
-                </div>
+              {/* Micro-ancoragem limpa */}
+              <div className="pt-1 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#8E95A5]">
+                <span>
+                  De <span className="line-through text-white/35">R$ 1.382</span> por{' '}
+                  <strong className="text-white font-semibold">12x de R$ 17,27</strong> (ou R$ 167 à vista)
+                </span>
+                <span className="text-[#D8AC69]">• 7 dias de garantia incondicional</span>
               </div>
             </div>
 
-            {/* Coluna Direita: Palco Cinematográfico da VSL de 54s */}
+            {/* Coluna Direita: Moldura Obsidiana & Ouro da Apresentação de 54s */}
             <div className="lg:col-span-5">
-              <div className="rounded-3xl p-3 bg-[#111C33] border border-white/15 shadow-[0_28px_70px_-15px_rgba(0,0,0,0.65)]">
-                <div className="rounded-2xl overflow-hidden bg-[#060B16] relative aspect-video border border-white/10">
+              <div className="rounded-2xl p-2.5 bg-[#080B18] border border-[#D8AC69]/25 shadow-[0_32px_90px_rgba(0,0,0,0.85)]">
+                <div className="rounded-xl overflow-hidden bg-[#02040D] relative aspect-video border border-white/[0.08]">
                   {!vslPlaying ? (
                     <button
                       type="button"
@@ -588,17 +546,22 @@ export default function AcademyLandingPage() {
                         fetchPriority="high"
                         decoding="async"
                         alt="Cristiano Silva apresentando o SmartBid Academy"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#060B16]/80 via-black/30 to-black/20 group-hover:via-black/15 transition-colors flex flex-col items-center justify-center p-4">
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#02040D]/85 via-black/30 to-black/20 group-hover:via-black/15 transition-colors flex flex-col items-center justify-center p-4">
                         <div className="relative flex items-center justify-center">
-                          <span className="absolute w-20 h-20 rounded-full bg-[#FF6B00]/30 border border-white/35" />
-                          <div className="relative w-16 h-16 rounded-full bg-gradient-to-br from-[#FF6B00] to-[#EA580C] text-white flex items-center justify-center shadow-[0_12px_30px_rgba(255,107,0,0.65)] group-hover:scale-110 transition-transform duration-300">
-                            <Play className="w-7 h-7 fill-current ml-0.5" />
+                          <span className="absolute w-20 h-20 rounded-full border border-[#F0CE99]/40 bg-[#D8AC69]/15" />
+                          <div
+                            className="relative w-16 h-16 rounded-full text-[#050608] flex items-center justify-center shadow-[0_12px_36px_rgba(216,172,105,0.45)] group-hover:scale-105 transition-transform duration-300"
+                            style={{
+                              background: 'linear-gradient(135deg, #CC8F4E 0%, #F0CE99 50%, #C68A47 100%)',
+                            }}
+                          >
+                            <Play className="w-6 h-6 fill-current ml-0.5" />
                           </div>
                         </div>
-                        <div className="mt-3.5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white text-[#0F172A] text-xs font-extrabold shadow-lg">
-                          <Volume2 className="w-3.5 h-3.5 text-[#FF6B00]" /> Assistir apresentação (0:54s)
+                        <div className="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#050712]/90 border border-[#D8AC69]/35 text-[#F0CE99] text-[11px] font-semibold uppercase tracking-[0.12em]">
+                          <Volume2 className="w-3.5 h-3.5 text-[#F0CE99]" /> Assistir apresentação • 0:54
                         </div>
                       </div>
                     </button>
@@ -613,146 +576,115 @@ export default function AcademyLandingPage() {
                     />
                   )}
                 </div>
-
-                {/* Indicadores executivos sob o vídeo */}
-                <div className="pt-3 grid grid-cols-3 gap-2.5 text-center">
-                  <div className="p-2.5 rounded-xl bg-[#0B1120] border border-white/10">
-                    <div className="text-sm sm:text-base font-extrabold text-emerald-400">12 Abas</div>
-                    <div className="text-[11px] text-slate-300 leading-tight mt-0.5">Planilha Desbloqueada</div>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-[#0B1120] border border-white/10">
-                    <div className="text-sm sm:text-base font-extrabold text-emerald-400">Word + PPT</div>
-                    <div className="text-[11px] text-slate-300 leading-tight mt-0.5">Proposta Súmula 331</div>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-[#0B1120] border border-white/10">
-                    <div className="text-sm sm:text-base font-extrabold text-emerald-400">30 Dias VIP</div>
-                    <div className="text-[11px] text-slate-300 leading-tight mt-0.5">Software SmartBid</div>
-                  </div>
-                </div>
               </div>
             </div>
+          </div>
+
+          {/* 4 CARDS DE NÚMEROS EM OURO CHAMPAGNE (Padrão exato Wendell Carvalho) */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-14 sm:mt-20">
+            {[
+              { num: '+20 Anos', label: 'LIDERANDO FACILITIES' },
+              { num: '22 Aulas', label: 'DIRETO NA PRÁTICA' },
+              { num: '12 Abas', label: 'PLANILHA-SISTEMA FPV' },
+              { num: '30 Dias', label: 'VIP NO SMARTBID HUB' },
+            ].map((item, i) => (
+              <div
+                key={i}
+                className="rounded-xl bg-[#070A16] border border-white/[0.06] py-6 px-4 text-center"
+              >
+                <div className="text-2xl sm:text-3xl font-extrabold tracking-tight academy-gold-text">
+                  {item.num}
+                </div>
+                <div className="text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.16em] text-[#737B8C] mt-1.5">
+                  {item.label}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* FAIXA DE CREDENCIAIS CORPORATIVAS (Azul-Marinho Sóbrio #0F172A) */}
-      <section className="bg-[#0F172A] py-6 text-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-          {[
-            { num: 'Manserv • Orbenk', label: '+20 Anos Liderando Grandes Operações de Facilities' },
-            { num: 'IN 05/2017', label: 'Padrão Auditável de Composição de Custos' },
-            { num: 'LC 214/2025', label: 'Atualizado c/ Reforma Tributária (CBS/IBS)' },
-            { num: 'Vitalício', label: 'Planilha e Modelos Seus Sem Mensalidade' },
-          ].map((stat, idx) => (
-            <div key={idx} className="space-y-0.5">
-              <div className="text-lg sm:text-xl font-black text-emerald-400">{stat.num}</div>
-              <div className="text-xs text-slate-300 font-medium">{stat.label}</div>
+      <div className="academy-gold-line" />
+
+      {/* 2. DIAGNÓSTICO EM GRADE ESCURA MINIMALISTA (Zero caixas coloridas gritantes) */}
+      <section id="diagnostico" className="py-20 sm:py-28 bg-[#050814]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <Reveal className="max-w-3xl mx-auto text-center space-y-4 mb-14">
+            <SectionKicker>VOCÊ SE IDENTIFICA?</SectionKicker>
+            <h2 className="text-2xl sm:text-4xl font-extrabold tracking-[-0.025em] leading-tight text-white">
+              Você trabalha o mês inteiro com equipe em campo...{' '}
+              <span className="academy-gold-text">e mesmo assim o caixa nunca sobra</span>
+            </h2>
+            <p className="text-sm sm:text-base text-[#8E95A5] leading-relaxed max-w-2xl mx-auto">
+              Em contratos de mão de obra intensiva, um único erro de alíquota ou provisão drena 12 meses de lucro
+              líquido antes mesmo de a equipe pisar no cliente.
+            </p>
+          </Reveal>
+
+          <Reveal>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[
+                'Multiplica o salário base por um "fator 2,2x" sem abrir férias, 1/3 constitucional, 13º e rescisão real.',
+                'Confunde Simples Nacional Anexo III com Anexo IV e esquece os 20% de INSS Patronal por fora do DAS.',
+                'Ignora a hora noturna reduzida (52m30s = 1,1428) e o reflexo de intrajornada nos postos 12x36.',
+                'Aplica impostos como markup simples em vez de calcular o Gross-up real por dentro da Nota Fiscal.',
+                'Não dimensiona capital de giro de implantação e sofre nos primeiros 60 dias até receber a 1ª fatura.',
+                'Entra mudo em leilão de menor preço contra concorrentes amadores inexequíveis e perde bons contratos.',
+              ].map((pain, idx) => (
+                <div
+                  key={idx}
+                  className="h-full rounded-xl bg-[#090D1D] border border-white/[0.06] p-6 flex items-start gap-3.5"
+                >
+                  <X className="w-4 h-4 text-rose-500/80 shrink-0 mt-1 stroke-[2.2]" />
+                  <p className="text-sm text-[#9DA4B3] leading-relaxed">{pain}</p>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 2. DIAGNÓSTICO DE DOR vs MÉTODO (RESPIRO EM BRANCO GELO PURO #FFFFFF — ZERO BEGE) */}
-      <section id="dor" className="py-16 sm:py-24 bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal className="max-w-3xl mx-auto text-center space-y-3 mb-12">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold uppercase tracking-wider">
-              <AlertTriangle className="w-3.5 h-3.5 text-[#EA580C]" /> O Ralo Silencioso nas Prestadoras
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-[#0F172A]">
-              Você trabalha o mês inteiro com equipe em campo, mas no dia 5 o caixa não fecha?
-            </h2>
-            <p className="text-sm sm:text-base text-slate-600">
-              Em terceirização de mão de obra, <strong>1 único erro de alíquota ou provisão</strong> engole 12 meses de
-              lucro líquido antes mesmo de o contrato começar.
-            </p>
           </Reveal>
 
-          <div className="grid md:grid-cols-2 gap-6 lg:gap-8">
-            {/* Jeito Amador */}
-            <Reveal delay={60}>
-              <div className="h-full rounded-3xl bg-[#F8FAFC] border border-slate-200 p-6 sm:p-8 space-y-5">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-extrabold uppercase">
-                  <XCircle className="w-4 h-4 text-rose-600" /> Orçamento no &quot;Achismo&quot; (Fator 2,2x)
+          {/* Virada de chave em moldura dourada sóbria */}
+          <Reveal delay={160} className="mt-10">
+            <div className="rounded-2xl bg-[#090D1D] border border-[#D8AC69]/30 p-7 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+              <div className="space-y-2 max-w-2xl">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#F0CE99]">
+                  A ENGENHARIA FPV RESOLVE ISSO NA RAIZ
                 </div>
-                <h3 className="text-xl font-extrabold text-[#0F172A]">
-                  Como 90% das prestadoras perdem margem sem perceber:
+                <h3 className="text-lg sm:text-2xl font-bold text-white leading-snug">
+                  Em menos de um fim de semana você substitui o achismo pela mesma estrutura auditável das gigantes do setor.
                 </h3>
-                <ul className="space-y-3.5 text-sm text-slate-600">
-                  {[
-                    'Multiplica o piso salarial por um "fator mágico" sem abrir férias, 1/3, 13º e rescisão real.',
-                    'Confunde Simples Anexo III com Anexo IV e esquece os 20% de INSS Patronal por fora do DAS.',
-                    'Ignora a hora noturna reduzida (52m30s = 1,1428) e intrajornada nos postos 12x36.',
-                    'Aplica impostos como markup simples em vez de Gross-up "por dentro" da Nota Fiscal.',
-                    'Entra mudo em leilão de preço contra concorrentes inexequíveis e perde bons contratos.',
-                  ].map((item, i) => (
-                    <li key={i} className="flex items-start gap-2.5">
-                      <XCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
               </div>
-            </Reveal>
-
-            {/* Método SmartBid Academy (Azul-Noite Executivo #0B1120 + Esmeralda #10B981) */}
-            <Reveal delay={140}>
-              <div className="h-full rounded-3xl bg-[#0B1120] text-white p-6 sm:p-8 space-y-5 shadow-xl border border-slate-800">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 text-xs font-extrabold uppercase">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" /> Engenharia de Custos Blindada (FPV)
-                </div>
-                <h3 className="text-xl font-extrabold text-white">
-                  Como você passa a orçar hoje com o SmartBid Academy:
-                </h3>
-                <ul className="space-y-3.5 text-sm text-slate-200">
-                  {[
-                    'Monta qualquer posto 5x2, 6x1 ou 12x36 em minutos com memória aberta dos 4 Montantes (IN 05/2017).',
-                    'Enxerga na Aba 12 o limite exato de negociação comercial sem sacrificar sua margem líquida.',
-                    'Entrega Proposta Blindada (Word + 10 Slides) expondo o risco da Súmula 331 TST ao comprador.',
-                    'Sabe antes de assinar o capital de giro exato de implantação e o mês de Payback do contrato.',
-                    'Contratos blindados para a Reforma Tributária (CBS/IBS Por Fora + Cláusula Art. 374 LC 214).',
-                  ].map((item, i) => (
-                    <li key={i} className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
+              <div className="shrink-0 w-full lg:w-auto">
+                <PrimaryCtaButton
+                  href={checkoutUrls.academy_dor}
+                  onClick={() => handleCheckout('academy_dor')}
+                  label="Destravar minha vaga"
+                  size="md"
+                  fullWidth
+                />
               </div>
-            </Reveal>
-          </div>
-
-          <Reveal delay={180} className="mt-10 text-center">
-            <ActionCheckoutButton
-              href={checkoutUrls.academy_dor}
-              onClick={() => handleCheckout('academy_dor')}
-              label="QUERO PRECIFICAR COM SEGURANÇA ABSOLUTA"
-              sublabel="12x de R$ 17,27 ou R$ 167 à vista • Liberação imediata na Hotmart"
-              size="lg"
-            />
+            </div>
           </Reveal>
         </div>
       </section>
 
-      {/* 3. VITRINE NETFLIX DOS 8 MÓDULOS — CINEMA AZUL-NOITE #0B1120 + ESTEIRA 100% FULL-BLEED SEM LIMITADORES! */}
-      <section id="modulos" className="py-16 sm:py-24 bg-[#0B1120] text-white border-b border-white/10">
-        {/* Cabeçalho centralizado */}
+      <div className="academy-gold-line" />
+
+      {/* 3. VITRINE CINEMA DOS 8 MÓDULOS + ESTEIRA 100% FULL-BLEED SEM LIMITADORES */}
+      <section id="modulos" className="py-20 sm:py-28 bg-[#02040D]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal className="text-center max-w-3xl mx-auto space-y-3 mb-10">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 text-xs font-bold uppercase tracking-wider">
-              Área de Membros Oficial • Hotmart Club
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
-              Conheça por dentro os 8 Módulos e as 22 Aulas Práticas que esperam por você
+          <Reveal className="text-center max-w-3xl mx-auto space-y-4 mb-12">
+            <SectionKicker>CONTEÚDO PROGRAMÁTICO</SectionKicker>
+            <h2 className="text-2xl sm:text-4xl font-extrabold tracking-[-0.025em] text-white">
+              Por dentro dos 8 módulos da <span className="academy-gold-text">SmartBid Academy</span>
             </h2>
-            <p className="text-sm sm:text-base text-slate-300">
-              Clique em qualquer capa na esteira abaixo para abrir as aulas e os entregáveis daquele módulo:
+            <p className="text-sm sm:text-base text-[#8E95A5]">
+              Clique em qualquer módulo na esteira abaixo para abrir a grade detalhada das 22 aulas:
             </p>
           </Reveal>
         </div>
 
-        {/* ESTEIRA 100% DE PONTA A PONTA DA TELA (FORA DO max-w-7xl E SEM MÁSCARAS / LIMITADORES LATERAIS!) */}
-        <div className="academy-marquee-viewport py-4 mb-12">
+        {/* ESTEIRA 100% DE BORDA A BORDA DO MONITOR (SEM max-w-7xl E SEM MÁSCARAS LATERAIS) */}
+        <div className="academy-marquee-viewport py-4 mb-14">
           <div className="academy-marquee-track">
             {[0, 1, 2].map((loopIdx) => (
               <div
@@ -770,10 +702,10 @@ export default function AcademyLandingPage() {
                       const el = document.getElementById('grade-aulas');
                       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                     }}
-                    className={`group relative w-[185px] sm:w-[225px] shrink-0 rounded-2xl overflow-hidden border transition-all duration-300 text-left cursor-pointer bg-[#111C33] ${
+                    className={`group relative w-[185px] sm:w-[225px] shrink-0 rounded-xl overflow-hidden border transition-all duration-300 text-left cursor-pointer bg-[#090D1D] ${
                       openModuleIdx === idx
-                        ? 'border-[#FF6B00] ring-2 ring-[#FF6B00]/50 -translate-y-2 shadow-[0_18px_38px_-10px_rgba(255,107,0,0.45)]'
-                        : 'border-white/15 hover:border-emerald-400/50 hover:-translate-y-2 hover:shadow-2xl'
+                        ? 'border-[#F0CE99] ring-1 ring-[#F0CE99]/50 -translate-y-2 shadow-[0_18px_42px_-10px_rgba(216,172,105,0.4)]'
+                        : 'border-white/[0.08] hover:border-[#D8AC69]/55 hover:-translate-y-2'
                     }`}
                   >
                     <img
@@ -792,56 +724,56 @@ export default function AcademyLandingPage() {
           </div>
         </div>
 
-        {/* Acordeão Executivo das 22 Aulas */}
+        {/* Acordeão Escuro & Dourado */}
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3" id="grade-aulas">
           {CURRICULUM_MODULES.map((mod, idx) => {
             const isOpen = openModuleIdx === idx;
             return (
               <div
                 key={mod.code}
-                className={`rounded-2xl border transition-all duration-300 overflow-hidden ${
+                className={`rounded-xl border transition-all duration-300 overflow-hidden ${
                   isOpen
-                    ? 'bg-[#111C33] border-emerald-400/40 shadow-lg'
-                    : 'bg-[#0F172A]/90 border-white/10 hover:border-white/20'
+                    ? 'bg-[#090D1D] border-[#D8AC69]/45'
+                    : 'bg-[#060916] border-white/[0.06] hover:border-white/[0.14]'
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => setOpenModuleIdx(isOpen ? null : idx)}
-                  className="w-full px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left cursor-pointer hover:bg-white/[0.03] transition-colors"
+                  className="w-full px-5 sm:px-6 py-4.5 flex items-center justify-between gap-4 text-left cursor-pointer"
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
                     <span
-                      className={`inline-flex w-fit px-2.5 py-1 rounded-lg font-mono text-xs font-bold ${
+                      className={`inline-flex w-fit px-2.5 py-1 rounded text-[11px] font-bold tracking-wider ${
                         isOpen
-                          ? 'bg-emerald-500 text-[#060B16]'
-                          : 'bg-white/10 text-emerald-300'
+                          ? 'bg-[#D8AC69]/20 text-[#F0CE99] border border-[#D8AC69]/40'
+                          : 'bg-white/[0.04] text-[#9DA4B3]'
                       }`}
                     >
                       {mod.code}
                     </span>
                     <div>
-                      <h3 className="text-sm sm:text-base font-extrabold text-white">{mod.title}</h3>
-                      <div className="text-xs text-slate-300 mt-0.5">
-                        {mod.lessonsCount} • <span className="text-emerald-400 font-semibold">{mod.deliverable}</span>
+                      <h3 className="text-sm sm:text-[15px] font-bold text-white">{mod.title}</h3>
+                      <div className="text-xs text-[#8E95A5] mt-0.5">
+                        {mod.lessonsCount} • <span className="text-[#D8AC69]">{mod.deliverable}</span>
                       </div>
                     </div>
                   </div>
                   <ChevronDown
-                    className={`w-5 h-5 text-slate-300 shrink-0 transition-transform duration-300 ${
-                      isOpen ? 'rotate-180 text-emerald-400' : ''
+                    className={`w-4 h-4 text-[#8E95A5] shrink-0 transition-transform duration-300 ${
+                      isOpen ? 'rotate-180 text-[#F0CE99]' : ''
                     }`}
                   />
                 </button>
 
                 {isOpen && (
-                  <div className="px-5 sm:px-6 pb-5 pt-3 border-t border-white/10 bg-[#0B1120]/70 space-y-2.5">
+                  <div className="px-5 sm:px-6 pb-5 pt-3 border-t border-white/[0.06] bg-[#040611] space-y-2.5">
                     {mod.lessons.map((lesson, lIdx) => (
                       <div
                         key={lIdx}
-                        className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-200 font-medium"
+                        className="flex items-start gap-3 text-xs sm:text-sm text-white/85 font-normal"
                       >
-                        <Play className="w-4 h-4 text-[#FF6B00] shrink-0 mt-0.5 fill-current" />
+                        <Play className="w-3.5 h-3.5 text-[#D8AC69] shrink-0 mt-1 fill-current" />
                         <span>{lesson}</span>
                       </div>
                     ))}
@@ -850,49 +782,39 @@ export default function AcademyLandingPage() {
               </div>
             );
           })}
-
-          <div className="text-center pt-8">
-            <ActionCheckoutButton
-              href={checkoutUrls.academy_curriculo}
-              onClick={() => handleCheckout('academy_curriculo')}
-              label="DESTRAVAR ACESSO ÀS 22 AULAS + FERRAMENTAS"
-              sublabel="Assista no computador ou pelo aplicativo Hotmart no celular"
-              size="lg"
-            />
-          </div>
         </div>
       </section>
 
-      {/* 4. SIMULADOR INTERATIVO FPV AO VIVO (BRANCO GELO #F8FAFC + CARD EXECUTIVO NÍTIDO) */}
-      <section id="simulador" className="academy-cv-section py-16 sm:py-24 bg-[#F8FAFC] border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal className="max-w-3xl mx-auto text-center mb-10 space-y-3">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold uppercase tracking-wider">
-              <Calculator className="w-3.5 h-3.5 text-emerald-600" /> Demonstração Interativa do Motor FPV
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-[#0F172A]">
-              Veja na prática como o mesmo posto muda de preço entre os Regimes e a Reforma Tributária
+      <div className="academy-gold-line" />
+
+      {/* 4. SIMULADOR EXECUTIVO INTERATIVO (Obsidiana + Ouro Champagne) */}
+      <section id="simulador" className="academy-cv-section py-20 sm:py-28 bg-[#050814]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <Reveal className="max-w-3xl mx-auto text-center mb-10 space-y-4">
+            <SectionKicker>ENGENHARIA NA PRÁTICA</SectionKicker>
+            <h2 className="text-2xl sm:text-4xl font-extrabold tracking-[-0.025em] text-white">
+              Veja como o mesmo posto muda de preço entre os regimes e a{' '}
+              <span className="academy-gold-text">Reforma Tributária</span>
             </h2>
-            <p className="text-sm sm:text-base text-slate-600">
-              Toda essa matemática já vem pronta na sua <strong>Planilha de 12 Abas</strong> e nos seus{' '}
-              <strong>30 Dias VIP do Software SmartBid Hub</strong>:
+            <p className="text-sm sm:text-base text-[#8E95A5]">
+              Simulação real já configurada dentro da Planilha de 12 Abas e do Software SmartBid Hub:
             </p>
           </Reveal>
 
           <div className="flex flex-wrap justify-center gap-2.5 mb-8">
             {[
-              { key: 'anexo4' as const, label: '1. Simples Nacional • Anexo IV' },
-              { key: 'presumido' as const, label: '2. Lucro Presumido • Atual' },
-              { key: 'reforma' as const, label: '3. Reforma LC 214/2025 • CBS Por Fora' },
+              { key: 'anexo4' as const, label: 'Simples Nacional • Anexo IV' },
+              { key: 'presumido' as const, label: 'Lucro Presumido • Atual' },
+              { key: 'reforma' as const, label: 'Reforma LC 214/2025 • CBS Por Fora' },
             ].map((btn) => (
               <button
                 key={btn.key}
                 type="button"
                 onClick={() => setRegimeKey(btn.key)}
-                className={`px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-300 cursor-pointer ${
+                className={`px-4 sm:px-5 py-2.5 rounded-lg text-xs sm:text-[13px] font-semibold transition-all duration-300 cursor-pointer border ${
                   regimeKey === btn.key
-                    ? 'bg-[#0B1120] text-white shadow-lg scale-[1.02]'
-                    : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+                    ? 'bg-[#D8AC69]/15 border-[#F0CE99]/60 text-[#F0CE99]'
+                    : 'bg-[#090D1D] border-white/[0.07] text-[#8E95A5] hover:text-white'
                 }`}
               >
                 {btn.label}
@@ -901,144 +823,140 @@ export default function AcademyLandingPage() {
           </div>
 
           <Reveal>
-            <div className="max-w-4xl mx-auto rounded-3xl bg-white text-[#0F172A] p-6 sm:p-9 shadow-xl border border-slate-200">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-5 mb-6">
+            <div className="rounded-2xl bg-[#090D1D] border border-[#D8AC69]/25 p-6 sm:p-9 shadow-[0_24px_70px_rgba(0,0,0,0.65)]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.07] pb-6 mb-6">
                 <div>
-                  <div className="text-xs font-bold uppercase tracking-wider text-emerald-700">{activeDemo.badge}</div>
-                  <h3 className="text-xl font-black text-[#0F172A] mt-0.5">{activeDemo.title}</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">{activeDemo.subtitle}</p>
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D8AC69]">
+                    {activeDemo.badge}
+                  </div>
+                  <h3 className="text-xl font-bold text-white mt-1">{activeDemo.title}</h3>
+                  <p className="text-xs text-[#8E95A5] mt-1">{activeDemo.subtitle}</p>
                 </div>
-                <div className="px-4 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-right shrink-0">
-                  <div className="text-[11px] font-bold text-emerald-800 uppercase">Lucro Líquido Blindado (10%)</div>
-                  <div className="text-xl font-black text-emerald-700">{activeDemo.lucroLiquidoReais}</div>
+                <div className="px-4 py-3 rounded-xl bg-[#040611] border border-[#D8AC69]/30 text-right shrink-0">
+                  <div className="text-[10px] font-semibold text-[#A3A9B7] uppercase tracking-wider">
+                    Lucro Líquido Preservado (10%)
+                  </div>
+                  <div className="text-xl font-extrabold academy-gold-text mt-0.5">
+                    {activeDemo.lucroLiquidoReais}
+                  </div>
                 </div>
               </div>
 
               <div className="grid sm:grid-cols-3 gap-4 mb-6">
-                <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200">
-                  <div className="text-xs text-slate-500 font-semibold">Custo Direto (Montantes A + B + C)</div>
-                  <div className="text-xl font-black text-[#0F172A] mt-1">{activeDemo.custoMontanteABC}</div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">{activeDemo.encargosClt}</div>
+                <div className="p-4 rounded-xl bg-[#040611] border border-white/[0.06]">
+                  <div className="text-xs text-[#8E95A5]">Custo Direto (Montantes A + B + C)</div>
+                  <div className="text-xl font-bold text-white mt-1">{activeDemo.custoMontanteABC}</div>
+                  <div className="text-[11px] text-[#737B8C] mt-1">{activeDemo.encargosClt}</div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200">
-                  <div className="text-xs text-slate-500 font-semibold">Impostos s/ Base (Por Dentro)</div>
-                  <div className="text-xl font-black text-[#0F172A] mt-1">{activeDemo.tributosPorDentro}</div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">{activeDemo.bdiLucro}</div>
+                <div className="p-4 rounded-xl bg-[#040611] border border-white/[0.06]">
+                  <div className="text-xs text-[#8E95A5]">Tributos s/ Base (Por Dentro)</div>
+                  <div className="text-xl font-bold text-white mt-1">{activeDemo.tributosPorDentro}</div>
+                  <div className="text-[11px] text-[#737B8C] mt-1">{activeDemo.bdiLucro}</div>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200">
-                  <div className="text-xs text-slate-500 font-semibold">Prestação s/ IVA + Destaque</div>
-                  <div className="text-xl font-black text-[#0F172A] mt-1">{activeDemo.precoBaseServico}</div>
-                  <div className="text-[11px] text-emerald-700 font-bold mt-0.5">{activeDemo.ivaPorFora}</div>
+                <div className="p-4 rounded-xl bg-[#040611] border border-white/[0.06]">
+                  <div className="text-xs text-[#8E95A5]">Prestação s/ IVA + Destaque</div>
+                  <div className="text-xl font-bold text-white mt-1">{activeDemo.precoBaseServico}</div>
+                  <div className="text-[11px] text-[#F0CE99] font-medium mt-1">{activeDemo.ivaPorFora}</div>
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-[#0B1120] text-white">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl bg-[#040611] border border-[#D8AC69]/20">
                 <div className="space-y-1 max-w-xl">
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D8AC69]">
                     Leitura Executiva
                   </div>
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{activeDemo.alertNote}</p>
+                  <p className="text-xs sm:text-sm text-[#A3A9B7] leading-relaxed">{activeDemo.alertNote}</p>
                 </div>
-                <div className="sm:text-right shrink-0 border-t sm:border-t-0 border-white/10 pt-3 sm:pt-0">
-                  <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
-                    Valor Final da NF
+                <div className="sm:text-right shrink-0 border-t sm:border-t-0 border-white/[0.06] pt-3 sm:pt-0">
+                  <div className="text-[10px] uppercase tracking-[0.16em] text-[#8E95A5]">Valor Final da NF</div>
+                  <div className="text-2xl sm:text-3xl font-extrabold academy-gold-text mt-0.5">
+                    {activeDemo.valorTotalNf}
                   </div>
-                  <div className="text-2xl sm:text-3xl font-black text-emerald-400">{activeDemo.valorTotalNf}</div>
                 </div>
-              </div>
-
-              <div className="mt-7 text-center">
-                <ActionCheckoutButton
-                  href={checkoutUrls.academy_simulador}
-                  onClick={() => handleCheckout('academy_simulador')}
-                  label="BAIXAR ESSA PLANILHA PRONTA + TREINAMENTO COMPLETO"
-                  size="md"
-                />
               </div>
             </div>
           </Reveal>
         </div>
       </section>
 
-      {/* 5. ARSENAL DE FERRAMENTAS PRONTAS + MAPA DAS 12 ABAS (BRANCO PURO #FFFFFF) */}
-      <section id="arsenal" className="academy-cv-section py-16 sm:py-24 bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-          <Reveal className="text-center max-w-3xl mx-auto space-y-3">
-            <span className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-              Mais Que Um Curso: Ferramentas Editáveis Prontas
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-black text-[#0F172A]">
-              O arsenal completo que você baixa hoje mesmo para rodar na sua operação
-            </h2>
-          </Reveal>
+      <div className="academy-gold-line" />
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[
-              {
-                img: '/academy/cover-planilha.webp',
-                value: 'Avaliado em R$ 197',
-                title: 'Planilha-Sistema FPV 12 Abas (.xlsx)',
-                desc: '100% desbloqueada com menus suspensos para os 4 regimes, encargos A–F, escalas 12x36, Reforma IBS/CBS por fora e DRE automática.',
-              },
-              {
-                img: '/academy/cover-proposta.webp',
-                value: 'Avaliado em R$ 147',
-                title: 'Kit Proposta Blindada (Word + 10 Slides)',
-                desc: 'Minuta editável .docx + Pitch Deck .pptx com defesa Súmula 331 TST, SLA, repactuação CCT e cláusula de salvaguarda da Reforma.',
-              },
-              {
-                img: '/academy/cover-ebook.webp',
-                value: 'Avaliado em R$ 147',
-                title: 'Manual Técnico + 6 Apostilas Gabaritadas',
-                desc: 'Guias completos em PDF A4 com tabelas de produtividade IN 05/2017, checklists de CCT, fórmulas abertas e exercícios resolvidos.',
-              },
-              {
-                img: '/academy/cover-curso.webp',
-                value: 'Presente VIP • R$ 197',
-                title: '30 Dias VIP no Software SmartBid Hub',
-                desc: 'Teste completo da plataforma web: envie propostas por Link Rastreável (saiba quando o cliente abriu), use IA de CCTs e Radar B2B por CNAE.',
-                vip: true,
-              },
-            ].map((item, idx) => (
-              <Reveal key={idx} delay={idx * 80}>
-                <div
-                  className={`h-full rounded-3xl overflow-hidden border transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl flex flex-col bg-[#F8FAFC] ${
-                    item.vip ? 'border-emerald-500 ring-1 ring-emerald-500/25' : 'border-slate-200'
-                  }`}
-                >
-                  <img
-                    src={item.img}
-                    alt={item.title}
-                    width={520}
-                    height={520}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full aspect-square object-cover"
-                  />
-                  <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
-                    <div className="space-y-2">
-                      <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-emerald-50 border border-emerald-200 text-emerald-800">
+      {/* 5. ARSENAL DE FERRAMENTAS + ARQUITETURA DAS 12 ABAS + CASOS DE ROI */}
+      <section id="arsenal" className="academy-cv-section py-20 sm:py-28 bg-[#02040D]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20">
+          <div>
+            <Reveal className="text-center max-w-3xl mx-auto space-y-4 mb-12">
+              <SectionKicker>FERRAMENTAS DE EXECUÇÃO</SectionKicker>
+              <h2 className="text-2xl sm:text-4xl font-extrabold tracking-[-0.025em] text-white">
+                Mais que aulas: o arsenal editável que você{' '}
+                <span className="academy-gold-text">baixa e aplica hoje mesmo</span>
+              </h2>
+            </Reveal>
+
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
+              {[
+                {
+                  img: '/academy/cover-planilha.webp',
+                  value: 'Vendido por R$ 197',
+                  title: 'Planilha-Sistema FPV 12 Abas (.xlsx)',
+                  desc: '100% desbloqueada para os 4 regimes, encargos A–F, escalas 12x36, Reforma IBS/CBS por fora e DRE automática.',
+                },
+                {
+                  img: '/academy/cover-proposta.webp',
+                  value: 'Vendido por R$ 147',
+                  title: 'Kit Proposta Blindada (Word + 10 Slides)',
+                  desc: 'Minuta editável .docx + Pitch Deck .pptx com defesa Súmula 331 TST, SLA e cláusula de reequilíbrio.',
+                },
+                {
+                  img: '/academy/cover-ebook.webp',
+                  value: 'Vendido por R$ 147',
+                  title: 'Manual Técnico + 6 Apostilas PDF',
+                  desc: 'Tabelas oficiais de produtividade IN 05/2017, checklists de CCT, fórmulas abertas e estudos resolvidos.',
+                },
+                {
+                  img: '/academy/cover-curso.webp',
+                  value: 'Presente VIP • R$ 197',
+                  title: '30 Dias VIP no Software SmartBid Hub',
+                  desc: 'Envie propostas por Link Rastreável em tempo real, consulte CCTs com IA e mapeie empresas por CNAE.',
+                  vip: true,
+                },
+              ].map((item, idx) => (
+                <Reveal key={idx} delay={idx * 70}>
+                  <div
+                    className={`h-full rounded-xl overflow-hidden border transition-all duration-300 hover:-translate-y-1 flex flex-col bg-[#080B18] ${
+                      item.vip ? 'border-[#D8AC69]/45' : 'border-white/[0.07]'
+                    }`}
+                  >
+                    <img
+                      src={item.img}
+                      alt={item.title}
+                      width={520}
+                      height={520}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full aspect-square object-cover border-b border-white/[0.06]"
+                    />
+                    <div className="p-5 flex-1 flex flex-col justify-between space-y-2.5">
+                      <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#D8AC69]">
                         {item.value} • INCLUSO
-                      </span>
-                      <h3 className="text-base font-extrabold text-[#0F172A] leading-snug">{item.title}</h3>
-                      <p className="text-xs leading-relaxed text-slate-600">{item.desc}</p>
+                      </div>
+                      <h3 className="text-[15px] font-bold text-white leading-snug">{item.title}</h3>
+                      <p className="text-xs leading-relaxed text-[#8E95A5]">{item.desc}</p>
                     </div>
                   </div>
-                </div>
-              </Reveal>
-            ))}
+                </Reveal>
+              ))}
+            </div>
           </div>
 
-          {/* Mapa das 12 Abas */}
-          <div className="rounded-3xl bg-[#F8FAFC] border border-slate-200 p-6 sm:p-10">
-            <div className="text-center max-w-2xl mx-auto mb-8 space-y-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700">
-                <FileSpreadsheet className="w-4 h-4" /> Arquitetura Interna da Planilha Mestra
-              </span>
-              <h3 className="text-xl sm:text-2xl font-black text-[#0F172A]">
-                As 12 Abas Interligadas que transformam seu Excel em um Sistema de Engenharia FPV
+          {/* Mapa das 12 Abas em Grid Escuro Arquitetônico */}
+          <div className="rounded-2xl bg-[#070A16] border border-white/[0.07] p-6 sm:p-10">
+            <div className="text-center max-w-2xl mx-auto mb-9 space-y-2">
+              <SectionKicker>ARQUITETURA DA PLANILHA MESTRA</SectionKicker>
+              <h3 className="text-xl sm:text-2xl font-extrabold text-white">
+                As 12 Abas Interligadas que transformam seu Excel em um motor FPV
               </h3>
             </div>
 
@@ -1046,95 +964,44 @@ export default function AcademyLandingPage() {
               {SPREADSHEET_TABS.map((tab) => (
                 <div
                   key={tab.num}
-                  className="p-3.5 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 shadow-2xs transition-colors flex items-start gap-3"
+                  className="p-4 rounded-xl bg-[#03050F] border border-white/[0.06] hover:border-[#D8AC69]/30 transition-colors flex items-start gap-3.5"
                 >
-                  <span className="w-8 h-8 rounded-lg bg-[#0B1120] text-emerald-400 font-mono text-xs font-extrabold flex items-center justify-center shrink-0">
+                  <span className="w-8 h-8 rounded-lg bg-[#D8AC69]/12 border border-[#D8AC69]/30 text-[#F0CE99] font-mono text-xs font-bold flex items-center justify-center shrink-0">
                     {tab.num}
                   </span>
                   <div>
-                    <div className="text-xs font-extrabold text-[#0F172A]">{tab.name}</div>
-                    <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{tab.desc}</p>
+                    <div className="text-xs font-bold text-white tracking-wide">{tab.name}</div>
+                    <p className="text-xs text-[#8E95A5] mt-1 leading-relaxed">{tab.desc}</p>
                   </div>
                 </div>
               ))}
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* 6. CONTORNO DE OBJEÇÕES + ROI EM CIFRAS ESMERALDA (BRANCO GELO #F8FAFC) */}
-      <section className="academy-cv-section py-16 sm:py-24 bg-[#F8FAFC] border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-          <div>
-            <Reveal className="text-center max-w-3xl mx-auto mb-12 space-y-3">
-              <span className="text-xs font-bold uppercase tracking-widest text-emerald-700">
-                Matemática Real de Retorno (ROI)
-              </span>
-              <h2 className="text-2xl sm:text-4xl font-black text-[#0F172A]">
-                Quanto 1 único ajuste recupera no caixa da sua empresa logo no primeiro contrato
-              </h2>
-            </Reveal>
-
-            <div className="grid md:grid-cols-3 gap-6">
-              {[
-                {
-                  tag: 'CASO REAL #01 • LIMPEZA EM CONDOMÍNIO (4 POSTOS)',
-                  metric: '+ R$ 26.880 / ano preservados',
-                  desc: 'Correção do cálculo "por fora" para Gross-up "por dentro" + ajuste do Simples Anexo IV (20% INSS Patronal) que antes saía direto do bolso do sócio.',
-                },
-                {
-                  tag: 'CASO REAL #02 • PORTARIA 24H ESCALA 12X36',
-                  metric: 'Zero Passivo Noturno & Intrajornada',
-                  desc: 'Inclusão exata do fator 1,1428 (hora reduzida noturna 52m30s) + reflexo de DSR e intrajornada na planilha aberta aprovada pelo síndico profissional.',
-                },
-                {
-                  tag: 'CASO REAL #03 • CONTRATO INDUSTRIAL B2B',
-                  metric: 'Vitória mesmo 11% acima do menor preço',
-                  desc: 'Uso da Proposta Blindada + 10 Slides demonstrando ao comprador que o concorrente mais barato não cobria piso + FGTS + INSS (risco Súmula 331 TST).',
-                },
-              ].map((c, idx) => (
-                <Reveal key={idx} delay={idx * 90}>
-                  <div className="h-full p-6 sm:p-7 rounded-3xl bg-white border border-slate-200 shadow-xs space-y-3">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{c.tag}</div>
-                    <div className="text-xl sm:text-2xl font-black text-emerald-600">{c.metric}</div>
-                    <p className="text-sm text-slate-600 leading-relaxed">{c.desc}</p>
-                  </div>
-                </Reveal>
-              ))}
-            </div>
-          </div>
-
-          {/* Contorno do medo */}
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {/* 3 Casos Reais de Retorno */}
+          <div className="grid md:grid-cols-3 gap-5">
             {[
               {
-                fear: '"Tenho medo de não saber mexer no Excel"',
-                answer:
-                  'A Planilha de 12 Abas já vem com todas as fórmulas prontas e menus suspensos. E você ainda ganha 30 dias VIP no Software SmartBid Hub.',
+                tag: 'CASO REAL 01 • CONDOMÍNIO 4 POSTOS',
+                metric: '+ R$ 26.880 / ano',
+                desc: 'Recuperados ao corrigir o cálculo "por fora" para Gross-up "por dentro" + inclusão correta dos 20% de INSS Patronal no Simples Anexo IV.',
               },
               {
-                fear: '"Estou abrindo minha prestadora do zero"',
-                answer:
-                  'Você já começa anos à frente da concorrência amadora: com estrutura de custos profissional, minuta jurídica e apresentação de grande porte.',
+                tag: 'CASO REAL 02 • PORTARIA 24H (12X36)',
+                metric: 'Zero Passivo CLT',
+                desc: 'Inclusão exata da hora noturna reduzida (fator 1,1428) + intrajornada e reflexo de DSR na planilha aberta aprovada pelo cliente.',
               },
               {
-                fear: '"Já tenho contratos rodando há anos"',
-                answer:
-                  'Audite sua carteira atual em uma tarde, estanque vazamentos de encargos/impostos e aplique repactuação técnica na próxima data-base da CCT.',
+                tag: 'CASO REAL 03 • CONTRATO INDUSTRIAL',
+                metric: '+11% Acima do Menor Preço',
+                desc: 'Contrato fechado usando a Proposta Blindada para comprovar ao comprador o risco trabalhista (Súmula 331 TST) do concorrente mais barato.',
               },
-              {
-                fear: '"Não tenho tempo para aulas longas"',
-                answer:
-                  '22 aulas diretas de 5 a 12 minutos. Você assiste um módulo no intervalo do almoço e já aplica no orçamento real do mesmo dia.',
-              },
-            ].map((card, i) => (
-              <Reveal key={i} delay={i * 70}>
-                <div className="h-full p-6 rounded-3xl bg-white border border-slate-200 shadow-2xs space-y-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-[#0B1120] text-emerald-400 flex items-center justify-center font-extrabold text-sm">
-                    0{i + 1}
-                  </div>
-                  <h3 className="text-base font-extrabold text-[#0F172A] leading-snug">{card.fear}</h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{card.answer}</p>
+            ].map((c, idx) => (
+              <Reveal key={idx} delay={idx * 80}>
+                <div className="h-full p-6 sm:p-7 rounded-xl bg-[#070A16] border border-white/[0.07] space-y-3">
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#737B8C]">{c.tag}</div>
+                  <div className="text-2xl font-extrabold academy-gold-text">{c.metric}</div>
+                  <p className="text-sm text-[#9DA4B3] leading-relaxed">{c.desc}</p>
                 </div>
               </Reveal>
             ))}
@@ -1142,13 +1009,15 @@ export default function AcademyLandingPage() {
         </div>
       </section>
 
-      {/* 7. O ESPECIALISTA + PROVA SOCIAL VERIFICADA NO LINKEDIN (BRANCO PURO #FFFFFF + CARD AZUL-NOITE #0B1120) */}
-      <section className="academy-cv-section py-16 sm:py-24 bg-white border-b border-slate-200">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+      <div className="academy-gold-line" />
+
+      {/* 6. QUEM É CRISTIANO SILVA + PROVA AUDITÁVEL NO LINKEDIN */}
+      <section id="especialista" className="academy-cv-section py-20 sm:py-28 bg-[#050814]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <Reveal>
-            <div className="rounded-3xl bg-[#0B1120] text-white p-6 sm:p-10 lg:p-12 grid md:grid-cols-12 gap-8 lg:gap-10 items-center shadow-2xl border border-slate-800">
+            <div className="rounded-2xl bg-[#080B18] border border-[#D8AC69]/25 p-6 sm:p-10 lg:p-12 grid md:grid-cols-12 gap-8 lg:gap-12 items-center">
               <div className="md:col-span-4">
-                <div className="relative rounded-3xl overflow-hidden border border-white/15 shadow-xl max-w-xs mx-auto">
+                <div className="relative rounded-xl overflow-hidden border border-[#D8AC69]/30 max-w-xs mx-auto">
                   <img
                     src="/academy/cristiano-silva.webp"
                     alt="Cristiano Silva — Especialista em Facilities e Criador do SmartBid Hub"
@@ -1158,237 +1027,202 @@ export default function AcademyLandingPage() {
                     decoding="async"
                     className="w-full aspect-[4/5] object-cover"
                   />
-                  <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-[#060B16] via-[#060B16]/70 to-transparent">
-                    <div className="font-black text-lg text-white">Cristiano Silva</div>
-                    <div className="text-xs text-emerald-400 font-semibold">
-                      Executivo de Facilities & Criador do SmartBid Hub
+                  <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-[#02040D] via-[#02040D]/75 to-transparent">
+                    <div className="font-bold text-base text-white">Cristiano Silva</div>
+                    <div className="text-[11px] text-[#F0CE99] font-medium">
+                      Executivo de Facilities & Fundador do SmartBid Hub
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="md:col-span-8 space-y-4">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 text-xs font-bold uppercase tracking-wider">
-                  <Award className="w-3.5 h-3.5 text-emerald-400" /> Trajetória Real Comprovada nas Gigantes do Setor
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-black leading-tight text-white">
-                  Aprenda com quem gerenciou milhares de colaboradores nas maiores operações de Facilities do Brasil.
+              <div className="md:col-span-8 space-y-5">
+                <SectionKicker>QUEM VAI GUIAR VOCÊ</SectionKicker>
+                <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight text-white">
+                  Aprenda com quem gerenciou milhares de colaboradores nas{' '}
+                  <span className="academy-gold-text">maiores operações de Facilities do país</span>
                 </h2>
-                <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                  Nada de teoria de quem nunca assinou uma folha de ponto. <strong className="text-white">Cristiano Silva</strong>{' '}
-                  construiu carreira executiva liderando operações complexas, precificação de grandes contratos e
-                  eficiência operacional em referências nacionais do setor — incluindo{' '}
-                  <strong className="text-white">8 anos como Gerente de Operações na Manserv</strong>,{' '}
-                  <strong className="text-white">Gerente de Unidade na Orbenk</strong>,{' '}
+                <p className="text-sm sm:text-[15px] text-[#A3A9B7] leading-relaxed">
+                  Nada de palco vazio ou teoria acadêmica distante do operacional. Cristiano Silva construiu trajetória
+                  executiva liderando precificação de contratos corporativos e eficiência operacional em referências
+                  nacionais — incluindo <strong className="text-white">8 anos como Gerente de Operações na Manserv</strong>,{' '}
+                  <strong className="text-white">Gerente de Unidade na Orbenk</strong> e{' '}
                   <strong className="text-white">Gerente Corporativo e Head de Facilities na TerceirizeMais / Costa Oeste</strong>,
-                  além de fundar o <strong className="text-emerald-400">SmartBid Hub</strong>.
+                  além de criar o ecossistema <strong className="text-[#F0CE99]">SmartBid Hub</strong>.
                 </p>
 
-                <div className="grid sm:grid-cols-3 gap-2.5 pt-1">
+                <div className="grid sm:grid-cols-3 gap-3 pt-1">
                   {[
-                    { k: 'Manserv (8 Anos)', v: 'Gerente de Operações III em Contratos de Grande Porte' },
+                    { k: 'Manserv • 8 Anos', v: 'Gerente de Operações III em Contratos Corporativos' },
                     { k: 'Orbenk & Costa Oeste', v: 'Gerente de Unidade, Corporativo & Head de Facilities' },
-                    { k: 'SmartBid Hub', v: 'Criador da Plataforma de Engenharia FPV & IA em Facilities' },
+                    { k: 'SmartBid Hub', v: 'Criador da Plataforma de Engenharia FPV & IA' },
                   ].map((cred, idx) => (
-                    <div key={idx} className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10">
-                      <div className="text-sm font-extrabold text-emerald-400">{cred.k}</div>
-                      <div className="text-[11px] text-slate-300 leading-snug mt-0.5">{cred.v}</div>
+                    <div key={idx} className="p-3.5 rounded-xl bg-[#040611] border border-white/[0.06]">
+                      <div className="text-xs font-bold text-[#F0CE99]">{cred.k}</div>
+                      <div className="text-[11px] text-[#8E95A5] leading-snug mt-1">{cred.v}</div>
                     </div>
                   ))}
                 </div>
 
-                <div className="pt-2">
+                <div className="pt-1">
                   <a
                     href={CRISTIANO_LINKEDIN_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-[#0F172A] hover:bg-slate-100 text-xs sm:text-sm font-extrabold transition-all shadow-md"
+                    className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#F0CE99] hover:text-white border-b border-[#D8AC69]/50 pb-1 transition-colors"
                   >
-                    <span>Conferir Perfil Verificado no LinkedIn (2.300+ seguidores)</span>
-                    <ArrowRight className="w-4 h-4 text-[#0B1120]" />
+                    <span>Verificar currículo público no LinkedIn (+2.300 seguidores)</span>
+                    <ArrowUpRight className="w-4 h-4" />
                   </a>
                 </div>
               </div>
             </div>
           </Reveal>
 
-          {/* Vitrine dos 3 Prints Reais do LinkedIn */}
+          {/* 3 Capturas Auditáveis do LinkedIn */}
           <Reveal delay={100}>
-            <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
-                <div>
-                  <div className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                    Histórico Profissional Público & Auditável
-                  </div>
-                  <h3 className="text-lg sm:text-xl font-extrabold text-[#0F172A]">
-                    Experiência executiva real que sustenta cada cálculo deste treinamento:
-                  </h3>
-                </div>
+            <div className="grid md:grid-cols-3 gap-5 items-start">
+              {[
+                {
+                  src: '/academy/linkedin-perfil.webp',
+                  w: 470,
+                  h: 482,
+                  alt: 'Perfil Verificado LinkedIn Cristiano Silva',
+                  caption: 'Perfil Verificado • Gestão de Facilities & IA',
+                },
+                {
+                  src: '/academy/linkedin-exp-1.webp',
+                  w: 470,
+                  h: 695,
+                  alt: 'Experiência Head de Facilities TerceirizeMais e Costa Oeste',
+                  caption: 'Head de Facilities & Gerente Corporativo',
+                },
+                {
+                  src: '/academy/linkedin-exp-2.webp',
+                  w: 470,
+                  h: 754,
+                  alt: 'Experiência Gerente de Unidade Orbenk e 8 anos Manserv',
+                  caption: 'Gerente de Unidade Orbenk & 8 Anos Manserv',
+                },
+              ].map((shot, idx) => (
                 <a
+                  key={idx}
                   href={CRISTIANO_LINKEDIN_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs font-bold text-[#0F172A] hover:text-emerald-700 hover:underline inline-flex items-center gap-1"
+                  className="group block rounded-xl bg-[#080B18] border border-white/[0.07] hover:border-[#D8AC69]/45 p-3 transition-all duration-300"
                 >
-                  Abrir LinkedIn em nova guia <ArrowRight className="w-3.5 h-3.5" />
+                  <div className="rounded-lg overflow-hidden bg-white">
+                    <img
+                      src={shot.src}
+                      alt={shot.alt}
+                      width={shot.w}
+                      height={shot.h}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-auto object-contain"
+                    />
+                  </div>
+                  <div className="pt-3 px-1 flex items-center justify-between text-xs">
+                    <span className="font-medium text-white/85">{shot.caption}</span>
+                    <span className="text-[#D8AC69] group-hover:translate-x-0.5 transition-transform">Ver ↗</span>
+                  </div>
                 </a>
-              </div>
-
-              <div className="grid md:grid-cols-3 gap-5 items-start">
-                {[
-                  {
-                    src: '/academy/linkedin-perfil.webp',
-                    w: 470,
-                    h: 482,
-                    alt: 'Perfil Verificado LinkedIn Cristiano Silva — Gestão de Facilities & Tecnologia',
-                    caption: 'Perfil Verificado • Gestão de Facilities & IA',
-                  },
-                  {
-                    src: '/academy/linkedin-exp-1.webp',
-                    w: 470,
-                    h: 695,
-                    alt: 'Experiência Head de Facilities TerceirizeMais e Gerente Corporativo Costa Oeste',
-                    caption: 'Head de Facilities & Gerente Corporativo de Filiais',
-                  },
-                  {
-                    src: '/academy/linkedin-exp-2.webp',
-                    w: 470,
-                    h: 754,
-                    alt: 'Experiência Gerente de Unidade Orbenk e 8 anos Manserv Gerente de Operações III',
-                    caption: 'Gerente de Unidade Orbenk & 8 Anos na Manserv',
-                  },
-                ].map((shot, idx) => (
-                  <a
-                    key={idx}
-                    href={CRISTIANO_LINKEDIN_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group block rounded-2xl bg-[#F8FAFC] border border-slate-200 p-3 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
-                  >
-                    <div className="rounded-xl overflow-hidden border border-slate-200 bg-white">
-                      <img
-                        src={shot.src}
-                        alt={shot.alt}
-                        width={shot.w}
-                        height={shot.h}
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-auto object-contain"
-                      />
-                    </div>
-                    <div className="pt-2.5 px-1 flex items-center justify-between text-xs">
-                      <span className="font-bold text-[#0F172A]">{shot.caption}</span>
-                      <span className="text-emerald-700 font-semibold group-hover:translate-x-0.5 transition-transform">
-                        Ver →
-                      </span>
-                    </div>
-                  </a>
-                ))}
-              </div>
+              ))}
             </div>
           </Reveal>
         </div>
       </section>
 
-      {/* 8. OFERTA DE ALTA CONVERSÃO (PALCO AZUL-NOITE #0B1120 + CARD BRANCO PURO + BOTÃO LARANJA VIVO #FF6B00) */}
+      <div className="academy-gold-line" />
+
+      {/* 7. OFERTA CENTRAL EM MOLDURA PRETO & OURO */}
       <section
         id="oferta"
-        className="academy-cv-section py-16 sm:py-24 bg-[#0B1120] text-white border-b border-white/10"
+        className="academy-cv-section py-20 sm:py-28 bg-[#02040D]"
         style={{
           backgroundImage:
-            'radial-gradient(800px 420px at 50% 0%, rgba(16, 185, 129, 0.14), transparent 70%)',
+            'radial-gradient(760px 420px at 50% 0%, rgba(204, 143, 78, 0.14), transparent 70%)',
         }}
       >
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal className="text-center mb-10 space-y-3">
-            <span className="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 text-xs font-bold uppercase tracking-wider">
-              Condição Especial de Lançamento • Acesso Imediato
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
-              Tudo o que você recebe agora ao entrar para o SmartBid Academy
+          <Reveal className="text-center mb-12 space-y-4">
+            <SectionKicker>INSCRIÇÃO OFICIAL</SectionKicker>
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em] text-white">
+              Tudo o que você destrava hoje na <span className="academy-gold-text">SmartBid Academy</span>
             </h2>
           </Reveal>
 
           <Reveal>
-            <div className="rounded-3xl bg-white text-[#0F172A] shadow-[0_30px_80px_-15px_rgba(0,0,0,0.6)] overflow-hidden border border-white/20">
-              <div className="p-6 sm:p-8 border-b border-slate-200 space-y-3">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                  Os 6 entregáveis liberados na sua conta imediatamente:
+            <div className="rounded-2xl bg-[#080B18] border border-[#D8AC69]/40 shadow-[0_32px_90px_rgba(0,0,0,0.85)] overflow-hidden">
+              <div className="p-6 sm:p-9 border-b border-white/[0.07] space-y-3">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8E95A5] mb-3">
+                  OS 6 ENTREGÁVEIS LIBERADOS IMEDIATAMENTE:
                 </div>
 
                 {VALUE_STACK.map((item, idx) => (
                   <div
                     key={idx}
-                    className={`p-3.5 sm:p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                    className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
                       item.highlight
-                        ? 'bg-emerald-50/80 border-emerald-300'
-                        : 'bg-[#F8FAFC] border-slate-200'
+                        ? 'bg-[#D8AC69]/[0.08] border-[#D8AC69]/40'
+                        : 'bg-[#040611] border-white/[0.06]'
                     }`}
                   >
                     <div className="flex items-start gap-3">
-                      <div className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
-                        <Check className="w-3 h-3 stroke-[3]" />
+                      <div className="w-5 h-5 rounded-full bg-[#D8AC69]/20 border border-[#D8AC69]/45 text-[#F0CE99] flex items-center justify-center shrink-0 mt-0.5">
+                        <Check className="w-3 h-3 stroke-[2.8]" />
                       </div>
                       <div>
-                        <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded mb-1 bg-white border border-slate-200 text-emerald-800">
+                        <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#D8AC69] mb-0.5">
                           {item.tag}
-                        </span>
-                        <div className="text-xs sm:text-sm font-bold text-[#0F172A] leading-snug">{item.title}</div>
+                        </div>
+                        <div className="text-xs sm:text-sm font-semibold text-white leading-snug">{item.title}</div>
                       </div>
                     </div>
-                    <div className="text-xs sm:text-sm font-mono font-semibold text-slate-400 line-through pl-8 sm:pl-0 shrink-0">
+                    <div className="text-xs sm:text-sm font-mono text-white/35 line-through pl-8 sm:pl-0 shrink-0">
                       {item.price}
                     </div>
                   </div>
                 ))}
               </div>
 
-              {/* Preço Ancorado + Botão Laranja Vivo #FF6B00 */}
-              <div className="p-6 sm:p-10 bg-[#F8FAFC] text-center space-y-6">
+              {/* Preço & Checkout */}
+              <div className="p-7 sm:p-11 bg-[#050814] text-center space-y-6">
                 <div className="space-y-1.5">
-                  <div className="text-sm sm:text-base font-medium text-slate-600">
-                    Soma individual dos entregáveis:{' '}
-                    <span className="line-through font-bold text-[#0F172A]">R$ 1.382,00</span>
+                  <div className="text-xs sm:text-sm text-[#8E95A5]">
+                    Valor individual somado:{' '}
+                    <span className="line-through text-white/50 font-semibold">R$ 1.382,00</span>
                   </div>
-                  <div className="inline-block px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold uppercase tracking-wide">
-                    ECONOMIA IMEDIATA DE R$ 1.215,00 (88% OFF)
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#F0CE99]">
+                    CONDIÇÃO ESPECIAL • 88% DE ECONOMIA IMEDIATA
                   </div>
                 </div>
 
                 <div>
-                  <div className="text-xs uppercase tracking-widest font-bold text-slate-500">
-                    Investimento único hoje:
+                  <div className="text-4xl sm:text-6xl font-extrabold tracking-tight text-white">
+                    12x de <span className="academy-gold-text">R$ 17,27</span>
                   </div>
-                  <div className="text-5xl sm:text-6xl font-black tracking-tight text-[#0F172A] mt-1">
-                    12x de <span className="text-emerald-600">R$ 17,27</span>
-                  </div>
-                  <div className="text-base sm:text-xl font-bold text-slate-600 mt-1.5">
-                    ou <strong className="text-[#0F172A]">R$ 167,00 à vista</strong> no PIX ou Cartão
-                  </div>
-                  <div className="text-xs text-slate-500 mt-1.5">
-                    Menos de R$ 0,58 por dia — um único erro evitado em 1 servente já devolve mais de 20x esse valor.
+                  <div className="text-base sm:text-lg text-[#A3A9B7] mt-2">
+                    ou <strong className="text-white font-bold">R$ 167,00 à vista</strong> no PIX ou cartão
                   </div>
                 </div>
 
-                <div className="max-w-xl mx-auto space-y-3">
-                  <ActionCheckoutButton
+                <div className="max-w-md mx-auto space-y-3 pt-1">
+                  <PrimaryCtaButton
                     href={checkoutUrls.academy_stack}
                     onClick={() => handleCheckout('academy_stack')}
-                    label="SIM! QUERO ACESSO IMEDIATO POR R$ 167"
-                    sublabel="Clique para finalizar no ambiente 100% seguro da Hotmart"
-                    size="xl"
+                    label="Garantir acesso imediato • R$ 167"
+                    size="lg"
                     fullWidth
                   />
 
-                  <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-xs text-slate-600 pt-1 font-medium">
-                    <span className="inline-flex items-center gap-1">
-                      <Lock className="w-3.5 h-3.5 text-emerald-600" /> Checkout Oficial Hotmart
+                  <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-[11px] text-[#8E95A5] pt-1">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5 text-[#D8AC69]" /> Ambiente Seguro Hotmart
                     </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Zap className="w-3.5 h-3.5 text-[#FF6B00]" /> Liberação Imediata no E-mail
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> 7 Dias de Garantia Total
+                    <span className="inline-flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-[#D8AC69]" /> 7 Dias de Garantia Incondicional
                     </span>
                   </div>
                 </div>
@@ -1398,55 +1232,69 @@ export default function AcademyLandingPage() {
         </div>
       </section>
 
-      {/* 9. GARANTIA DE 7 DIAS + FAQ + DECISÃO FINAL (BRANCO GELO PURO #F8FAFC) */}
-      <section className="academy-cv-section py-16 sm:py-24 bg-[#F8FAFC] border-b border-slate-200">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+      <div className="academy-gold-line" />
+
+      {/* 8. GARANTIA DE 7 DIAS + PERGUNTAS FREQUENTES */}
+      <section className="academy-cv-section py-20 sm:py-28 bg-[#050814]">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20">
           <Reveal>
-            <div className="rounded-3xl bg-white border border-slate-200 shadow-sm p-6 sm:p-10 flex flex-col md:flex-row items-center gap-6 sm:gap-8">
-              <div className="w-22 h-22 rounded-3xl bg-[#0B1120] text-emerald-400 flex flex-col items-center justify-center shrink-0 shadow-md p-4">
-                <ShieldCheck className="w-10 h-10" />
-                <span className="text-[10px] font-extrabold uppercase tracking-wider mt-1 text-white">7 DIAS</span>
+            <div className="rounded-2xl bg-[#080B18] border border-[#D8AC69]/30 p-7 sm:p-10 flex flex-col md:flex-row items-center gap-7">
+              <div
+                className="w-20 h-20 rounded-2xl text-[#050608] flex flex-col items-center justify-center shrink-0 p-3 shadow-[0_12px_32px_rgba(216,172,105,0.25)]"
+                style={{
+                  background: 'linear-gradient(135deg, #CC8F4E 0%, #F0CE99 50%, #C68A47 100%)',
+                }}
+              >
+                <ShieldCheck className="w-9 h-9 stroke-[2.2]" />
+                <span className="text-[10px] font-extrabold uppercase tracking-wider mt-0.5">7 DIAS</span>
               </div>
 
-              <div className="space-y-2.5 text-center md:text-left">
-                <h3 className="text-xl sm:text-2xl font-black text-[#0F172A]">
-                  O Risco É 100% Nosso: Teste Tudo Por 7 Dias Sem Compromisso
+              <div className="space-y-2 text-center md:text-left">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D8AC69]">
+                  RISCO ZERO • GARANTIA BLINDADA
+                </div>
+                <h3 className="text-xl sm:text-2xl font-bold text-white">
+                  Entre, baixe as ferramentas e avalie por 7 dias sem compromisso
                 </h3>
-                <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                  Inscreva-se agora, entre na plataforma, abra a <strong>Planilha-Sistema de 12 Abas</strong>, baixe os
-                  modelos de <strong>Proposta Word e PowerPoint</strong> e ative seus <strong>30 Dias VIP</strong> no
-                  SmartBid Hub. Se em até 7 dias você achar que não valeu 10 vezes os R$ 167 investidos, basta apertar
-                  1 botão na Hotmart e devolvemos <strong>100% do seu dinheiro</strong>.
+                <p className="text-sm text-[#9DA4B3] leading-relaxed">
+                  Acesse as aulas, abra a Planilha-Sistema de 12 Abas, avalie a Minuta Blindada e ative seus 30 dias VIP
+                  no SmartBid Hub. Se por qualquer motivo entender que não faz sentido para o seu momento, a própria
+                  Hotmart devolve 100% do seu investimento em um clique.
                 </p>
               </div>
             </div>
           </Reveal>
 
           <div>
-            <div className="text-center mb-10 space-y-2">
-              <span className="text-xs font-bold uppercase tracking-widest text-emerald-700">Dúvidas Frequentes</span>
-              <h2 className="text-2xl sm:text-4xl font-black text-[#0F172A]">Perguntas Respondidas</h2>
+            <div className="text-center mb-10 space-y-3">
+              <SectionKicker>DÚVIDAS FREQUENTES</SectionKicker>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-white">Perguntas Respondidas</h2>
             </div>
 
             <div className="space-y-3">
               {FAQS.map((faq, idx) => {
                 const open = openFaqIdx === idx;
                 return (
-                  <div key={idx} className="rounded-2xl bg-white border border-slate-200 overflow-hidden">
+                  <div
+                    key={idx}
+                    className={`rounded-xl border transition-colors overflow-hidden ${
+                      open ? 'bg-[#080B18] border-[#D8AC69]/35' : 'bg-[#080B18]/70 border-white/[0.06]'
+                    }`}
+                  >
                     <button
                       type="button"
                       onClick={() => setOpenFaqIdx(open ? null : idx)}
-                      className="w-full px-5 sm:px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-50 transition-colors cursor-pointer"
+                      className="w-full px-5 sm:px-6 py-4.5 text-left flex items-center justify-between gap-4 cursor-pointer"
                     >
-                      <span className="font-bold text-sm sm:text-base text-[#0F172A]">{faq.q}</span>
+                      <span className="font-semibold text-sm sm:text-[15px] text-white">{faq.q}</span>
                       <ChevronDown
-                        className={`w-5 h-5 text-slate-500 shrink-0 transition-transform duration-300 ${
-                          open ? 'rotate-180 text-emerald-600' : ''
+                        className={`w-4 h-4 text-[#8E95A5] shrink-0 transition-transform duration-300 ${
+                          open ? 'rotate-180 text-[#F0CE99]' : ''
                         }`}
                       />
                     </button>
                     {open && (
-                      <div className="px-5 sm:px-6 pb-5 pt-2 text-sm text-slate-600 leading-relaxed border-t border-slate-100">
+                      <div className="px-5 sm:px-6 pb-5 pt-2 text-sm text-[#9DA4B3] leading-relaxed border-t border-white/[0.05]">
                         {faq.a}
                       </div>
                     )}
@@ -1456,58 +1304,32 @@ export default function AcademyLandingPage() {
             </div>
           </div>
 
-          {/* Fechamento Os 2 Caminhos */}
-          <Reveal>
-            <div className="rounded-3xl bg-[#0B1120] text-white p-7 sm:p-12 text-center space-y-6 shadow-2xl border border-slate-800">
-              <span className="inline-block px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 text-xs font-bold uppercase tracking-wider">
-                Sua Decisão Agora
-              </span>
-              <h2 className="text-2xl sm:text-4xl font-black leading-tight max-w-2xl mx-auto text-white">
-                A partir deste momento, existem apenas dois caminhos:
-              </h2>
-              <div className="grid sm:grid-cols-2 gap-4 text-left max-w-3xl mx-auto text-sm">
-                <div className="p-5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-1.5">
-                  <div className="font-bold text-slate-400 uppercase text-xs">Caminho 01 • Continuar no Escuro</div>
-                  <p className="text-slate-300 leading-relaxed">
-                    Fechar esta página, seguir montando orçamentos na dúvida se o Anexo IV, o noturno ou a Reforma
-                    Tributária estão corroendo sua margem e torcer para sobrar caixa.
-                  </p>
-                </div>
-                <div className="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-400/30 space-y-1.5">
-                  <div className="font-bold text-emerald-300 uppercase text-xs">
-                    Caminho 02 • Blindar Sua Empresa Hoje
-                  </div>
-                  <p className="text-white leading-relaxed">
-                    Investir <strong>12x de R$ 17,27</strong> com 7 dias de risco zero, baixar agora a Planilha de 12
-                    Abas + Proposta Blindada + 30 Dias VIP do Sistema e assumir o controle do seu lucro.
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-2">
-                <ActionCheckoutButton
-                  href={checkoutUrls.academy_fechamento}
-                  onClick={() => handleCheckout('academy_fechamento')}
-                  label="BLINDAR MINHA PRECIFICAÇÃO AGORA • R$ 167"
-                  sublabel="12x de R$ 17,27 ou R$ 167 à vista no PIX • Liberação em menos de 2 minutos"
-                  size="lg"
-                />
-              </div>
+          <div className="text-center pt-2 space-y-4">
+            <PrimaryCtaButton
+              href={checkoutUrls.academy_fechamento}
+              onClick={() => handleCheckout('academy_fechamento')}
+              label="Quero entrar para a SmartBid Academy"
+              size="lg"
+            />
+            <div className="text-xs text-[#737B8C]">
+              Liberação automática no seu e-mail logo após a confirmação do pagamento.
             </div>
-          </Reveal>
+          </div>
         </div>
       </section>
 
-      {/* RODAPÉ EXECUTIVO */}
-      <footer className="bg-[#060B16] text-slate-400 py-10 text-xs border-t border-white/10">
+      {/* RODAPÉ MINIMALISTA */}
+      <footer className="bg-[#02040D] text-[#687082] py-10 text-xs border-t border-white/[0.06]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
-            <div className="font-bold text-white text-sm">SmartBid Academy • SmartBid Hub</div>
+            <div className="font-bold text-white/90 text-sm tracking-tight">
+              SMARTBID <span className="academy-gold-text">ACADEMY</span>
+            </div>
             <div className="mt-0.5">Silva Consultoria Empresarial LTDA • Todos os direitos reservados.</div>
           </div>
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-6">
             <Link href="/lp" className="hover:text-white transition-colors">
-              Conhecer o Software
+              Software SmartBid Hub
             </Link>
             <Link href="/termos" className="hover:text-white transition-colors">
               Termos de Uso
@@ -1519,23 +1341,23 @@ export default function AcademyLandingPage() {
         </div>
       </footer>
 
-      {/* BARRA FIXA MOBILE (Azul-Noite #0B1120 + Botão Laranja Vivo #FF6B00) */}
-      <div className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-[#0B1120]/95 backdrop-blur-md border-t border-white/15 px-4 py-3 shadow-2xl">
+      {/* BARRA FIXA MOBILE (Obsidiana #02040D + Ouro + Botão Esmeralda Vivo) */}
+      <div className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-[#02040D]/95 backdrop-blur-md border-t border-[#D8AC69]/25 px-4 py-3 shadow-2xl">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <div className="text-[10px] font-medium text-slate-400 line-through">De R$ 1.382,00</div>
-            <div className="text-sm font-black text-white">
-              12x <span className="text-emerald-400">R$ 17,27</span>{' '}
-              <span className="text-[11px] font-medium text-slate-300">(R$ 167)</span>
+            <div className="text-[10px] text-white/40 line-through">De R$ 1.382,00</div>
+            <div className="text-sm font-extrabold text-white">
+              12x <span className="academy-gold-text">R$ 17,27</span>{' '}
+              <span className="text-[11px] font-normal text-[#8E95A5]">(R$ 167)</span>
             </div>
           </div>
           <a
             href={checkoutUrls.academy_sticky_mobile}
             onClick={() => handleCheckout('academy_sticky_mobile')}
-            className="inline-flex items-center gap-1.5 px-5 py-3 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#EA580C] text-white font-extrabold text-xs shadow-[0_8px_20px_rgba(255,107,0,0.45)] shrink-0"
+            className="inline-flex items-center gap-1.5 px-4 py-3 rounded-lg bg-[#16C469] text-[#03140A] font-extrabold uppercase tracking-wider text-[11px] shadow-[0_0_24px_rgba(22,196,105,0.35)] shrink-0"
           >
             <span>GARANTIR VAGA</span>
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
           </a>
         </div>
       </div>
