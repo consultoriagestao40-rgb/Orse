@@ -12,7 +12,8 @@ import {
 export const HOTMART_ACADEMY_167_URL = 'https://pay.hotmart.com/J108724171M';
 
 export const CRISTIANO_LINKEDIN_URL =
-  process.env.NEXT_PUBLIC_CRISTIANO_LINKEDIN_URL || 'https://www.linkedin.com';
+  process.env.NEXT_PUBLIC_CRISTIANO_LINKEDIN_URL ||
+  'https://www.linkedin.com/in/cristiano-silva-87856a73';
 
 export const HOTMART_PLANILHA_67_URL =
   process.env.NEXT_PUBLIC_HOTMART_PLANILHA_67_URL || '';

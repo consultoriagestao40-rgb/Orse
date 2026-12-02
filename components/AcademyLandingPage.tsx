@@ -636,7 +636,7 @@ export default function AcademyLandingPage() {
       <section className="bg-[#1B4D3E] py-6 text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
           {[
-            { num: '20+ Anos', label: 'De Trincheira Real em Contratos de Facilities' },
+            { num: 'Manserv • Orbenk', label: '+20 Anos Liderando Grandes Operações de Facilities' },
             { num: 'IN 05/2017', label: 'Padrão Auditável de Composição de Custos' },
             { num: 'LC 214/2025', label: 'Atualizado c/ Reforma Tributária (CBS/IBS)' },
             { num: 'Vitalício', label: 'Planilha e Modelos Seus Sem Mensalidade' },
@@ -1165,12 +1165,12 @@ export default function AcademyLandingPage() {
         </div>
       </section>
 
-      {/* O ESPECIALISTA: RETRATO OFICIAL DE CRISTIANO SILVA (60% Papel Quente #FBFAF7 + Card 30% Verde #0D261E) */}
+      {/* O ESPECIALISTA + PROVA SOCIAL VERIFICADA NO LINKEDIN */}
       <section className="py-16 sm:py-24 bg-[#FBFAF7] border-b border-[#E6E2DA]">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <Reveal>
             <div className="rounded-3xl bg-[#0D261E] text-white p-6 sm:p-10 lg:p-12 grid md:grid-cols-12 gap-8 lg:gap-10 items-center shadow-xl">
-              <div className="md:col-span-5">
+              <div className="md:col-span-4">
                 <div className="relative rounded-3xl overflow-hidden border border-white/15 shadow-xl max-w-xs mx-auto">
                   <img
                     src="/academy/cristiano-silva.jpg"
@@ -1181,58 +1181,120 @@ export default function AcademyLandingPage() {
                   <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/90 via-black/55 to-transparent">
                     <div className="font-black text-lg text-white">Cristiano Silva</div>
                     <div className="text-xs text-emerald-200 font-semibold">
-                      20+ Anos em Facilities • Criador do SmartBid Hub
+                      Executivo de Facilities & Criador do SmartBid Hub
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="md:col-span-7 space-y-4">
+              <div className="md:col-span-8 space-y-4">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-emerald-200 text-xs font-bold uppercase tracking-wider">
-                  <Award className="w-3.5 h-3.5" /> Quem Vai Guiar Você
+                  <Award className="w-3.5 h-3.5" /> Trajetória Real Comprovada nas Gigantes do Setor
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-black leading-tight">
-                  Engenharia forjada em mais de 20 anos de operação real em Facilities — não teoria de palco.
+                  Aprenda com quem gerenciou milhares de colaboradores nas maiores operações de Facilities do Brasil.
                 </h2>
-                <p className="text-sm sm:text-base text-white/80 leading-relaxed">
-                  Empresário e consultor com mais de duas décadas na trincheira de contratos de Limpeza Técnica,
-                  Portaria, Multisseriços e Terceirização B2B, fundador da{' '}
-                  <strong className="text-white">Silva Consultoria Empresarial</strong> e arquiteto do software{' '}
-                  <strong className="text-white">SmartBid Hub</strong>.
-                </p>
-                <p className="text-sm sm:text-base text-white/80 leading-relaxed">
-                  Depois de auditar centenas de planilhas que sangravam caixa por erros invisíveis de encargos, escalas
-                  e tributos, reuniu todo o seu sistema operacional em um método direto para que qualquer dono ou gestor
-                  de prestadora orce com segurança de multinacional.
+                <p className="text-sm sm:text-base text-white/85 leading-relaxed">
+                  Nada de teoria de quem nunca assinou uma folha de ponto. <strong className="text-white">Cristiano Silva</strong>{' '}
+                  construiu carreira executiva liderando operações complexas, precificação de grandes contratos e
+                  eficiência operacional em referências nacionais do setor — incluindo{' '}
+                  <strong className="text-white">8 anos como Gerente de Operações na Manserv</strong>,{' '}
+                  <strong className="text-white">Gerente de Unidade na Orbenk</strong>,{' '}
+                  <strong className="text-white">Gerente Corporativo e Head de Facilities na TerceirizeMais / Costa Oeste</strong>,
+                  além de fundar o <strong className="text-white">SmartBid Hub</strong>.
                 </p>
 
-                {/* Credenciais & Prova Social Executiva */}
-                <div className="grid sm:grid-cols-3 gap-2.5 pt-2">
+                <div className="grid sm:grid-cols-3 gap-2.5 pt-1">
                   {[
-                    { k: '+20 Anos', v: 'Gestão Operacional & Comercial B2B' },
-                    { k: 'Especialista', v: 'Engenharia FPV, CCTs & Licitações' },
-                    { k: 'Fundador', v: 'SmartBid Hub & Silva Consultoria' },
+                    { k: 'Manserv (8 Anos)', v: 'Gerente de Operações III em Contratos de Grande Porte' },
+                    { k: 'Orbenk & Costa Oeste', v: 'Gerente de Unidade, Corporativo & Head de Facilities' },
+                    { k: 'SmartBid Hub', v: 'Criador da Plataforma de Engenharia FPV & IA em Facilities' },
                   ].map((cred, idx) => (
-                    <div key={idx} className="p-3 rounded-2xl bg-white/5 border border-white/10">
+                    <div key={idx} className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
                       <div className="text-sm font-extrabold text-white">{cred.k}</div>
-                      <div className="text-[11px] text-white/70 leading-snug mt-0.5">{cred.v}</div>
+                      <div className="text-[11px] text-white/75 leading-snug mt-0.5">{cred.v}</div>
                     </div>
                   ))}
                 </div>
 
-                {CRISTIANO_LINKEDIN_URL !== 'https://www.linkedin.com' && (
-                  <div className="pt-1">
-                    <a
-                      href={CRISTIANO_LINKEDIN_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0A66C2] hover:bg-[#0958A8] text-white text-xs sm:text-sm font-bold transition-colors shadow-sm"
-                    >
-                      <span>Ver trajetória verificada no LinkedIn</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </a>
+                <div className="pt-2">
+                  <a
+                    href={CRISTIANO_LINKEDIN_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-[#111418] hover:bg-emerald-50 text-xs sm:text-sm font-extrabold transition-all shadow-md"
+                  >
+                    <span>Conferir Perfil Verificado no LinkedIn (2.300+ seguidores)</span>
+                    <ArrowRight className="w-4 h-4 text-[#1B4D3E]" />
+                  </a>
+                </div>
+              </div>
+            </div>
+          </Reveal>
+
+          {/* Vitrine dos 3 Prints Reais do LinkedIn (Prova Social Auditável) */}
+          <Reveal delay={120}>
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#1B4D3E]">
+                    Histórico Profissional Público & Auditável
                   </div>
-                )}
+                  <h3 className="text-lg sm:text-xl font-extrabold text-[#111418]">
+                    Experiência executiva real que sustenta cada cálculo deste treinamento:
+                  </h3>
+                </div>
+                <a
+                  href={CRISTIANO_LINKEDIN_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-bold text-[#1B4D3E] hover:underline inline-flex items-center gap-1"
+                >
+                  Abrir LinkedIn em nova guia <ArrowRight className="w-3.5 h-3.5" />
+                </a>
+              </div>
+
+              <div className="grid md:grid-cols-3 gap-5 items-start">
+                {[
+                  {
+                    src: '/academy/linkedin-perfil.jpg',
+                    alt: 'Perfil Verificado LinkedIn Cristiano Silva — Gestão de Facilities & Tecnologia',
+                    caption: 'Perfil Verificado • Gestão de Facilities & IA',
+                  },
+                  {
+                    src: '/academy/linkedin-exp-1.jpg',
+                    alt: 'Experiência Head de Facilities TerceirizeMais e Gerente Corporativo Costa Oeste',
+                    caption: 'Head de Facilities & Gerente Corporativo de Filiais',
+                  },
+                  {
+                    src: '/academy/linkedin-exp-2.jpg',
+                    alt: 'Experiência Gerente de Unidade Orbenk e 8 anos Manserv Gerente de Operações III',
+                    caption: 'Gerente de Unidade Orbenk & 8 Anos na Manserv',
+                  },
+                ].map((shot, idx) => (
+                  <a
+                    key={idx}
+                    href={CRISTIANO_LINKEDIN_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group block rounded-2xl bg-white border border-[#E6E2DA] p-3 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+                  >
+                    <div className="rounded-xl overflow-hidden border border-[#E6E2DA]/70 bg-white">
+                      <img
+                        src={shot.src}
+                        alt={shot.alt}
+                        loading="lazy"
+                        className="w-full h-auto object-contain"
+                      />
+                    </div>
+                    <div className="pt-2.5 px-1 flex items-center justify-between text-xs">
+                      <span className="font-bold text-[#111418]">{shot.caption}</span>
+                      <span className="text-[#1B4D3E] font-semibold group-hover:translate-x-0.5 transition-transform">
+                        Ver →
+                      </span>
+                    </div>
+                  </a>
+                ))}
               </div>
             </div>
           </Reveal>
