@@ -134,12 +134,14 @@ export default function PushRegister() {
     if (
       p === '/' ||
       p.startsWith('/lp') ||
+      p.startsWith('/academy') ||
       p.startsWith('/login') ||
       p.startsWith('/cadastro') ||
       p.startsWith('/conteudos') ||
       p.startsWith('/termos') ||
       p.startsWith('/privacidade') ||
-      p.startsWith('/proposta/ver/')
+      p.startsWith('/proposta/ver/') ||
+      p.startsWith('/p/')
     ) {
       return;
     }

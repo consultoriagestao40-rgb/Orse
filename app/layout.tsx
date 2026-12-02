@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "./globals.css";
 
-import PushRegister from "@/components/PushRegister";
-import ForcePasswordChangeModal from "@/components/ForcePasswordChangeModal";
+import InternalOnlyShell from "@/components/InternalOnlyShell";
 import CookieConsentBanner from "@/components/CookieConsentBanner";
 import TrackingScripts from "@/components/TrackingScripts";
 
@@ -309,10 +309,13 @@ export default function RootLayout({
       </head>
       <body className="min-h-full bg-[#FBFAF7]">
         {children}
-        <PushRegister />
-        <ForcePasswordChangeModal />
+        <Suspense fallback={null}>
+          <InternalOnlyShell />
+        </Suspense>
         <CookieConsentBanner />
-        <TrackingScripts />
+        <Suspense fallback={null}>
+          <TrackingScripts />
+        </Suspense>
       </body>
     </html>
   );

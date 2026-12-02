@@ -5,7 +5,7 @@ import Sidebar from '@/components/Sidebar';
 import { 
   Settings as SettingsIcon, Layers, CalendarDays, Ruler, Plus, Trash2, 
   Save, X, Tag, Edit2, Target, Briefcase, MessageSquare, CreditCard, CheckCircle2, Lock, Smartphone, RefreshCw, Palette, Image,
-  Eye, EyeOff, HelpCircle, Clock, Mail, Send, AlertTriangle, ShieldCheck, Download, FileSpreadsheet, Database, Shield
+  Eye, EyeOff, HelpCircle, Clock, Mail, Send, AlertTriangle, ShieldCheck, Download, FileSpreadsheet, Database, Shield, Globe
 } from 'lucide-react';
 import { 
   getPropostaStatuses, createPropostaStatus, deletePropostaStatus, getLoggedUser,
@@ -49,8 +49,9 @@ import {
   generatePixChargeAction, payWithCardAction, checkPixPaymentStatusAction,
   changeTenantLogo, changeTenantTheme
 } from '@/app/admin/empresas/actions';
+import SiteIntegrationTab from './SiteIntegrationTab';
 
-type Tab = 'status' | 'escalas' | 'unidades' | 'categorias' | 'tipos' | 'segmentos' | 'metas' | 'empresas' | 'whatsapp' | 'faturamento' | 'marca' | 'faq' | 'preferencias' | 'seguranca' | 'smtp_sistema' | 'exportacao';
+type Tab = 'status' | 'escalas' | 'unidades' | 'categorias' | 'tipos' | 'segmentos' | 'metas' | 'empresas' | 'whatsapp' | 'site_api' | 'faturamento' | 'marca' | 'faq' | 'preferencias' | 'seguranca' | 'smtp_sistema' | 'exportacao';
 
 const menuGroups = [
   {
@@ -77,6 +78,7 @@ const menuGroups = [
     title: 'Integrações & Finanças',
     items: [
       { id: 'whatsapp', label: 'Integração WhatsApp', icon: MessageSquare, roles: ['ADMIN', 'MANAGER'] },
+      { id: 'site_api', label: 'Site / Entrada de Leads (API)', icon: Globe, roles: ['ADMIN', 'MANAGER'] },
       { id: 'smtp_sistema', label: 'E-mail do Sistema (SMTP)', icon: Mail, roles: ['ADMIN'] },
       { id: 'faturamento', label: 'Assinatura & Faturamento', icon: CreditCard, roles: ['ADMIN', 'MANAGER'] },
     ]
@@ -3497,6 +3499,11 @@ export default function SettingsPage() {
                   )}
                 </div>
               </div>
+            )}
+
+            {/* ABA DE INTEGRAÇÃO DO SITE (ENTRADA AUTOMÁTICA DE LEADS & CONVERSÕES) */}
+            {activeTab === 'site_api' && (
+              <SiteIntegrationTab />
             )}
 
             {/* ABA DE PRIVACIDADE, EXPORTAÇÃO (LGPD) & ENCERRAMENTO */}

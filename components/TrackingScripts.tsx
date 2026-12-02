@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Script from 'next/script';
 import { usePathname } from 'next/navigation';
 
@@ -289,16 +289,11 @@ export const trackEvent = (
 
 export default function TrackingScripts() {
   const pathname = usePathname();
+  const [loadThirdParty, setLoadThirdParty] = useState(false);
   const metaPixelId = META_PIXEL_ID;
   const googleAdsId = GOOGLE_ADS_ID;
   const gaId = process.env.NEXT_PUBLIC_GA_ID;
   const gtmId = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-58WGWGVG';
-
-  // Captura UTMs, fbclid, gclid, ttclid e referrer assim que o visitante aterrissa em qualquer página pública
-  useEffect(() => {
-    captureAttributionFromUrl();
-    sendFirstPartyAnalytics('PAGE_VIEW', pathname || '/');
-  }, [pathname]);
 
   // Não ativa scripts de marketing e tráfego pago em telas internas corporativas
   const isInternal = pathname?.startsWith('/admin') || 
@@ -308,31 +303,79 @@ export default function TrackingScripts() {
                      pathname?.startsWith('/ccts') ||
                      pathname?.startsWith('/api');
 
-  if (isInternal) return null;
+  // Captura UTMs, fbclid, gclid, ttclid e referrer imediatamente no 1º milissegundo
+  useEffect(() => {
+    captureAttributionFromUrl();
+    sendFirstPartyAnalytics('PAGE_VIEW', pathname || '/');
+  }, [pathname]);
+
+  // Inicializa filas leves (dataLayer / gtag / fbq) sem bloqueio e carrega scripts externos na 1ª interação ou após 4s
+  useEffect(() => {
+    if (isInternal || loadThirdParty || typeof window === 'undefined') return;
+
+    const w = window as any;
+    w.dataLayer = w.dataLayer || [];
+    if (!w.gtag) {
+      w.gtag = function () {
+        w.dataLayer.push(arguments);
+      };
+      w.gtag('js', new Date());
+    }
+    if (metaPixelId && !w.fbq) {
+      const n: any = function () {
+        n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+      };
+      if (!w._fbq) w._fbq = n;
+      n.push = n;
+      n.loaded = true;
+      n.version = '2.0';
+      n.queue = [];
+      w.fbq = n;
+      w.fbq('init', metaPixelId);
+      w.fbq('track', 'PageView');
+    }
+
+    let triggered = false;
+    const activate = () => {
+      if (triggered) return;
+      triggered = true;
+      setLoadThirdParty(true);
+      cleanup();
+    };
+
+    const events = ['scroll', 'pointerdown', 'touchstart', 'keydown', 'mousemove'] as const;
+    const cleanup = () => {
+      for (const ev of events) {
+        window.removeEventListener(ev, activate);
+      }
+    };
+
+    for (const ev of events) {
+      window.addEventListener(ev, activate, { passive: true, once: true });
+    }
+    const timer = window.setTimeout(activate, 4200);
+
+    return () => {
+      window.clearTimeout(timer);
+      cleanup();
+    };
+  }, [isInternal, loadThirdParty, metaPixelId]);
+
+  if (isInternal || !loadThirdParty) return null;
 
   return (
     <>
-      {/* Google Tag Manager (GTM) — lazyOnload para zero Total Blocking Time no PageSpeed */}
+      {/* Google Tag Manager (GTM) */}
       {gtmId && (
-        <>
-          <Script id="google-gtm-init" strategy="lazyOnload">
-            {`
-              (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-              new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-              j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-              'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-              })(window,document,'script','dataLayer','${gtmId}');
-            `}
-          </Script>
-          <noscript>
-            <iframe
-              src={`https://www.googletagmanager.com/ns.html?id=${gtmId}`}
-              height="0"
-              width="0"
-              style={{ display: 'none', visibility: 'hidden' }}
-            />
-          </noscript>
-        </>
+        <Script id="google-gtm-init" strategy="afterInteractive">
+          {`
+            (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+            new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+            j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+            'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+            })(window,document,'script','dataLayer','${gtmId}');
+          `}
+        </Script>
       )}
 
       {/* Google Tag (Analytics & Google Ads com Enhanced Conversions habilitado) */}
@@ -340,13 +383,12 @@ export default function TrackingScripts() {
         <>
           <Script
             src={`https://www.googletagmanager.com/gtag/js?id=${googleAdsId || gaId}`}
-            strategy="lazyOnload"
+            strategy="afterInteractive"
           />
-          <Script id="google-gtag-init" strategy="lazyOnload">
+          <Script id="google-gtag-init" strategy="afterInteractive">
             {`
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
               ${gaId ? `gtag('config', '${gaId}');` : ''}
               ${googleAdsId ? `gtag('config', '${googleAdsId}', { 'allow_enhanced_conversions': true });` : ''}
             `}
@@ -354,33 +396,13 @@ export default function TrackingScripts() {
         </>
       )}
 
-      {/* Meta Pixel (Facebook & Instagram Ads) */}
+      {/* Meta Pixel (Facebook & Instagram Ads — fila já inicializada com PageView) */}
       {metaPixelId && (
-        <>
-          <Script id="meta-pixel-init" strategy="lazyOnload">
-            {`
-              !function(f,b,e,v,n,t,s)
-              {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-              n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-              if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-              n.queue=[];t=b.createElement(e);t.async=!0;
-              t.src=v;s=b.getElementsByTagName(e)[0];
-              s.parentNode.insertBefore(t,s)}(window, document,'script',
-              'https://connect.facebook.net/en_US/fbevents.js');
-              fbq('init', '${metaPixelId}');
-              fbq('track', 'PageView');
-            `}
-          </Script>
-          <noscript>
-            <img
-              height="1"
-              width="1"
-              style={{ display: 'none' }}
-              src={`https://www.facebook.com/tr?id=${metaPixelId}&ev=PageView&noscript=1`}
-              alt=""
-            />
-          </noscript>
-        </>
+        <Script
+          id="meta-pixel-src"
+          src="https://connect.facebook.net/en_US/fbevents.js"
+          strategy="afterInteractive"
+        />
       )}
     </>
   );

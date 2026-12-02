@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
 import AcademyLandingPage from '@/components/AcademyLandingPage';
-import { buildVisitorHash, detectCrawlerBot, recordPublicPageEvent } from '@/lib/seo-analytics';
+
+export const dynamic = 'force-static';
 
 const officialLogoUrl = 'https://www.smartbidhub.com.br/og-image.jpg?v=logo2027';
 
@@ -39,24 +39,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function AcademyPage() {
-  try {
-    const hdrs = await headers();
-    const ua = hdrs.get('user-agent') || '';
-    const botName = detectCrawlerBot(ua);
-    if (botName) {
-      const ip = hdrs.get('x-forwarded-for')?.split(',')[0]?.trim() || '0.0.0.0';
-      recordPublicPageEvent({
-        eventType: 'PAGE_VIEW',
-        path: '/academy',
-        visitorHash: buildVisitorHash(undefined, ip, ua),
-        source: botName,
-        userAgent: ua,
-        forceBotName: botName,
-      }).catch(() => {});
-    }
-  } catch {}
-
+export default function AcademyPage() {
   const courseJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Course',

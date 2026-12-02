@@ -25,7 +25,9 @@ export default function ForcePasswordChangeModal() {
       pathname.startsWith('/login') ||
       pathname.startsWith('/cadastro') ||
       pathname.startsWith('/proposta/ver/') ||
-      pathname.startsWith('/lp')
+      pathname.startsWith('/p/') ||
+      pathname.startsWith('/lp') ||
+      pathname.startsWith('/academy')
     ) {
       return;
     }

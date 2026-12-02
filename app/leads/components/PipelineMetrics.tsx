@@ -2,7 +2,14 @@ import React from 'react';
 import { TrendingUp, Users, Target, XCircle } from 'lucide-react';
 
 export default function PipelineMetrics({ leads, stages }: { leads: any[], stages: any[] }) {
-  if (!stages.length || !leads.length) return null;
+  // Exclui leads marcados como TESTE das métricas do funil comercial
+  const metricLeads = (leads || []).filter((l: any) => {
+    if (typeof l.nomeFantasia === 'string' && l.nomeFantasia.startsWith('[TESTE]')) return false;
+    if (typeof l.tags === 'string' && l.tags.includes('"TESTE"')) return false;
+    return true;
+  });
+
+  if (!stages.length || !metricLeads.length) return null;
 
   // Identify key stages based on names dynamically
   const findStage = (keywords: string[]) => stages.find(s => keywords.some(k => s.nome.toLowerCase().includes(k)));
@@ -15,7 +22,7 @@ export default function PipelineMetrics({ leads, stages }: { leads: any[], stage
   // Helper to count leads currently in a stage OR past it (assuming linear success)
   const getReachedCount = (targetStage: any) => {
     if (!targetStage) return 0;
-    return leads.filter(l => {
+    return metricLeads.filter(l => {
       const leadStage = stages.find(s => s.id === l.stageId);
       if (!leadStage) return false;
       // Se for desqualificado, ele não avançou mais no funil
@@ -24,12 +31,12 @@ export default function PipelineMetrics({ leads, stages }: { leads: any[], stage
     }).length;
   };
 
-  const totalLeads = leads.length;
+  const totalLeads = metricLeads.length;
   
   const countContato = getReachedCount(stageContato);
   const countReuniao = getReachedCount(stageReuniao);
   const countQualificado = getReachedCount(stageQualificado);
-  const countDesqualificado = leads.filter(l => l.stageId === stageDesqualificado?.id).length;
+  const countDesqualificado = metricLeads.filter(l => l.stageId === stageDesqualificado?.id).length;
 
   const percContatoToReuniao = countContato > 0 ? Math.round((countReuniao / countContato) * 100) : 0;
   const percReuniaoToQualificado = countReuniao > 0 ? Math.round((countQualificado / countReuniao) * 100) : 0;

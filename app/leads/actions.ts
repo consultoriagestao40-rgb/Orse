@@ -182,6 +182,7 @@ export async function getLeadsPageInitData(params?: {
   startDate?: string;
   endDate?: string;
   userId?: string;
+  leadId?: string;
 }) {
   const user = await getLoggedUser();
   if (!user) return { success: false, error: 'Unauthorized' };
@@ -194,6 +195,15 @@ export async function getLeadsPageInitData(params?: {
     });
 
     let currentPipeId = params?.pipelineId;
+    if (params?.leadId) {
+      const deepLinkedLead = await prisma.lead.findFirst({
+        where: { id: params.leadId, tenantId: user.tenantId },
+        select: { pipelineId: true }
+      });
+      if (deepLinkedLead?.pipelineId) {
+        currentPipeId = deepLinkedLead.pipelineId;
+      }
+    }
     if (!currentPipeId || !pipelines.some(p => p.id === currentPipeId)) {
       currentPipeId = pipelines[0]?.id;
     }

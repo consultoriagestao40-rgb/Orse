@@ -1,0 +1,36 @@
+/* =========================================================
+   SmartBid Academy — CSS leve dedicado (< 1.5 KB)
+   Esteira Full-Bleed 100vw (sem limitadores laterais, 60fps GPU)
+   ========================================================= */
+
+@keyframes academy-marquee-rtl {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-33.333333%, 0, 0);
+  }
+}
+
+.academy-marquee-viewport {
+  overflow: hidden;
+  width: 100%;
+  position: relative;
+}
+
+.academy-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: academy-marquee-rtl 38s linear infinite;
+}
+
+.academy-marquee-viewport:hover .academy-marquee-track,
+.academy-marquee-viewport:focus-within .academy-marquee-track {
+  animation-play-state: paused;
+}
+
+.academy-cv-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
+}

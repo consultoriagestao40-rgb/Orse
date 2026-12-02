@@ -1,0 +1,41 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+import { usePathname } from 'next/navigation';
+
+const PushRegister = dynamic(() => import('@/components/PushRegister'), { ssr: false });
+const ForcePasswordChangeModal = dynamic(() => import('@/components/ForcePasswordChangeModal'), {
+  ssr: false,
+});
+
+export function isPublicMarketingOrExternalPath(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return (
+    pathname === '/lp' ||
+    pathname.startsWith('/lp/') ||
+    pathname === '/academy' ||
+    pathname.startsWith('/academy/') ||
+    pathname === '/login' ||
+    pathname === '/cadastro' ||
+    pathname === '/termos' ||
+    pathname === '/privacidade' ||
+    pathname === '/conteudos' ||
+    pathname.startsWith('/conteudos/') ||
+    pathname.startsWith('/proposta/ver/') ||
+    pathname.startsWith('/proposta/smartbid/') ||
+    pathname.startsWith('/p/')
+  );
+}
+
+export default function InternalOnlyShell() {
+  const pathname = usePathname();
+  if (isPublicMarketingOrExternalPath(pathname)) {
+    return null;
+  }
+  return (
+    <>
+      <PushRegister />
+      <ForcePasswordChangeModal />
+    </>
+  );
+}

@@ -2739,6 +2739,11 @@ function PropostaEditor() {
       }
       addRow('Total do Montante "A"', c => ({ unit: c.blocoATotal, total: c.blocoATotalTotal }), { unit: medio(consolidado.blocoATotalTotal), total: consolidado.blocoATotalTotal });
 
+      // Montante B
+      rows.push(['--- MONTANTE "B" - INSUMOS POR POSTO ---']);
+      addRow('1) Uniformes e EPI\'s', c => ({ unit: c.uniformesEpis, total: c.uniformesEpisTotal }), { unit: medio(consolidado.uniformesEpisTotal), total: consolidado.uniformesEpisTotal });
+      addRow('Total do Montante "B"', c => ({ unit: c.uniformesEpis, total: c.uniformesEpisTotal }), { unit: medio(consolidado.uniformesEpisTotal), total: consolidado.uniformesEpisTotal });
+
       // Montante C
       rows.push(['--- MONTANTE "C" - CUSTOS DIVERSOS E BENEFÍCIOS ---']);
       addRow('1) Vale Alimentação (Líquido)', c => ({ unit: c.vaLiquido, total: c.vaLiquidoTotal }), { unit: medio(consolidado.vaLiquidoTotal), total: consolidado.vaLiquidoTotal });
@@ -2755,10 +2760,6 @@ function PropostaEditor() {
         addRow('8) Outros Benefícios', c => ({ unit: c.outrosBeneficios, total: c.outrosBeneficiosTotal }), { unit: medio(consolidado.outrosBeneficiosTotal), total: consolidado.outrosBeneficiosTotal });
       }
       addRow('Total do Montante "C"', c => ({ unit: c.beneficiosTotal, total: c.beneficiosTotalTotal }), { unit: medio(consolidado.beneficiosTotalTotal), total: consolidado.beneficiosTotalTotal });
-
-      // Montante B
-      rows.push(['--- MONTANTE "B" - INSUMOS POR POSTO ---']);
-      addRow('1) Uniformes e EPI\'s', c => ({ unit: c.uniformesEpis, total: c.uniformesEpisTotal }), { unit: medio(consolidado.uniformesEpisTotal), total: consolidado.uniformesEpisTotal });
 
       // Custo Direto
       rows.push(['--- CUSTO DIRETO TOTAL ---']);
@@ -3042,6 +3043,38 @@ function PropostaEditor() {
                 <td className="py-2.5 px-3 text-right font-extrabold">{formatCurrency(consolidado.blocoATotalTotal)}</td>
               </tr>
 
+              {/* MONTANTE B - INSUMOS POR POSTO (UNIFORMES E EPIS) */}
+              <tr className="bg-[#1B4D3E] text-white border-y-2 border-white/20">
+                <th colSpan={totalCols} className="py-2 text-center uppercase tracking-widest font-bold">
+                  Montante "B" — Insumos (Uniformes e EPI's por Posto)
+                </th>
+              </tr>
+
+              <tr className="border-b border-slate-200 border-dotted hover:bg-slate-50">
+                <td className="py-1.5 px-6 font-bold text-slate-800">1) Uniformes e EPI's</td>
+                {colunasComposicao.map((c) => (
+                  <React.Fragment key={`epi-${c.id}`}>
+                    <td className="py-1.5 px-3 text-right border-l border-slate-200">{formatCurrency(c.uniformesEpis)}</td>
+                    <td className="py-1.5 px-3 text-right bg-emerald-100/50 font-semibold">{formatCurrency(c.uniformesEpisTotal)}</td>
+                  </React.Fragment>
+                ))}
+                <td className="py-1.5 px-3 text-right border-l border-slate-300 bg-slate-50">{formatCurrency(medio(consolidado.uniformesEpisTotal))}</td>
+                <td className="py-1.5 px-3 text-right bg-emerald-100/70 font-semibold">{formatCurrency(consolidado.uniformesEpisTotal)}</td>
+              </tr>
+
+              {/* Total Montante B */}
+              <tr className="bg-[#1B4D3E] text-white font-bold border-y border-white">
+                <td className="py-2.5 px-6 text-right uppercase tracking-wider">Total do Montante "B"</td>
+                {colunasComposicao.map((c) => (
+                  <React.Fragment key={`tot-mb-${c.id}`}>
+                    <td className="py-2.5 px-3 text-right border-l border-white/20">{formatCurrency(c.uniformesEpis)}</td>
+                    <td className="py-2.5 px-3 text-right">{formatCurrency(c.uniformesEpisTotal)}</td>
+                  </React.Fragment>
+                ))}
+                <td className="py-2.5 px-3 text-right border-l border-white/20">{formatCurrency(medio(consolidado.uniformesEpisTotal))}</td>
+                <td className="py-2.5 px-3 text-right font-extrabold">{formatCurrency(consolidado.uniformesEpisTotal)}</td>
+              </tr>
+
               {/* MONTANTE C - BENEFÍCIOS */}
               <tr className="bg-[#1B4D3E] text-white border-y-2 border-white/20">
                 <th colSpan={totalCols} className="py-2 text-center uppercase tracking-widest font-bold">
@@ -3172,25 +3205,6 @@ function PropostaEditor() {
                 ))}
                 <td className="py-2.5 px-3 text-right border-l border-white/20">{formatCurrency(medio(consolidado.beneficiosTotalTotal))}</td>
                 <td className="py-2.5 px-3 text-right font-extrabold">{formatCurrency(consolidado.beneficiosTotalTotal)}</td>
-              </tr>
-
-              {/* MONTANTE B - UNIFORMES E EPIS */}
-              <tr className="bg-[#1B4D3E] text-white border-y-2 border-white/20">
-                <th colSpan={totalCols} className="py-2 text-center uppercase tracking-widest font-bold">
-                  Montante "B" — Uniformes e EPI's (Por Posto)
-                </th>
-              </tr>
-
-              <tr className="border-b border-slate-200 border-dotted hover:bg-slate-50">
-                <td className="py-1.5 px-6 font-bold text-slate-800">1) Uniformes e EPI's</td>
-                {colunasComposicao.map((c) => (
-                  <React.Fragment key={`epi-${c.id}`}>
-                    <td className="py-1.5 px-3 text-right border-l border-slate-200">{formatCurrency(c.uniformesEpis)}</td>
-                    <td className="py-1.5 px-3 text-right bg-emerald-100/50 font-semibold">{formatCurrency(c.uniformesEpisTotal)}</td>
-                  </React.Fragment>
-                ))}
-                <td className="py-1.5 px-3 text-right border-l border-slate-300 bg-slate-50">{formatCurrency(medio(consolidado.uniformesEpisTotal))}</td>
-                <td className="py-1.5 px-3 text-right bg-emerald-100/70 font-semibold">{formatCurrency(consolidado.uniformesEpisTotal)}</td>
               </tr>
 
               {/* CUSTO DIRETO TOTAL */}

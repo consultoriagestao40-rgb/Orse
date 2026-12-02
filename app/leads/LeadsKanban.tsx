@@ -370,11 +370,22 @@ const LeadCard = ({
               {lead.segmento && !/^c[a-z0-9]{24}$/.test(lead.segmento) ? lead.segmento : 'SEM SEGMENTO'}
             </span>
           </div>
-          {unreadCount > 0 && (
-            <span className="bg-[#25D366] text-white text-[8px] font-black px-1.5 py-0.5 rounded-full flex items-center gap-0.5 shrink-0 animate-pulse shadow-sm shadow-[#25D366]/30">
-              <MessageSquare size={8} fill="white" /> {unreadCount}
-            </span>
-          )}
+          <div className="flex items-center gap-1 shrink-0">
+            {typeof lead.tags === 'string' && lead.tags.includes('"TESTE"') ? (
+              <span className="bg-amber-100 text-amber-800 border border-amber-300 text-[8px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-wider">
+                TESTE
+              </span>
+            ) : typeof lead.tags === 'string' && lead.tags.includes('"Site"') ? (
+              <span className="bg-emerald-50 text-[#1B4D3E] border border-emerald-200 text-[8px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-wider">
+                SITE
+              </span>
+            ) : null}
+            {unreadCount > 0 && (
+              <span className="bg-[#25D366] text-white text-[8px] font-black px-1.5 py-0.5 rounded-full flex items-center gap-0.5 shrink-0 animate-pulse shadow-sm shadow-[#25D366]/30">
+                <MessageSquare size={8} fill="white" /> {unreadCount}
+              </span>
+            )}
+          </div>
         </div>
 
         <p className="text-sm font-bold text-slate-800 leading-tight truncate" title={lead.nomeFantasia}>
@@ -908,11 +919,13 @@ export default function LeadsKanban() {
       setLoading(true);
       try {
         const savedPipeId = typeof window !== 'undefined' ? localStorage.getItem('orse_active_pipeline_id') || undefined : undefined;
+        const deepLinkLeadId = searchParams.get('leadId') || searchParams.get('id') || undefined;
         const res = await getLeadsPageInitData({
           pipelineId: savedPipeId,
-          startDate: datePreset === 'all' ? undefined : startDate,
-          endDate: datePreset === 'all' ? undefined : endDate,
-          userId: userFilter !== 'all' ? userFilter : undefined
+          startDate: datePreset === 'all' || deepLinkLeadId ? undefined : startDate,
+          endDate: datePreset === 'all' || deepLinkLeadId ? undefined : endDate,
+          userId: userFilter !== 'all' ? userFilter : undefined,
+          leadId: deepLinkLeadId
         });
 
         if (res.success) {
@@ -1579,6 +1592,10 @@ export default function LeadsKanban() {
     if (!term) return true;
     return (
       lead.nomeFantasia.toLowerCase().includes(term) ||
+      (lead.razaoSocial && lead.razaoSocial.toLowerCase().includes(term)) ||
+      (lead.cnpj && lead.cnpj.toLowerCase().includes(term)) ||
+      (lead.cidade && lead.cidade.toLowerCase().includes(term)) ||
+      (lead.tags && lead.tags.toLowerCase().includes(term)) ||
       (lead.codigo && String(lead.codigo).includes(term)) ||
       (lead.segmento && lead.segmento.toLowerCase().includes(term)) ||
       (lead.contatoNome && lead.contatoNome.toLowerCase().includes(term)) ||
@@ -1588,6 +1605,9 @@ export default function LeadsKanban() {
         c.nome.toLowerCase().includes(term) || 
         (c.telefone && c.telefone.includes(term)) || 
         (c.email && c.email.toLowerCase().includes(term))
+      )) ||
+      (lead.history && lead.history.some((h: any) =>
+        h.descricao && h.descricao.toLowerCase().includes(term)
       ))
     );
   });
@@ -1751,6 +1771,7 @@ export default function LeadsKanban() {
     };
 
     const colsMap: Record<string, any[]> = {
+      Site: [],
       VIP: [],
       Urgente: [],
       'Orçamento': [],
@@ -1781,6 +1802,7 @@ export default function LeadsKanban() {
     });
 
     const TAG_COLUMNS = [
+      { id: 'Site', label: '🌐 Origem: Site', color: '#059669' },
       { id: 'VIP', label: '🏷️ VIP', color: '#f59e0b' },
       { id: 'Urgente', label: '🏷️ Urgente', color: '#ef4444' },
       { id: 'Orçamento', label: '🏷️ Orçamento', color: '#3b82f6' },

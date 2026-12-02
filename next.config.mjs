@@ -25,6 +25,15 @@ const nextConfig = {
   async headers() {
     return [
       {
+        source: '/academy/:path*.(webp|jpg|jpeg|png|mp4)',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
         source: '/(.*)',
         headers: [
           {
