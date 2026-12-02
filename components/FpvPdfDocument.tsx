@@ -679,9 +679,9 @@ export default function FpvPdfDocument({
 
             {/* Montante C */}
             {!isSpot && (
-              <div className="border border-slate-200 rounded overflow-hidden">
+              <div className="border border-slate-200 rounded overflow-hidden mb-1.5">
                 <div className="bg-slate-100 text-slate-800 px-2 py-0.5 font-bold text-[8.5px] uppercase border-b border-slate-200">
-                  Montante "C" - Benefícios
+                  Montante "C" - Benefícios, Dedutíveis e Reservas
                 </div>
                 <table className="w-full text-left border-collapse text-[8.5px]">
                   <tbody className="divide-y divide-slate-100">
@@ -692,32 +692,78 @@ export default function FpvPdfDocument({
                           va: acc.va + (d?.va || 0) * i.quantidade,
                           vt: acc.vt + (d?.vt || 0) * i.quantidade,
                           sindicato: acc.sindicato + (d?.custosSindicato || 0) * i.quantidade,
+                          vaFerias: acc.vaFerias + (d?.vaFerias || 0) * i.quantidade,
                           cesta: acc.cesta + (d?.cestaBasica || 0) * i.quantidade,
+                          assiduidade: acc.assiduidade + (d?.adicionalAssiduidade || 0) * i.quantidade,
+                          descontoVA: acc.descontoVA + (d?.descontoVA || 0) * i.quantidade,
+                          descontoVT: acc.descontoVT + (d?.descontoVT || 0) * i.quantidade,
+                          exames: acc.exames + (d?.exames || 0) * i.quantidade,
+                          reservaTecnica: acc.reservaTecnica + (d?.reservaTecnica || 0) * i.quantidade,
+                          reservaTecnicaPct: d?.reservaTecnicaPct || acc.reservaTecnicaPct,
+                          manutencao: acc.manutencao + (d?.manutencao || 0) * i.quantidade,
+                          manutencaoPct: d?.manutencaoPct || acc.manutencaoPct,
                           outros: acc.outros + (d?.outros || 0) * i.quantidade,
-                          descontos: acc.descontos + ((d?.descontoVA || 0) + (d?.descontoVT || 0)) * i.quantidade
                         };
-                      }, { va: 0, vt: 0, sindicato: 0, cesta: 0, outros: 0, descontos: 0 }) || { va: 0, vt: 0, sindicato: 0, cesta: 0, outros: 0, descontos: 0 };
+                      }, {
+                        va: 0, vt: 0, sindicato: 0, vaFerias: 0, cesta: 0, assiduidade: 0,
+                        descontoVA: 0, descontoVT: 0, exames: 0, reservaTecnica: 0,
+                        reservaTecnicaPct: 0, manutencao: 0, manutencaoPct: 0, outros: 0
+                      }) || {
+                        va: 0, vt: 0, sindicato: 0, vaFerias: 0, cesta: 0, assiduidade: 0,
+                        descontoVA: 0, descontoVT: 0, exames: 0, reservaTecnica: 0,
+                        reservaTecnicaPct: 0, manutencao: 0, manutencaoPct: 0, outros: 0
+                      };
+
+                      const customBeneficios = Array.isArray(proposta.premissas?.outrosBeneficios)
+                        ? proposta.premissas.outrosBeneficios
+                        : [];
+
                       return (
                         <>
-                          <tr><td className="py-0.5 px-2">Vale Alimentação / Refeição</td><td className="py-0.5 px-2 text-right font-bold w-24">{formatCurrency(b.va)}</td></tr>
-                          <tr><td className="py-0.5 px-2">Vale Transporte</td><td className="py-0.5 px-2 text-right font-bold">{formatCurrency(b.vt)}</td></tr>
-                          <tr><td className="py-0.5 px-2">Cesta Básica / Benefício Social</td><td className="py-0.5 px-2 text-right font-bold">{formatCurrency(b.cesta)}</td></tr>
-                          <tr><td className="py-0.5 px-2">Custos Sindicato / Assistencial</td><td className="py-0.5 px-2 text-right font-bold">{formatCurrency(b.sindicato)}</td></tr>
-                          {b.outros > 0 && <tr><td className="py-0.5 px-2">Outros Benefícios</td><td className="py-0.5 px-2 text-right font-bold">{formatCurrency(b.outros)}</td></tr>}
-                          {(Array.isArray(proposta.premissas?.outrosBeneficios) ? proposta.premissas.outrosBeneficios : []).map((item: any, idx: number) => (
+                          <tr><td className="py-0.5 px-2">1) Vale Alimentação / Refeição</td><td className="py-0.5 px-2 text-right font-bold w-24">{formatCurrency(b.va)}</td></tr>
+                          <tr><td className="py-0.5 px-2">2) Vale Transporte</td><td className="py-0.5 px-2 text-right font-bold">{formatCurrency(b.vt)}</td></tr>
+                          <tr><td className="py-0.5 px-2">3) Custos Sindicato / Assistencial</td><td className="py-0.5 px-2 text-right font-bold">{formatCurrency(b.sindicato)}</td></tr>
+                          {b.vaFerias > 0 && <tr><td className="py-0.5 px-2">4) Vale Alimentação Sobre Férias</td><td className="py-0.5 px-2 text-right font-bold">{formatCurrency(b.vaFerias)}</td></tr>}
+                          <tr><td className="py-0.5 px-2">5) Cesta Básica / Benefício Social</td><td className="py-0.5 px-2 text-right font-bold">{formatCurrency(b.cesta)}</td></tr>
+                          {b.assiduidade > 0 && <tr><td className="py-0.5 px-2">5.1) Adicional Assiduidade (Posto)</td><td className="py-0.5 px-2 text-right font-bold">{formatCurrency(b.assiduidade)}</td></tr>}
+                          {b.descontoVA !== 0 && (
+                            <tr className="text-red-700">
+                              <td className="py-0.5 px-2 font-semibold">6) Desconto Legal de VA (-)</td>
+                              <td className="py-0.5 px-2 text-right font-bold">-{formatCurrency(Math.abs(b.descontoVA))}</td>
+                            </tr>
+                          )}
+                          {b.descontoVT !== 0 && (
+                            <tr className="text-red-700">
+                              <td className="py-0.5 px-2 font-semibold">7) Desconto Legal de VT (-)</td>
+                              <td className="py-0.5 px-2 text-right font-bold">-{formatCurrency(Math.abs(b.descontoVT))}</td>
+                            </tr>
+                          )}
+                          {b.exames > 0 && <tr><td className="py-0.5 px-2">8) Exames Médicos Ocupacionais</td><td className="py-0.5 px-2 text-right font-bold">{formatCurrency(b.exames)}</td></tr>}
+                          {b.reservaTecnica > 0 && (
+                            <tr>
+                              <td className="py-0.5 px-2">9) Reserva Técnica ({Number(b.reservaTecnicaPct || 0).toFixed(2)}%)</td>
+                              <td className="py-0.5 px-2 text-right font-bold">{formatCurrency(b.reservaTecnica)}</td>
+                            </tr>
+                          )}
+                          {b.manutencao > 0 && (
+                            <tr>
+                              <td className="py-0.5 px-2">10) Manutenção de Equipamentos ({Number(b.manutencaoPct || 0).toFixed(2)}%)</td>
+                              <td className="py-0.5 px-2 text-right font-bold">{formatCurrency(b.manutencao)}</td>
+                            </tr>
+                          )}
+                          {b.outros > 0 && <tr><td className="py-0.5 px-2">11) Outros Benefícios</td><td className="py-0.5 px-2 text-right font-bold">{formatCurrency(b.outros)}</td></tr>}
+                          {customBeneficios.map((item: any, idx: number) => (
                             <tr key={item.id || idx}>
                               <td className="py-0.5 px-2">{item.descricao || 'Benefício / Custo Extra'}</td>
                               <td className="py-0.5 px-2 text-right font-bold">{formatCurrency(Number(item.valor) || 0)}</td>
                             </tr>
                           ))}
                           <tr className="bg-[#1B4D3E] text-white font-black text-[9px]">
-                            <td className="py-0.5 px-2 uppercase text-right">Total Montante "C" (Benefícios)</td>
+                            <td className="py-0.5 px-2 uppercase text-right">Total Montante "C" (Benefícios Líquidos)</td>
                             <td className="py-0.5 px-2 text-right font-black">
                               {formatCurrency(
                                 (resultado?.items?.reduce((a: any, i: any) => a + ((i.detalhes?.beneficios || 0) * (i.quantidade || 1)), 0) || 0) +
-                                (Array.isArray(proposta.premissas?.outrosBeneficios)
-                                  ? proposta.premissas.outrosBeneficios.reduce((a: number, b: any) => a + (Number(b.valor) || 0), 0)
-                                  : 0)
+                                customBeneficios.reduce((a: number, bItem: any) => a + (Number(bItem.valor) || 0), 0)
                               )}
                             </td>
                           </tr>
@@ -728,6 +774,141 @@ export default function FpvPdfDocument({
                 </table>
               </div>
             )}
+
+            {/* Montante D (BDI) + Impostos + Fechamento Geral do Extrato */}
+            {(() => {
+              const taxaAdmPct = Number(proposta.premissas?.taxaAdm ?? 0);
+              const lucroPct = Number(proposta.premissas?.margemLucro ?? 0);
+              const comissaoPct = Number(proposta.premissas?.comissaoVendedor ?? 0);
+              const valorAdm = Number(resultado?.taxaAdm || 0);
+              const valorLucro = Number(resultado?.margemLucro || 0);
+              const valorComissao = Number(resultado?.comissaoVendedor || 0);
+              const custoDiretoTotal = Number(resultado?.custoDiretoTotal || resultado?.custoTotal || 0);
+              const totalABCD = custoDiretoTotal + valorAdm + valorLucro + valorComissao;
+
+              const todosTributos =
+                Array.isArray(resultado?.tributosDetalhados) && resultado.tributosDetalhados.length > 0
+                  ? resultado.tributosDetalhados
+                  : (proposta.premissas?.tributos || []).map((t: any) => ({
+                      id: t.id,
+                      nome: t.nome,
+                      percentNominal: Number(t.percent ?? t.aliquota ?? 0),
+                      valor: (Number(resultado?.faturamentoBruto || 0) * Number(t.percent ?? t.aliquota ?? 0)) / 100,
+                      baseCalculo: Number(resultado?.faturamentoBruto || 0),
+                      tipoCalculo: 'POR_DENTRO',
+                    }));
+
+              const tributosDentro = todosTributos.filter((t: any) => t.tipoCalculo !== 'POR_FORA');
+              const tributosFora = todosTributos.filter((t: any) => t.tipoCalculo === 'POR_FORA');
+              const hasPorFora = tributosFora.length > 0;
+
+              const somaDentroPct = tributosDentro.reduce((acc: number, t: any) => acc + (Number(t.percentNominal) || 0), 0);
+              const somaDentroVal = tributosDentro.reduce((acc: number, t: any) => acc + (Number(t.valor) || 0), 0);
+              const somaForaPct = tributosFora.reduce((acc: number, t: any) => acc + (Number(t.percentNominal) || 0), 0);
+              const somaForaVal = tributosFora.reduce((acc: number, t: any) => acc + (Number(t.valor) || 0), 0);
+              const faturamentoBruto = Number(resultado?.faturamentoBruto || 0);
+              const precoBaseServico = Number(resultado?.precoBaseSemIva) || (faturamentoBruto - somaForaVal);
+              const baseSemIss = Number(resultado?.baseCalculoIva) || precoBaseServico;
+
+              return (
+                <div className="border border-slate-200 rounded overflow-hidden">
+                  <div className="bg-slate-100 text-slate-800 px-2 py-0.5 font-bold text-[8.5px] uppercase border-b border-slate-200">
+                    Montante "D" (BDI), Tributos e Fechamento da Proposta
+                  </div>
+                  <table className="w-full text-left border-collapse text-[8.5px]">
+                    <tbody className="divide-y divide-slate-100">
+                      <tr className="bg-slate-50 font-bold">
+                        <td className="py-0.5 px-2 uppercase">Subtotal Operacional Direto (Montantes A + B + C)</td>
+                        <td className="py-0.5 px-2 text-center w-20 text-slate-500">-</td>
+                        <td className="py-0.5 px-2 text-right font-black w-24 text-slate-900">{formatCurrency(custoDiretoTotal)}</td>
+                      </tr>
+                      <tr>
+                        <td className="py-0.5 px-2 font-semibold">Administração Central (BDI)</td>
+                        <td className="py-0.5 px-2 text-center font-bold text-slate-600">{formatPercent(taxaAdmPct)}</td>
+                        <td className="py-0.5 px-2 text-right font-bold text-slate-900">{formatCurrency(valorAdm)}</td>
+                      </tr>
+                      <tr>
+                        <td className="py-0.5 px-2 font-semibold">Margem de Lucro</td>
+                        <td className="py-0.5 px-2 text-center font-bold text-slate-600">{formatPercent(lucroPct)}</td>
+                        <td className="py-0.5 px-2 text-right font-bold text-slate-900">{formatCurrency(valorLucro)}</td>
+                      </tr>
+                      { (comissaoPct > 0 || valorComissao > 0) && (
+                        <tr>
+                          <td className="py-0.5 px-2 font-semibold">Comissão Comercial</td>
+                          <td className="py-0.5 px-2 text-center font-bold text-slate-600">{formatPercent(comissaoPct)}</td>
+                          <td className="py-0.5 px-2 text-right font-bold text-slate-900">{formatCurrency(valorComissao)}</td>
+                        </tr>
+                      )}
+                      <tr className="bg-emerald-50 font-bold">
+                        <td className="py-0.5 px-2 uppercase text-[#1B4D3E]">Total dos Montantes "A + B + C + D"</td>
+                        <td className="py-0.5 px-2 text-center text-[#1B4D3E]">{formatPercent(taxaAdmPct + lucroPct + comissaoPct)}</td>
+                        <td className="py-0.5 px-2 text-right font-black text-[#1B4D3E]">{formatCurrency(totalABCD)}</td>
+                      </tr>
+
+                      {/* Impostos Por Dentro */}
+                      <tr className="bg-slate-100 font-bold text-slate-800">
+                        <td className="py-0.5 px-2 uppercase">
+                          {hasPorFora ? 'Impostos s/ Serviços (Por Dentro)' : 'Impostos Fiscais s/ Faturamento'}
+                        </td>
+                        <td className="py-0.5 px-2 text-center">{formatPercent(somaDentroPct)}</td>
+                        <td className="py-0.5 px-2 text-right">{formatCurrency(somaDentroVal)}</td>
+                      </tr>
+                      {tributosDentro.map((t: any, i: number) => (
+                        <tr key={t.id || `pdf-dentro-${i}`}>
+                          <td className="py-0.5 px-2 pl-4 text-slate-700">• {t.nome}</td>
+                          <td className="py-0.5 px-2 text-center text-slate-600">{formatPercent(t.percentNominal)}</td>
+                          <td className="py-0.5 px-2 text-right font-semibold text-slate-800">{formatCurrency(t.valor)}</td>
+                        </tr>
+                      ))}
+
+                      {/* IVA Por Fora (Reforma Tributária CBS/IBS) */}
+                      {hasPorFora && (
+                        <>
+                          <tr className="bg-slate-800 text-white font-bold">
+                            <td colSpan={2} className="py-0.5 px-2 uppercase text-right">
+                              Valor da Prestação dos Serviços (Antes da CBS/IBS)
+                            </td>
+                            <td className="py-0.5 px-2 text-right font-black">{formatCurrency(precoBaseServico)}</td>
+                          </tr>
+                          <tr className="bg-amber-100 font-bold text-slate-900">
+                            <td className="py-0.5 px-2 uppercase">
+                              IVA Sobre Consumo — Por Fora (Base s/ ISS: {formatCurrency(baseSemIss)})
+                            </td>
+                            <td className="py-0.5 px-2 text-center">{formatPercent(somaForaPct)}</td>
+                            <td className="py-0.5 px-2 text-right">{formatCurrency(somaForaVal)}</td>
+                          </tr>
+                          {tributosFora.map((t: any, i: number) => (
+                            <tr key={t.id || `pdf-fora-${i}`}>
+                              <td className="py-0.5 px-2 pl-4 text-slate-700">
+                                • {t.nome} (s/ {formatCurrency(t.baseCalculo || baseSemIss)} sem ISS)
+                              </td>
+                              <td className="py-0.5 px-2 text-center text-slate-600">{formatPercent(t.percentNominal)}</td>
+                              <td className="py-0.5 px-2 text-right font-semibold text-slate-800">{formatCurrency(t.valor)}</td>
+                            </tr>
+                          ))}
+                        </>
+                      )}
+
+                      {/* Total Geral Mensal e Anual */}
+                      <tr className="bg-[#1B4D3E] text-white font-black text-[9.5px]">
+                        <td colSpan={2} className="py-1 px-2 uppercase text-right">
+                          Total Geral Mensal (Montantes A+B+C+D + Impostos)
+                        </td>
+                        <td className="py-1 px-2 text-right font-black">{formatCurrency(faturamentoBruto)}</td>
+                      </tr>
+                      {!isSpot && (
+                        <tr className="bg-slate-900 text-white font-bold text-[8.5px]">
+                          <td colSpan={2} className="py-0.5 px-2 uppercase text-right">
+                            Valor Global Anual do Contrato (12 Meses)
+                          </td>
+                          <td className="py-0.5 px-2 text-right font-black">{formatCurrency(faturamentoBruto * 12)}</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
           </div>
         )}
 

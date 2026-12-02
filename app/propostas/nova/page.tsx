@@ -4593,8 +4593,8 @@ function PropostaEditor() {
                            <Plus size={14}/> Inserir Serviço
                         </button>
                      </div>
-                     <div className="p-0">
-                        <table className="w-full text-left text-sm border-collapse">
+                     <div className="p-0 overflow-x-auto">
+                        <table className="w-full min-w-[820px] text-left text-sm border-collapse">
                            <thead>
                               <tr className="bg-slate-100 text-slate-500 uppercase text-[10px] tracking-wider border-b border-slate-200">
                                  <th className="px-6 py-3 w-28 text-center">Qtd.</th>
@@ -4796,15 +4796,15 @@ function PropostaEditor() {
                            <Plus size={14}/> Inserir Posto
                         </button>
                      </div>
-                     <div className="p-0">
-                        <table className="w-full text-left text-sm border-collapse">
+                     <div className="p-0 overflow-x-auto">
+                        <table className="w-full min-w-[820px] text-left text-sm border-collapse">
                            <thead>
                               <tr className="bg-slate-100 text-slate-500 uppercase text-[10px] tracking-wider border-b border-slate-200">
-                                 <th className="px-6 py-3 w-28 text-center">Qtd.</th>
-                                 <th className="px-6 py-3">Função Vinculada à CCT</th>
-                                 <th className="px-6 py-3">Identificação / Posto</th>
-                                 <th className="px-6 py-3">Escala</th>
-                                 <th className="px-6 py-3 text-right">Ação</th>
+                                 <th className="px-3 py-3 w-20 text-center">Qtd.</th>
+                                 <th className="px-3 py-3">Função Vinculada à CCT</th>
+                                 <th className="px-3 py-3 w-44">Identificação / Posto</th>
+                                 <th className="px-3 py-3 w-44">Escala</th>
+                                 <th className="px-3 py-3 text-right whitespace-nowrap">Ação</th>
                               </tr>
                            </thead>
                            <tbody>
@@ -4822,10 +4822,10 @@ function PropostaEditor() {
                                  return (
                                  <React.Fragment key={p.id}>
                                     <tr className="border-b border-slate-200 hover:bg-slate-50">
-                                       <td className="px-6 py-4">
-                                          <input type="number" step="any" min="0" className="w-24 bg-white border border-slate-300 rounded px-2 py-1 text-center font-bold text-slate-800 outline-none focus:border-[#1B4D3E]" value={p.quantidade} onChange={(e) => updatePosto(p.id, 'quantidade', (e.target.value === '' ? '' : Number(e.target.value)))} />
+                                       <td className="px-3 py-3 text-center">
+                                          <input type="number" step="any" min="0" className="w-16 bg-white border border-slate-300 rounded px-2 py-1 text-center font-bold text-slate-800 outline-none focus:border-[#1B4D3E]" value={p.quantidade} onChange={(e) => updatePosto(p.id, 'quantidade', (e.target.value === '' ? '' : Number(e.target.value)))} />
                                        </td>
-                                       <td className="px-6 py-4">
+                                       <td className="px-3 py-3 max-w-[280px] xl:max-w-[380px]">
                                           {(() => {
                                              const cctObj = ccts.find((x: any) => x.id === currentCctId) || ccts.find((x: any) => x.id === proposta.cliente.sindicatoId) || p.cctBase || {};
                                              const cargoObj = (cctObj?.cargos || []).find((cg: any) => cg.id === currentCargoId) || p.cargo || {};
@@ -4834,27 +4834,28 @@ function PropostaEditor() {
                                              const displayPiso = Number(cargoObj?.pisoSalarial || p.cargo?.pisoSalarial || 0);
 
                                              return (
-                                                <div className="flex items-center gap-2">
+                                                <div className="flex items-center gap-1.5 min-w-0">
                                                    <div
                                                       onClick={() => {
                                                          setCargoPickerModal({ postoId: p.id, mode: 'CLT' });
                                                          setCargoPickerQuery('');
                                                          setCargoPickerShowAllCcts(!proposta.cliente.sindicatoId);
                                                       }}
-                                                      className={`flex-1 px-3 py-2 rounded-lg border text-xs cursor-pointer transition-all flex items-center justify-between gap-2 ${
+                                                      title={hasSelectedCargo && cctObj?.nome ? `${displayCargoName} — Piso: ${formatCurrency(displayPiso)} • ${cctObj.nome}` : undefined}
+                                                      className={`flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer transition-all flex items-center justify-between gap-2 ${
                                                          hasSelectedCargo
                                                             ? 'bg-white border-slate-300 hover:border-[#1B4D3E] text-slate-800 font-bold'
                                                             : 'bg-slate-50 border-dashed border-slate-300 hover:border-[#1B4D3E] text-slate-400 italic'
                                                       }`}
                                                    >
-                                                      <div className="truncate">
-                                                         <span>
+                                                      <div className="min-w-0 flex-1">
+                                                         <div className="truncate">
                                                             {displayCargoName || (!proposta.cliente.sindicatoId ? '⚠️ Selecione o Sindicato na Aba 1 ou clique na 🔍 Lupa...' : 'Clique na 🔍 Lupa para selecionar a Função...')}
-                                                         </span>
+                                                         </div>
                                                          {hasSelectedCargo && (
-                                                            <span className="block text-[10px] text-slate-500 font-normal">
-                                                               Piso: {formatCurrency(displayPiso)} {cctObj?.nome ? `• ${cctObj.nome} (${cctObj.uf || ''})` : ''}
-                                                            </span>
+                                                            <div className="truncate text-[10px] text-slate-500 font-normal">
+                                                               Piso: {formatCurrency(displayPiso)} {cctObj?.nome ? `• ${cctObj.nome}` : ''}
+                                                            </div>
                                                          )}
                                                       </div>
                                                    </div>
@@ -4866,11 +4867,11 @@ function PropostaEditor() {
                                                          setCargoPickerQuery('');
                                                          setCargoPickerShowAllCcts(!proposta.cliente.sindicatoId);
                                                       }}
-                                                      className="px-3 py-2 bg-[#1B4D3E] hover:bg-[#13382D] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all shrink-0 cursor-pointer shadow-xs"
+                                                      className="px-2.5 py-2 bg-[#1B4D3E] hover:bg-[#13382D] text-white rounded-lg text-xs font-bold flex items-center gap-1 transition-all shrink-0 cursor-pointer shadow-xs"
                                                       title="Abrir Lista de Funções / Cargos com Filtro de Pesquisa"
                                                    >
                                                       <Search size={13} />
-                                                      <span className="hidden sm:inline">Buscar</span>
+                                                      <span className="hidden 2xl:inline">Buscar</span>
                                                    </button>
 
                                                    {hasSelectedCargo && (
@@ -4884,27 +4885,27 @@ function PropostaEditor() {
                                                                posto: p
                                                             })
                                                          }
-                                                         className="px-2.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-[#1B4D3E] border border-emerald-200 rounded-lg text-xs font-extrabold flex items-center gap-1 transition-all shrink-0 cursor-pointer shadow-xs"
+                                                         className="px-2 py-2 bg-emerald-50 hover:bg-emerald-100 text-[#1B4D3E] border border-emerald-200 rounded-lg text-xs font-extrabold flex items-center gap-1 transition-all shrink-0 cursor-pointer shadow-xs"
                                                          title="Ver Composição Completa de Custos deste Cargo (Salário, Benefícios, Sindicato e EPIs da CCT)"
                                                       >
                                                          <Eye size={13} />
-                                                         <span className="hidden xl:inline">Custos CCT</span>
+                                                         <span className="hidden 2xl:inline">Custos</span>
                                                       </button>
                                                    )}
                                                 </div>
                                              );
                                           })()}
                                        </td>
-                                       <td className="px-6 py-4">
+                                       <td className="px-3 py-3 min-w-[135px]">
                                           <input
                                              type="text"
-                                             placeholder="Ex: Portaria Principal, Bloco A..."
-                                             className="w-full bg-white border border-slate-300 rounded px-3 py-1.5 text-xs font-semibold text-slate-800 placeholder-slate-400 outline-none focus:border-[#1B4D3E] focus:ring-1 focus:ring-[#1B4D3E] transition-all shadow-xs"
+                                             placeholder="Ex: Portaria, Bloco A..."
+                                             className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs font-semibold text-slate-800 placeholder-slate-400 outline-none focus:border-[#1B4D3E] focus:ring-1 focus:ring-[#1B4D3E] transition-all shadow-xs"
                                              value={p.identificacao || ''}
                                              onChange={(e) => updatePosto(p.id, 'identificacao', e.target.value)}
                                           />
                                        </td>
-                                       <td className="px-6 py-4">
+                                       <td className="px-3 py-3 min-w-[150px]">
                                           <select
                                              value={effectiveEscalaValue}
                                              onChange={(e) => {
@@ -4918,7 +4919,7 @@ function PropostaEditor() {
                                                    updatePosto(p.id, 'escala', val);
                                                 }
                                              }}
-                                             className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:border-[#1B4D3E] cursor-pointer"
+                                             className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-bold text-slate-800 outline-none focus:border-[#1B4D3E] cursor-pointer"
                                           >
                                              <option value="">Selecione a Escala...</option>
                                              {escalasDb.map((esc: any) => (
@@ -4928,11 +4929,11 @@ function PropostaEditor() {
                                              ))}
                                           </select>
                                        </td>
-                                       <td className="px-6 py-4 text-right">
-                                          <div className="flex items-center justify-end gap-2.5">
+                                       <td className="px-3 py-3 text-right whitespace-nowrap">
+                                          <div className="flex items-center justify-end gap-1.5">
                                              {adicionalExtraVal > 0 && (
                                                 <span 
-                                                   className="inline-flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-300 text-[10px] font-black px-2.5 py-1.5 rounded-xl shadow-xs" 
+                                                   className="inline-flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-300 text-[10px] font-black px-2 py-1 rounded-lg shadow-xs" 
                                                    title={`${p.parametrosPosto?.adicionalExtraNome || 'Adicional Extra'}: R$ ${adicionalExtraVal.toFixed(2)} (${p.parametrosPosto?.adicionalExtraIncideEncargos !== false ? 'Com Encargos CLT' : 'Indenizatório'})`}
                                                 >
                                                    ⭐ +R$ {adicionalExtraVal.toFixed(2)}
@@ -4941,7 +4942,7 @@ function PropostaEditor() {
                                              <button 
                                                 type="button"
                                                 onClick={() => setActiveAdicionaisPostoId(p.id)}
-                                                className="px-3.5 py-2 rounded-xl border border-slate-200/80 bg-white hover:border-[#1B4D3E] hover:bg-emerald-50/30 text-slate-700 hover:text-[#1B4D3E] font-extrabold text-xs flex items-center gap-2 transition-all shadow-xs active:scale-[0.97]"
+                                                className="px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white hover:border-[#1B4D3E] hover:bg-emerald-50/30 text-slate-700 hover:text-[#1B4D3E] font-extrabold text-xs flex items-center gap-1.5 transition-all shadow-xs active:scale-[0.97]"
                                                 title="Configurar Adicionais e Jornada"
                                              >
                                                 <span>⚙️</span> Adicionais
@@ -4950,12 +4951,12 @@ function PropostaEditor() {
                                              <button 
                                                 type="button"
                                                 onClick={() => setActiveEpisPostoId(p.id)}
-                                                className="px-3.5 py-2 rounded-xl border border-slate-200/80 bg-white hover:border-[#1B4D3E] hover:bg-emerald-50/30 text-slate-700 hover:text-[#1B4D3E] font-extrabold text-xs flex items-center gap-2 transition-all shadow-xs active:scale-[0.97]"
+                                                className="px-2.5 py-1.5 rounded-lg border border-slate-200/80 bg-white hover:border-[#1B4D3E] hover:bg-emerald-50/30 text-slate-700 hover:text-[#1B4D3E] font-extrabold text-xs flex items-center gap-1.5 transition-all shadow-xs active:scale-[0.97]"
                                                 title="Configurar EPIs Especiais do Posto"
                                              >
-                                                <span>🛡️</span> EPIs Especiais
+                                                <span>🛡️</span> EPIs
                                                 {((p.parametrosPosto?.episAdicionais || []).length > 0) && (
-                                                   <span className="bg-[#1B4D3E] text-white text-[9px] px-2 py-0.5 rounded-full font-black shadow-xs">
+                                                   <span className="bg-[#1B4D3E] text-white text-[9px] px-1.5 py-0.5 rounded-full font-black shadow-xs">
                                                       {(p.parametrosPosto?.episAdicionais || []).length}
                                                    </span>
                                                 )}
@@ -4964,7 +4965,7 @@ function PropostaEditor() {
                                              <button 
                                                 type="button"
                                                 onClick={() => setProposta({...proposta, equipe: proposta.equipe.filter((x: any) => x.id !== p.id)})} 
-                                                className="text-slate-400 hover:text-red-600 hover:bg-red-50 p-2.5 rounded-xl transition-all active:scale-95" 
+                                                className="text-slate-400 hover:text-red-600 hover:bg-red-50 p-2 rounded-lg transition-all active:scale-95" 
                                                 title="Remover Posto"
                                              >
                                                 <Trash2 size={15}/>
