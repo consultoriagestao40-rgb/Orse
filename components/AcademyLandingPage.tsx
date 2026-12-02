@@ -939,32 +939,46 @@ export default function AcademyLandingPage() {
             </p>
           </Reveal>
 
-          {/* 8 Capas Oficiais Estilo Netflix sobre fundo limpo */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3.5">
-            {NETFLIX_POSTERS.map((poster, idx) => (
-              <Reveal key={poster.code} delay={idx * 45}>
-                <button
-                  type="button"
-                  onClick={() => setOpenModuleIdx(idx)}
-                  className={`group relative rounded-2xl overflow-hidden border transition-all duration-300 text-left w-full cursor-pointer ${
-                    openModuleIdx === idx
-                      ? 'border-[#EA580C] ring-2 ring-[#F97316]/35 -translate-y-1.5 shadow-xl'
-                      : 'border-[#E6E2DA] hover:-translate-y-1.5 hover:shadow-lg'
-                  }`}
+          {/* Esteira Contínua Infinita (Entra pela Direita → Sai pela Esquerda) */}
+          <div className="academy-marquee-viewport py-3 -mx-4 sm:mx-0">
+            <div className="academy-marquee-track">
+              {[0, 1].map((loopIdx) => (
+                <div
+                  key={loopIdx}
+                  aria-hidden={loopIdx === 1 ? 'true' : undefined}
+                  className="flex items-stretch gap-4 sm:gap-5 pr-4 sm:pr-5"
                 >
-                  <img
-                    src={poster.img}
-                    alt={poster.label}
-                    loading="lazy"
-                    className="w-full aspect-[2/3] object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                </button>
-              </Reveal>
-            ))}
+                  {NETFLIX_POSTERS.map((poster, idx) => (
+                    <button
+                      key={`${loopIdx}-${poster.code}`}
+                      type="button"
+                      tabIndex={loopIdx === 1 ? -1 : 0}
+                      onClick={() => {
+                        setOpenModuleIdx(idx);
+                        const el = document.getElementById('grade-aulas');
+                        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                      }}
+                      className={`group relative w-[185px] sm:w-[220px] shrink-0 rounded-2xl overflow-hidden border transition-all duration-300 text-left cursor-pointer ${
+                        openModuleIdx === idx
+                          ? 'border-[#EA580C] ring-2 ring-[#F97316]/40 -translate-y-2 shadow-xl'
+                          : 'border-[#E6E2DA] hover:-translate-y-2 hover:shadow-xl'
+                      }`}
+                    >
+                      <img
+                        src={poster.img}
+                        alt={poster.label}
+                        loading="eager"
+                        className="w-full aspect-[2/3] object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
 
           {/* Acordeão Limpo das 22 Aulas */}
-          <div className="max-w-4xl mx-auto space-y-3">
+          <div id="grade-aulas" className="max-w-4xl mx-auto space-y-3">
             {CURRICULUM_MODULES.map((mod, idx) => {
               const isOpen = openModuleIdx === idx;
               return (

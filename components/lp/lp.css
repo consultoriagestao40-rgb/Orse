@@ -1124,3 +1124,33 @@ input[type="range"].lp-slider::-webkit-slider-thumb:hover {
   box-shadow: 0 6px 16px rgba(27, 77, 62, 0.6), 0 0 0 6px rgba(46, 125, 99, 0.15);
 }
 
+/* ---------- Esteira contínua infinita dos módulos (entra pela direita -> sai pela esquerda) ---------- */
+@keyframes academy-marquee-rtl {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.academy-marquee-viewport {
+  overflow: hidden;
+  width: 100%;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);
+}
+
+.academy-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: academy-marquee-rtl 36s linear infinite;
+}
+
+.academy-marquee-viewport:hover .academy-marquee-track,
+.academy-marquee-viewport:focus-within .academy-marquee-track {
+  animation-play-state: paused;
+}
+
+
