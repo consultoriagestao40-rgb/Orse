@@ -10,6 +10,7 @@ import {
   Lock,
   Play,
   ShieldCheck,
+  Volume2,
   X,
 } from 'lucide-react';
 import {
@@ -366,6 +367,8 @@ const FAQS = [
 ];
 
 export default function AcademyLandingPage() {
+  const [vslPlaying, setVslPlaying] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [regimeKey, setRegimeKey] = useState<RegimeDemoKey>('reforma');
   const [openModuleIdx, setOpenModuleIdx] = useState<number | null>(1);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
@@ -406,6 +409,15 @@ export default function AcademyLandingPage() {
       productName: 'SmartBid Academy Completo + Planilha 12 Abas + 30 Dias VIP',
       value: 167.0,
     });
+  };
+
+  const handlePlayVsl = () => {
+    setVslPlaying(true);
+    setTimeout(() => {
+      if (videoRef.current) {
+        videoRef.current.play().catch(() => {});
+      }
+    }, 60);
   };
 
   const activeDemo = REGIME_DEMOS[regimeKey];
@@ -514,20 +526,55 @@ export default function AcademyLandingPage() {
               </div>
             </div>
 
-            {/* Coluna Direita: Moldura Vertical 9:16 Obsidiana & Ouro c/ Embed Oficial HeyGen (Música + Legenda) */}
+            {/* Coluna Direita: Player Nativo Vertical 9:16 HD c/ Legenda Dinâmica (Zero marca externa) */}
             <div className="lg:col-span-5 flex justify-center lg:justify-end">
               <div className="w-full max-w-[325px] sm:max-w-[350px] rounded-2xl p-2.5 bg-[#080B18] border border-[#D8AC69]/30 shadow-[0_32px_90px_rgba(0,0,0,0.85)]">
-                <div
-                  className="rounded-xl overflow-hidden bg-[#02040D] relative aspect-[9/16] border border-white/[0.08] bg-cover bg-center"
-                  style={{ backgroundImage: "url('/academy/vsl-vertical-poster.webp')" }}
-                >
-                  <iframe
-                    src="https://app.heygen.com/embeds/a3018c0ed9414939893132b0ba8f243f"
-                    title="Apresentação Oficial SmartBid Academy — Cristiano Silva"
-                    allow="encrypted-media; fullscreen; autoplay"
-                    allowFullScreen
-                    className="w-full h-full border-0 block"
-                  />
+                <div className="rounded-xl overflow-hidden bg-[#02040D] relative aspect-[9/16] border border-white/[0.08]">
+                  {!vslPlaying ? (
+                    <button
+                      type="button"
+                      onClick={handlePlayVsl}
+                      aria-label="Assistir apresentação completa da SmartBid Academy"
+                      className="group relative w-full h-full block text-left cursor-pointer"
+                    >
+                      <img
+                        src="/academy/vsl-vertical-poster.webp"
+                        srcSet="/academy/vsl-vertical-poster-360.webp 360w, /academy/vsl-vertical-poster.webp 540w"
+                        sizes="(max-width: 768px) 325px, 350px"
+                        width={540}
+                        height={960}
+                        fetchPriority="high"
+                        decoding="async"
+                        alt="Cristiano Silva apresentando a SmartBid Academy"
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#02040D]/80 via-black/15 to-transparent group-hover:via-black/5 transition-colors flex flex-col items-center justify-end pb-10 p-4">
+                        <div className="relative flex items-center justify-center">
+                          <span className="absolute w-20 h-20 rounded-full border border-[#F0CE99]/45 bg-[#D8AC69]/15" />
+                          <div
+                            className="relative w-16 h-16 rounded-full text-[#050608] flex items-center justify-center shadow-[0_12px_36px_rgba(216,172,105,0.5)] group-hover:scale-105 transition-transform duration-300"
+                            style={{
+                              background: 'linear-gradient(135deg, #CC8F4E 0%, #F0CE99 50%, #C68A47 100%)',
+                            }}
+                          >
+                            <Play className="w-6 h-6 fill-current ml-0.5" />
+                          </div>
+                        </div>
+                        <div className="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#050712]/90 border border-[#D8AC69]/40 text-[#F0CE99] text-[11px] font-semibold uppercase tracking-[0.12em]">
+                          <Volume2 className="w-3.5 h-3.5 text-[#F0CE99]" /> Assistir apresentação • 1:55
+                        </div>
+                      </div>
+                    </button>
+                  ) : (
+                    <video
+                      ref={videoRef}
+                      src="/academy/vsl-vertical-hd.mp4"
+                      poster="/academy/vsl-vertical-poster.webp"
+                      controls
+                      playsInline
+                      className="w-full h-full object-cover"
+                    />
+                  )}
                 </div>
               </div>
             </div>
