@@ -62,7 +62,8 @@ const TABS = [
   { id: 'extrato', label: '9. Extrato de Custos', icon: FileText },
   { id: 'resumo', label: '10. Resumo da Proposta', icon: ClipboardList },
   { id: 'dre', label: '11. DRE Projeto', icon: PieChart },
-  { id: 'historico', label: '12. Histórico & Auditoria', icon: History }
+  { id: 'historico', label: '12. Histórico & Auditoria', icon: History },
+  { id: 'carta', label: '13. Carta Simples (A4)', icon: FileText }
 ];
 
 const MONTHS = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
@@ -6555,6 +6556,32 @@ function PropostaEditor() {
             })()}
 
             {activeTab === 'historico' && renderHistoricoTab()}
+
+            {activeTab === 'carta' && (
+               <div className="space-y-4 animate-fadeIn">
+                  {empresasEmissoras.length > 1 && (
+                     <div className="no-print flex items-center justify-end gap-2">
+                        <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Empresa Emissora:</span>
+                        <select
+                           value={selectedEmpresaId}
+                           onChange={(e) => setSelectedEmpresaId(e.target.value)}
+                           className="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:border-[#1B4D3E]"
+                        >
+                           {empresasEmissoras.map((emp) => (
+                              <option key={emp.id} value={emp.id}>{emp.nomeFantasia}</option>
+                           ))}
+                        </select>
+                     </div>
+                  )}
+                  <PropostaCartaA4
+                     proposta={proposta}
+                     resultado={resultado}
+                     empresaEmissora={empresasEmissoras.find(e => e.id === selectedEmpresaId) || empresasEmissoras[0]}
+                     companyLogo={companyLogo}
+                     onUpdateCarta={(carta: any) => setProposta((prev: any) => ({...prev, cliente: {...prev.cliente, cartaSimples: carta}}))}
+                  />
+               </div>
+            )}
 
             {activeTab === 'comercial' && (
                <div className="space-y-8 animate-fadeIn">
