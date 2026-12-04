@@ -283,10 +283,17 @@ export default function PropostaCartaA4({
     }
   };
 
+  const numeroFormatado = cliente.numeroProposta
+    ? `FPV-${String(cliente.numeroProposta).padStart(3, '0')}`
+    : '';
+  const revisaoFormatada = cliente.revisao || 'R01';
+  const codigoProposta = numeroFormatado
+    ? `${numeroFormatado} · ${revisaoFormatada}`
+    : revisaoFormatada;
+
   const handleImprimir = () => {
     const oldTitle = document.title;
-    const numRaw = cliente.numeroProposta;
-    const num = numRaw ? `FPV-${String(numRaw).padStart(3, '0')}` : 'PROPOSTA';
+    const num = numeroFormatado ? `${numeroFormatado}-${revisaoFormatada}` : `PROPOSTA-${revisaoFormatada}`;
     const clientName = state.clienteLinha || 'Cliente';
     document.title = `PROPOSTA - ${num} - ${clientName}`.toUpperCase();
     window.print();
@@ -717,11 +724,19 @@ export default function PropostaCartaA4({
                 )}
               </div>
 
-              {/* DATA + DESTINATÁRIO SIMPLIFICADO */}
+              {/* DATA + NÚMERO/VERSÃO + DESTINATÁRIO SIMPLIFICADO */}
               <div className="space-y-3 text-[10.5pt]">
-                {state.cidadeData && (
-                  <p className="text-slate-700">{state.cidadeData}</p>
-                )}
+                <div className="flex items-baseline justify-between gap-4">
+                  <p className="text-slate-700">{state.cidadeData || ''}</p>
+                  {codigoProposta && (
+                    <p
+                      className="text-[9.5pt] font-bold uppercase tracking-wide whitespace-nowrap"
+                      style={{ color: corPrimaria }}
+                    >
+                      Proposta Nº {codigoProposta}
+                    </p>
+                  )}
+                </div>
 
                 <div className="space-y-0.5">
                   {state.clienteLinha && (
