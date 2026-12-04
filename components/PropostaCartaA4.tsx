@@ -313,6 +313,15 @@ export default function PropostaCartaA4({
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
             }
+            html, body {
+              width: 210mm !important;
+              height: 296mm !important;
+              max-height: 296mm !important;
+              overflow: hidden !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              background: #ffffff !important;
+            }
             body * {
               visibility: hidden !important;
             }
@@ -320,12 +329,13 @@ export default function PropostaCartaA4({
               visibility: visible !important;
             }
             .print-carta-a4-sheet {
-              position: fixed !important;
+              position: absolute !important;
               left: 0 !important;
               top: 0 !important;
               width: 210mm !important;
-              min-height: 297mm !important;
-              max-height: 297mm !important;
+              height: 296mm !important;
+              min-height: 0 !important;
+              max-height: 296mm !important;
               overflow: hidden !important;
               margin: 0 !important;
               padding: 18mm 20mm !important;
@@ -334,6 +344,8 @@ export default function PropostaCartaA4({
               border: none !important;
               border-radius: 0 !important;
               box-sizing: border-box !important;
+              break-after: avoid !important;
+              page-break-after: avoid !important;
             }
             .no-print {
               display: none !important;
