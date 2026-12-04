@@ -14,12 +14,14 @@ import { getProdutos } from '@/app/produtos/actions';
 import { createCliente, getClientes } from '@/app/clientes/actions';
 import { createProduto, updateProduto } from '@/app/produtos/actions';
 import { saveProposta, getPropostaCompleta, getLoggedUser, getProposalPageInitData, logPropostaAction, getHistoricoProposta } from '@/app/propostas/actions';
+import { melhorarTextoCartaIA } from '@/app/propostas/carta-ia-actions';
 import { getTiposServico, getSegmentos, createTipoServico, createSegmento } from '@/app/admin/settings/actions';
 import { getEquipesTecnicas } from '@/app/admin/equipes-tecnicas/actions';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Box, Drill, Trash, Presentation, Award, Sparkles, Users, Trophy, Lightbulb, Wrench, Trees, HardHat, ConciergeBell, ChevronLeft, Factory, Store, Bus, Building, Hospital, ShoppingBag, GraduationCap, Share2, Clock, Smartphone, Cpu, CreditCard, AlertTriangle } from 'lucide-react';
 import BrazilMap from '@/components/BrazilMap';
 import DocumentoA4 from '@/components/DocumentoA4';
+import PropostaCartaA4 from '@/components/PropostaCartaA4';
 import TemplateEditorModal from '@/components/TemplateEditorModal';
 import SearchableSelect, { SearchableSelectOption } from '@/components/SearchableSelect';
 import FpvPdfDocument from '@/components/FpvPdfDocument';
@@ -250,7 +252,10 @@ function PropostaEditor() {
       }
     }
   }, []);
-  const [viewMode, setViewMode] = useState<'slide' | 'document'>('document');
+  const [viewMode, setViewMode] = useState<'slide' | 'document' | 'carta'>('document');
+  const [loadingIaObjeto, setLoadingIaObjeto] = useState(false);
+  const [backupObjetoAntesIa, setBackupObjetoAntesIa] = useState<string | null>(null);
+  const [erroIaObjeto, setErroIaObjeto] = useState<string | null>(null);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [templates, setTemplates] = useState<any[]>([]);
 
@@ -346,6 +351,7 @@ function PropostaEditor() {
             objetoProposta: fullData.cliente.objetoProposta || '',
             hasEscopoTecnico: fullData.cliente.hasEscopoTecnico || false,
             escopoTecnico: fullData.cliente.escopoTecnico || '',
+            cartaSimples: fullData.cliente.cartaSimples || null,
             cidade: fullData.cliente.cidade || '',
             dataElaboracao: fullData.cliente.dataElaboracao || '',
             numeroProposta: (fullData as any).numero || '',
@@ -742,6 +748,7 @@ function PropostaEditor() {
                   objetoProposta: fullData.cliente.objetoProposta || '',
                   hasEscopoTecnico: fullData.cliente.hasEscopoTecnico || false,
                   escopoTecnico: fullData.cliente.escopoTecnico || '',
+                  cartaSimples: fullData.cliente.cartaSimples || null,
                   cidade: fullData.cliente.cidade || '',
                   dataElaboracao: fullData.cliente.dataElaboracao || '',
                   numeroProposta: (fullData as any).numero || '',
@@ -3979,7 +3986,64 @@ function PropostaEditor() {
                     </div>
 
                     <div className="md:col-span-2 space-y-1.5">
-                       <label className="text-xs font-semibold text-slate-700">Objeto da Proposta</label>
+                       <div className="flex flex-wrap items-center justify-between gap-2">
+                          <label className="text-xs font-semibold text-slate-700">Objeto da Proposta</label>
+                          <div className="flex items-center gap-2">
+                             {backupObjetoAntesIa !== null && (
+                                <button
+                                   type="button"
+                                   onClick={() => {
+                                      setProposta((prev: any) => ({ ...prev, cliente: { ...prev.cliente, objetoProposta: backupObjetoAntesIa } }));
+                                      setBackupObjetoAntesIa(null);
+                                   }}
+                                   className="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold cursor-pointer"
+                                >
+                                   Desfazer IA
+                                </button>
+                             )}
+                             <button
+                                type="button"
+                                disabled={loadingIaObjeto}
+                                onClick={async () => {
+                                   const htmlAtual = proposta.cliente.objetoProposta || '';
+                                   const textoPlano = stripHtmlToText(htmlAtual);
+                                   if (textoPlano.trim().length < 5) {
+                                      setErroIaObjeto('Escreva pelo menos um resumo do serviço antes de clicar em melhorar com IA.');
+                                      return;
+                                   }
+                                   setErroIaObjeto(null);
+                                   setLoadingIaObjeto(true);
+                                   try {
+                                      const emp = empresasEmissoras.find((e) => e.id === selectedEmpresaId) || empresasEmissoras[0];
+                                      const res = await melhorarTextoCartaIA(textoPlano, 'texto', {
+                                         cliente: proposta.cliente.cliente || proposta.cliente.razaoSocial || '',
+                                         empresa: emp?.nomeFantasia || '',
+                                         referencia: proposta.cliente.tipoServicos || '',
+                                      });
+                                      if (res.success && res.html) {
+                                         setBackupObjetoAntesIa(htmlAtual);
+                                         setProposta((prev: any) => ({ ...prev, cliente: { ...prev.cliente, objetoProposta: res.html } }));
+                                      } else {
+                                         setErroIaObjeto(res.error || 'Não foi possível melhorar o texto agora.');
+                                      }
+                                   } catch {
+                                      setErroIaObjeto('Erro de conexão ao consultar a IA.');
+                                   } finally {
+                                      setLoadingIaObjeto(false);
+                                   }
+                                }}
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-gradient-to-r from-[#1B4D3E] to-emerald-600 hover:from-[#143d31] hover:to-emerald-700 text-white text-[11px] font-bold shadow-sm transition-all disabled:opacity-60 cursor-pointer"
+                             >
+                                <Sparkles size={12} />
+                                {loadingIaObjeto ? 'Melhorando com IA...' : 'Melhorar texto com IA'}
+                             </button>
+                          </div>
+                       </div>
+                       {erroIaObjeto && (
+                          <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-2.5 py-1.5">
+                             {erroIaObjeto}
+                          </p>
+                       )}
                        <RichTextField
                           value={proposta.cliente.objetoProposta || ''}
                           onChange={(html) => setProposta({...proposta, cliente: {...proposta.cliente, objetoProposta: html}})}
@@ -6684,9 +6748,21 @@ function PropostaEditor() {
                                  <Presentation size={16} className={viewMode === 'slide' ? 'text-[#1B4D3E]' : 'text-slate-400'} />
                                  Slide Deck (Apresentação)
                               </button>
+                              <button 
+                                 onClick={() => setViewMode('carta')} 
+                                 className={`
+                                    whitespace-nowrap py-2 px-3 border-b-2 font-bold text-[11px] uppercase tracking-widest flex items-center gap-2 transition-all duration-200
+                                    ${viewMode === 'carta' 
+                                       ? 'border-[#1B4D3E] text-[#1B4D3E] opacity-100' 
+                                       : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300 opacity-100'}
+                                 `}
+                              >
+                                 <FileText size={16} className={viewMode === 'carta' ? 'text-[#1B4D3E]' : 'text-slate-400'} />
+                                 Carta Simples (1 Folha)
+                              </button>
                            </nav>
 
-                           {viewMode === 'document' && (
+                           {(viewMode === 'document' || viewMode === 'carta') && (
                              <div className="flex items-center gap-2 whitespace-nowrap ml-2">
                                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Empresa Emissora:</span>
                                <select 
@@ -6748,8 +6824,19 @@ function PropostaEditor() {
                      </div>
                   )}
 
+                  {/* CONTAINER DA CARTA SIMPLES (1 FOLHA A4) */}
+                  {viewMode === 'carta' && (
+                     <PropostaCartaA4
+                        proposta={proposta}
+                        resultado={resultado}
+                        empresaEmissora={empresasEmissoras.find(e => e.id === selectedEmpresaId) || empresasEmissoras[0]}
+                        companyLogo={companyLogo}
+                        onUpdateCarta={(carta: any) => setProposta((prev: any) => ({...prev, cliente: {...prev.cliente, cartaSimples: carta}}))}
+                     />
+                  )}
+
                   {/* CONTAINER DOS SLIDES PARA VISUALIZAÇÃO EM TELA */}
-                  <div className={viewMode === 'document' ? 'hidden' : (presentationMode 
+                  <div className={viewMode !== 'slide' ? 'hidden' : (presentationMode 
                      ? "fixed inset-0 bg-slate-950/98 z-[99999] flex flex-col justify-center items-center select-none p-6 presentation-mode-active" 
                      : "w-full bg-slate-900/5 rounded-3xl p-8 border border-slate-200/40 flex justify-center items-center overflow-hidden relative"
                   )}>
@@ -8010,7 +8097,7 @@ function PropostaEditor() {
 {/* OS CONTROLES DE NAVEGAÇÃO FORAM MOVIDOS PARA AS LATERAIS DO CONTAINER DOS SLIDES */}
 
                   {/* FORMULÁRIO DE ATUALIZAÇÃO DOS DADOS DOS SLIDES E DO VENDEDOR */}
-                  {viewMode !== 'document' && (
+                  {viewMode === 'slide' && (
                   <div className="space-y-6">
                      {currentSlide === 2 && (
                         <>
