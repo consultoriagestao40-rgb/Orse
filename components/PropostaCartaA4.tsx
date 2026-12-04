@@ -161,17 +161,18 @@ export default function PropostaCartaA4({
         ? 0
         : applyCascata(proposta?.insumos?.servicos || 0);
 
-    const totalInsumos = vMateriais + vMaquinas + vDescartaveis + vServicos;
+    const totalInsumosRaw = vMateriais + vMaquinas + vDescartaveis + vServicos;
+    const faturamentoOficial = Number(resultado?.faturamentoBruto || 0);
     const totalGeral =
-      rawTotalEquipe + totalInsumos > 0
-        ? rawTotalEquipe + totalInsumos
-        : Number(resultado?.faturamentoBruto || 0);
+      faturamentoOficial > 0 ? faturamentoOficial : rawTotalEquipe + totalInsumosRaw;
 
-    const isEquipeContendoTotal =
-      totalGeral > 0 && totalInsumos > 0 && Math.abs(rawTotalEquipe - totalGeral) < 1.0;
-    const totalEquipe = isEquipeContendoTotal
-      ? Math.max(0, totalGeral - totalInsumos)
-      : rawTotalEquipe;
+    // Garante que a soma das linhas (Mão de Obra + Insumos) bata no centavo com o Total Oficial da FPV (A+B+C+D + Impostos)
+    const fatorPorFora =
+      faturamentoOficial > 0 && Number(resultado?.precoBaseSemIva) > 0
+        ? faturamentoOficial / Number(resultado.precoBaseSemIva)
+        : 1;
+    const totalInsumos = Math.min(totalGeral, totalInsumosRaw * fatorPorFora);
+    const totalEquipe = Math.max(0, totalGeral - totalInsumos);
 
     return {
       isSpot,
