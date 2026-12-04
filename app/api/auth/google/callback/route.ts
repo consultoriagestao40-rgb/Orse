@@ -192,6 +192,15 @@ export async function GET(request: Request) {
       path: '/'
     })
 
+    const hasPhone = String(user.celular || '').replace(/\D/g, '').length >= 10 ||
+      String(userTenant?.whatsappPhone || '').replace(/\D/g, '').length >= 10
+    if (!hasPhone && !superAdmins.includes(userEmail)) {
+      response.cookies.set('sb_needs_whatsapp', '1', {
+        maxAge: 60 * 60 * 24 * 7,
+        path: '/'
+      })
+    }
+
     return response
   } catch (error: any) {
     console.error('Google OAuth Callback Error:', error)

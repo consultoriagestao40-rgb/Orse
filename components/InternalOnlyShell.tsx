@@ -7,6 +7,9 @@ const PushRegister = dynamic(() => import('@/components/PushRegister'), { ssr: f
 const ForcePasswordChangeModal = dynamic(() => import('@/components/ForcePasswordChangeModal'), {
   ssr: false,
 });
+const CompleteContactModal = dynamic(() => import('@/components/CompleteContactModal'), {
+  ssr: false,
+});
 
 export function isPublicMarketingOrExternalPath(pathname: string | null): boolean {
   if (!pathname) return false;
@@ -36,6 +39,7 @@ export default function InternalOnlyShell() {
     <>
       <PushRegister />
       <ForcePasswordChangeModal />
+      <CompleteContactModal />
     </>
   );
 }
