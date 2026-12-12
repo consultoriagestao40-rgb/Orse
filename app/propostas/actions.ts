@@ -574,6 +574,7 @@ export async function saveProposta(data: any) {
       regimeTributario: premissas?.regimeTributario || cliente.regimeTributario || 'LUCRO_REAL',
       modoTributario: premissas?.modoTributario || cliente.modoTributario || 'ATUAL',
       anexoSimples: premissas?.anexoSimples || cliente.anexoSimples || 'ANEXO_IV',
+      incluirCbsNaBaseIss: Boolean(premissas?.incluirCbsNaBaseIss),
       vendedorNome: cliente.vendedorNome || 'Ádamo Quadros',
       vendedorCargo: cliente.vendedorCargo || 'Novos Negócios',
       vendedorTelefone: cliente.vendedorTelefone || '(41) 9 9737-0880',
@@ -1102,7 +1103,9 @@ export async function getPropostaCompleta(id: string, versionId?: string | numbe
         empresaEmissoraId: meta.empresaEmissoraId || meta.premissas?.empresaEmissoraId || '',
         regimeTributario: meta.regimeTributario || meta.premissas?.regimeTributario || 'LUCRO_REAL',
         modoTributario: meta.modoTributario || meta.premissas?.modoTributario || 'ATUAL',
+        incluirCbsNaBaseIss: Boolean(meta.incluirCbsNaBaseIss ?? meta.premissas?.incluirCbsNaBaseIss),
         anexoSimples: meta.anexoSimples || meta.premissas?.anexoSimples || 'ANEXO_IV',
+        incluirCbsNaBaseIss: Boolean(meta.incluirCbsNaBaseIss ?? meta.premissas?.incluirCbsNaBaseIss),
         vendedorNome: meta.vendedorNome || proposta.user?.nome || 'Ádamo Quadros',
         vendedorCargo: meta.vendedorCargo || proposta.user?.cargo || 'Novos Negócios',
         vendedorTelefone: meta.vendedorTelefone || proposta.user?.celular || '(41) 9 9737-0880',
@@ -1152,7 +1155,9 @@ export async function getPropostaCompleta(id: string, versionId?: string | numbe
         empresaEmissoraId: meta.empresaEmissoraId || meta.premissas?.empresaEmissoraId || '',
         regimeTributario: meta.regimeTributario || meta.premissas?.regimeTributario || 'LUCRO_REAL',
         modoTributario: meta.modoTributario || meta.premissas?.modoTributario || 'ATUAL',
+        incluirCbsNaBaseIss: Boolean(meta.incluirCbsNaBaseIss ?? meta.premissas?.incluirCbsNaBaseIss),
         anexoSimples: meta.anexoSimples || meta.premissas?.anexoSimples || 'ANEXO_IV',
+        incluirCbsNaBaseIss: Boolean(meta.incluirCbsNaBaseIss ?? meta.premissas?.incluirCbsNaBaseIss),
         outrosBeneficios: Array.isArray(meta.premissas?.outrosBeneficios)
           ? meta.premissas.outrosBeneficios
           : (Array.isArray(margens?.outrosBeneficios) ? margens.outrosBeneficios : []),
@@ -1252,6 +1257,7 @@ export async function getPropostaCompleta(id: string, versionId?: string | numbe
         impostos: { list: Array.isArray(impostos) ? impostos : (impostos?.list || []), total: Number(totalTributos) },
         regimeTributario: meta.regimeTributario || meta.premissas?.regimeTributario || 'LUCRO_REAL',
         modoTributario: meta.modoTributario || meta.premissas?.modoTributario || 'ATUAL',
+        incluirCbsNaBaseIss: Boolean(meta.incluirCbsNaBaseIss ?? meta.premissas?.incluirCbsNaBaseIss),
         margens: { 
           adm: margens?.adm ?? 5, 
           lucro: margens?.lucro ?? 10,

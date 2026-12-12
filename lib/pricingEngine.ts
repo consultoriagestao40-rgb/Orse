@@ -394,12 +394,17 @@ export function calculateEnterprisePrice(proposal: any): any {
   const rateIr34 = (hasIrpjAuto34 ? 0.25 : 0) + (hasCsllAuto34 ? 0.09 : 0);
   const multLucroBrutoPreIr = rateIr34 > 0 && rateIr34 < 0.95 ? (txLucro / (1 - rateIr34)) : txLucro;
 
-  // Divisor apenas dos tributos "Por Dentro" + comissão sobre o valor da prestação antes do IVA
+  // Divisor apenas dos tributos "Por Dentro" + comissão
   const divisorDentro = Math.max(0.05, 1 - (pctPorDentro / 100) - txComissao);
 
-  // Fator Por Fora do IVA (CBS / IBS) retirando o ISS da base (LC 214/2025, art. 12, § 2º, I e V)
+  // Opção Conservadora (Transição 2027): aplica CBS sobre (Custos + Taxas + Lucro) e depois ISS por dentro do total da nota.
+  // Padrão LC 214/2025 (false): ISS por dentro do serviço (sem CBS) e CBS por fora retirando o ISS da base (sem bitributação).
+  const incluirCbsNaBaseIss = Boolean(proposal.incluirCbsNaBaseIss) && pctIvaPorFora > 0 && pctIss > 0;
+
   const baseIvaRatioSobrePrecoBase = Math.max(0, 1 - (pctIss / 100));
-  const fatorIvaPorFora = 1 + baseIvaRatioSobrePrecoBase * (pctIvaPorFora / 100);
+  const fatorIvaPorFora = incluirCbsNaBaseIss
+    ? (1 + (pctIvaPorFora / 100))
+    : (1 + baseIvaRatioSobrePrecoBase * (pctIvaPorFora / 100));
 
   // Multiplicador linear exato do Custo Direto -> Preço Final de Venda c/ IVA
   const fatorCascataTotal = ((1 + txAdm) * (1 + multLucroBrutoPreIr) / divisorDentro) * fatorIvaPorFora;
@@ -459,10 +464,16 @@ export function calculateEnterprisePrice(proposal: any): any {
   const valorIrpjAuto = hasIrpjAuto34 ? (valorLair * 0.25) : 0;
   const valorCsllAuto = hasCsllAuto34 ? (valorLair * 0.09) : 0;
 
-  const precoBaseSemIva = fatorIvaPorFora > 0 ? (faturamentoBruto / fatorIvaPorFora) : faturamentoBruto;
-  const valorComissao = precoBaseSemIva * txComissao;
-  const valorIss = precoBaseSemIva * (pctIss / 100);
-  const baseCalculoIva = Math.max(0, precoBaseSemIva - valorIss);
+  const basePorDentro = incluirCbsNaBaseIss ? faturamentoBruto : (fatorIvaPorFora > 0 ? (faturamentoBruto / fatorIvaPorFora) : faturamentoBruto);
+  const valorComissao = basePorDentro * txComissao;
+  const valorIss = basePorDentro * (pctIss / 100);
+  const baseCalculoIva = incluirCbsNaBaseIss
+    ? (fatorIvaPorFora > 0 ? (faturamentoBruto * divisorDentro) / fatorIvaPorFora : 0)
+    : Math.max(0, basePorDentro - valorIss);
+  const valorIvaPorForaCalc = baseCalculoIva * (pctIvaPorFora / 100);
+  const precoBaseSemIva = incluirCbsNaBaseIss
+    ? Math.max(0, faturamentoBruto - valorIvaPorForaCalc)
+    : basePorDentro;
 
   let valorImpostos = 0;
   let impostosPorDentroTotais = 0;
@@ -501,8 +512,8 @@ export function calculateEnterprisePrice(proposal: any): any {
           impostosPorForaTotais += valor;
           impostosPorForaPct += percentExibido;
         } else {
-          valor = precoBaseSemIva * (pNom / 100);
-          baseCalculo = precoBaseSemIva;
+          valor = basePorDentro * (pNom / 100);
+          baseCalculo = basePorDentro;
           tipo = 'POR_DENTRO';
           percentExibido = pNom;
           impostosPorDentroTotais += valor;
@@ -538,6 +549,7 @@ export function calculateEnterprisePrice(proposal: any): any {
     custoDiretoTotal,
     faturamentoBruto,
     precoBaseSemIva,
+    incluirCbsNaBaseIss,
     valorIss,
     baseCalculoIva,
     valorIvaPorFora: faturamentoBruto - precoBaseSemIva,

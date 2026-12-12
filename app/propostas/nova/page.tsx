@@ -537,6 +537,7 @@ function PropostaEditor() {
       regimeTributario: 'LUCRO_REAL',
       modoTributario: 'ATUAL',
       anexoSimples: 'ANEXO_IV',
+      incluirCbsNaBaseIss: false,
       tributos: getDefaultTributos('LUCRO_REAL', 'ATUAL', 'ANEXO_IV', 10, 0),
       reservaTecnicaPct: 0,
       manutencaoPct: 0,
@@ -804,6 +805,7 @@ function PropostaEditor() {
                   regimeTributario: (fullData.premissas as any)?.regimeTributario || (fullData.cliente as any)?.regimeTributario || 'LUCRO_REAL',
                   modoTributario: (fullData.premissas as any)?.modoTributario || (fullData.cliente as any)?.modoTributario || 'ATUAL',
                   anexoSimples: (fullData.premissas as any)?.anexoSimples || 'ANEXO_IV',
+                  incluirCbsNaBaseIss: Boolean((fullData.premissas as any)?.incluirCbsNaBaseIss),
                   outrosBeneficios: Array.isArray((fullData.premissas as any)?.outrosBeneficios) ? (fullData.premissas as any).outrosBeneficios : [],
                   tributos: Array.isArray(fullData.premissas.tributos) ? fullData.premissas.tributos : []
                 },
@@ -1027,6 +1029,7 @@ function PropostaEditor() {
         tipoProposta: proposta.cliente?.tipoProposta,
         regimeTributario: proposta.premissas?.regimeTributario || 'LUCRO_REAL',
         modoTributario: proposta.premissas?.modoTributario || 'ATUAL',
+        incluirCbsNaBaseIss: Boolean(proposta.premissas?.incluirCbsNaBaseIss),
         items: sanitizedItems,
         impostos: {
           list: Array.isArray(proposta.premissas?.tributos) ? proposta.premissas.tributos : [],
@@ -4363,6 +4366,33 @@ function PropostaEditor() {
                              })}
                           </div>
                        </div>
+
+                       {(proposta.premissas?.modoTributario || 'ATUAL') === 'TRANSICAO_CBS' && (
+                          <label className="mt-2 bg-amber-50/80 border border-amber-200 rounded-lg p-3 flex items-start gap-3 cursor-pointer hover:bg-amber-50 transition-colors">
+                             <input
+                                type="checkbox"
+                                checked={Boolean(proposta.premissas?.incluirCbsNaBaseIss)}
+                                onChange={(e) =>
+                                   setProposta((prev: any) => ({
+                                      ...prev,
+                                      premissas: {
+                                         ...prev.premissas,
+                                         incluirCbsNaBaseIss: e.target.checked,
+                                      },
+                                   }))
+                                }
+                                className="mt-0.5 w-4 h-4 rounded border-amber-400 text-[#1B4D3E] focus:ring-[#1B4D3E] cursor-pointer"
+                             />
+                             <div className="space-y-0.5">
+                                <span className="text-xs font-extrabold text-amber-950 block">
+                                   Incluir CBS na base do ISS (Postura Conservadora · Transição 2027)
+                                </span>
+                                <span className="text-[11px] text-amber-800/90 leading-snug block">
+                                   Aplica a CBS sobre Custos + Taxas + Lucro e calcula o ISS por dentro sobre o valor total da nota, protegendo sua margem caso a prefeitura cobre ISS sobre a CBS. Desmarcado = padrão LC 214/2025 (sem bitributação).
+                                </span>
+                             </div>
+                          </label>
+                       )}
                     </div>
                     <div className="p-6 space-y-3">
                        {(() => {
