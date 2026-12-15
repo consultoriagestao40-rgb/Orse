@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Volume2,
   X,
+  ZoomIn,
 } from 'lucide-react';
 import {
   HOTMART_ACADEMY_167_URL,
@@ -366,12 +367,53 @@ const FAQS = [
   },
 ];
 
+const PLANILHA_PREVIEWS = [
+  {
+    id: 'tributos',
+    aba: 'Aba 02 · Tributos & Reforma',
+    titulo: 'Enquadramento Tributário & Reforma (IBS / CBS)',
+    destaque: 'Simples (Anexo III/IV), Lucro Presumido e Lucro Real em 1 clique',
+    descricao:
+      'Escolha o regime e o cenário da Reforma Tributária nas células em amarelo dourado. Todas as alíquotas, o divisor por dentro, a CBS por fora (LC 214/2025) e o Grupo A do INSS se ajustam automaticamente nas 12 abas.',
+    img: '/academy/planilha-preview-tributos.webp',
+  },
+  {
+    id: 'encargos',
+    aba: 'Aba 03 · Encargos CLT',
+    titulo: 'Encargos Sociais e Trabalhistas (Grupos A a F)',
+    destaque: 'Base IN 05/2017 com provisão de férias, 13º, rescisão e incidência F',
+    descricao:
+      'Todos os 6 grupos de encargos trabalhistas abertos rubrica por rubrica (INSS, FGTS, Sistema S, RAT×FAP, repositor de férias, aviso prévio, multa 40% e incidência cumulativa do Grupo F) — zero risco de esquecer passivo oculto.',
+    img: '/academy/planilha-preview-encargos.webp',
+  },
+  {
+    id: 'extrato',
+    aba: 'Aba 10 · Extrato FPV',
+    titulo: 'Extrato Oficial de Custos (Montantes A, B, C e D)',
+    destaque: 'Visão completa de folha, insumos, benefícios CCT, BDI e impostos',
+    descricao:
+      'Consolidação automática dos Montantes A (mão de obra + encargos), B (uniformes, EPIs, químicos, máquinas depreciadas e descartáveis), C (benefícios CCT) e D (BDI + impostos por dentro e CBS por fora).',
+    img: '/academy/planilha-preview-extrato.webp',
+  },
+  {
+    id: 'dre',
+    aba: 'Aba 11 · Proposta & DRE',
+    titulo: 'Quadro Comercial de Venda + DRE Executiva do Contrato',
+    destaque: 'Preço unitário por posto + lucro líquido real mensal e anual',
+    descricao:
+      'Quadro final pronto para colar na proposta comercial e DRE completa comprovando quanto sobra de lucro líquido real no bolso (em R$ e %) antes de você enviar o orçamento ao cliente.',
+    img: '/academy/planilha-preview-dre.webp',
+  },
+];
+
 export default function AcademyLandingPage() {
   const [vslPlaying, setVslPlaying] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [regimeKey, setRegimeKey] = useState<RegimeDemoKey>('reforma');
   const [openModuleIdx, setOpenModuleIdx] = useState<number | null>(1);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const [activePreviewIdx, setActivePreviewIdx] = useState<number>(0);
+  const [lightboxOpen, setLightboxOpen] = useState<boolean>(false);
 
   const [checkoutUrls, setCheckoutUrls] = useState<Record<string, string>>({
     academy_topbar: HOTMART_ACADEMY_167_URL,
@@ -1008,6 +1050,164 @@ export default function AcademyLandingPage() {
           </div>
         </div>
       </section>
+
+      <div className="academy-gold-line" />
+
+      {/* 5B. VEJA A PLANILHA FPV POR DENTRO (PRINTS REAIS DAS ABAS EM EXCEL) */}
+      <section id="planilha-por-dentro" className="academy-cv-section py-20 sm:py-28 bg-[#050814]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <Reveal>
+            <div className="text-center max-w-3xl mx-auto space-y-4">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#D8AC69]/35 bg-[#D8AC69]/10 text-[#F0CE99] text-[11px] font-semibold uppercase tracking-[0.18em]">
+                Amostra Real · 12 Abas em Excel (.xlsx)
+              </div>
+              <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-[-0.025em] leading-[1.12] text-white">
+                Veja a <span className="academy-gold-text">Planilha FPV por dentro</span> antes de se inscrever
+              </h2>
+              <p className="text-sm sm:text-base text-[#9DA4B3] leading-relaxed">
+                Nada de tabela genérica travada. Clique nas abas abaixo para inspecionar a estrutura real de engenharia de custos que você recebe 100% desbloqueada e editável no Excel.
+              </p>
+            </div>
+          </Reveal>
+
+          <Reveal delay={80}>
+            <div className="rounded-2xl bg-[#080B18] border border-[#D8AC69]/25 p-4 sm:p-6 lg:p-8 shadow-2xl space-y-6">
+              {/* Abas interativas */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {PLANILHA_PREVIEWS.map((item, idx) => {
+                  const active = idx === activePreviewIdx;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActivePreviewIdx(idx)}
+                      className={`text-left px-3.5 py-3 rounded-xl border transition-all cursor-pointer ${
+                        active
+                          ? 'bg-[#D8AC69]/15 border-[#D8AC69]/60 text-white shadow-md'
+                          : 'bg-[#040711] border-white/[0.08] text-[#9DA4B3] hover:border-[#D8AC69]/30 hover:text-white'
+                      }`}
+                    >
+                      <div className={`text-[10px] font-bold uppercase tracking-[0.15em] ${active ? 'text-[#F0CE99]' : 'text-[#737B8C]'}`}>
+                        {item.aba}
+                      </div>
+                      <div className="text-xs sm:text-[13px] font-bold mt-1 leading-snug line-clamp-2">
+                        {item.titulo}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Janela de Preview com Zoom */}
+              {(() => {
+                const current = PLANILHA_PREVIEWS[activePreviewIdx];
+                return (
+                  <div className="space-y-4">
+                    <div
+                      onClick={() => setLightboxOpen(true)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') setLightboxOpen(true);
+                      }}
+                      className="group relative rounded-xl overflow-hidden border border-white/15 bg-white shadow-[0_20px_60px_rgba(0,0,0,0.65)] cursor-zoom-in"
+                    >
+                      <img
+                        src={current.img}
+                        alt={`${current.aba} — ${current.titulo}`}
+                        width={1280}
+                        height={768}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-auto block transition-transform duration-300 group-hover:scale-[1.01]"
+                      />
+                      <div className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#02040D]/85 border border-[#D8AC69]/40 text-[#F0CE99] text-xs font-semibold backdrop-blur-sm shadow-lg">
+                        <ZoomIn className="w-3.5 h-3.5" />
+                        Clique para ampliar
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-1">
+                      <div className="space-y-1 max-w-2xl">
+                        <div className="text-xs font-bold uppercase tracking-[0.14em] text-[#F0CE99]">
+                          {current.destaque}
+                        </div>
+                        <p className="text-sm text-[#B7BECB] leading-relaxed">
+                          {current.descricao}
+                        </p>
+                      </div>
+                      <a
+                        href={checkoutUrls.academy_stack}
+                        onClick={() => handleCheckout('academy_planilha_preview')}
+                        className="shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#16C469] hover:bg-[#13B05E] text-[#031B0E] font-extrabold text-sm tracking-tight shadow-[0_10px_30px_rgba(22,196,105,0.28)] transition-all"
+                      >
+                        Quero a Planilha + Formação
+                        <ArrowRight className="w-4 h-4" />
+                      </a>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* Selos de garantia técnica */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-white/[0.08] text-xs text-[#B7BECB]">
+                {[
+                  '12 abas 100% interligadas',
+                  'Fórmulas abertas e auditáveis',
+                  'Pronta para Reforma (IBS/CBS)',
+                  'Download vitalício em .xlsx',
+                ].map((badge) => (
+                  <div key={badge} className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-[#16C469] shrink-0" />
+                    <span>{badge}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* LIGHTBOX DE ZOOM DA PLANILHA */}
+      {lightboxOpen && (
+        <div
+          onClick={() => setLightboxOpen(false)}
+          className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-6xl w-full space-y-3"
+          >
+            <div className="flex items-center justify-between text-white">
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#F0CE99]">
+                  {PLANILHA_PREVIEWS[activePreviewIdx].aba}
+                </div>
+                <div className="text-sm sm:text-base font-bold">
+                  {PLANILHA_PREVIEWS[activePreviewIdx].titulo}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(false)}
+                className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+                aria-label="Fechar ampliação"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="rounded-xl overflow-hidden border border-white/20 bg-white shadow-2xl">
+              <img
+                src={PLANILHA_PREVIEWS[activePreviewIdx].img}
+                alt={PLANILHA_PREVIEWS[activePreviewIdx].titulo}
+                width={1280}
+                height={768}
+                className="w-full h-auto block"
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="academy-gold-line" />
 
