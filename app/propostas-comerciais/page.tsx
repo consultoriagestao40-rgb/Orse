@@ -1210,11 +1210,35 @@ export default function PropostasComerciaisDashboard() {
     );
   };
 
-  const activeCount = filteredDocs.length;
-  const approvedCount = filteredDocs.filter(
+  // Agrupa por FPV para os KPIs considerarem apenas 1 versão por proposta (ativa/aprovada ou última versão)
+  const latestDocsByFpv = (() => {
+    const byFpv = new Map<string, any[]>();
+    for (const d of filteredDocs) {
+      const key = String(d.propostaId || d.numeroFPV || d.id);
+      if (!byFpv.has(key)) byFpv.set(key, []);
+      byFpv.get(key)!.push(d);
+    }
+    const result: any[] = [];
+    for (const items of byFpv.values()) {
+      const isApproved = (d: any) =>
+        String(d.status || '').trim().toUpperCase().startsWith('APROVAD') || d.statusAssinatura === 'ASSINADO';
+      const sorted = [...items].sort((a, b) => {
+        const vDiff = Number(b.versaoFPV || 1) - Number(a.versaoFPV || 1);
+        if (vDiff !== 0) return vDiff;
+        return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+      });
+      // Prioriza a versão aprovada/ativa mais recente; se não houver, usa a última versão
+      const activeOrLatest = sorted.find(isApproved) || sorted[0];
+      if (activeOrLatest) result.push(activeOrLatest);
+    }
+    return result;
+  })();
+
+  const activeCount = latestDocsByFpv.length;
+  const approvedCount = latestDocsByFpv.filter(
     d => String(d.status || '').trim().toUpperCase().startsWith('APROVAD') || d.statusAssinatura === 'ASSINADO'
   ).length;
-  const totalValue = filteredDocs.reduce((acc, d) => acc + (d.valor || 0), 0);
+  const totalValue = latestDocsByFpv.reduce((acc, d) => acc + (d.valor || 0), 0);
 
   const handleCreate = async () => {
     if (!createModal.fpvId || !createModal.templateId || !createModal.empresaId) {
