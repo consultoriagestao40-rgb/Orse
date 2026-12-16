@@ -1127,7 +1127,7 @@ const Sidebar = () => {
     { icon: Target, label: 'Pipeline de Leads', href: '/leads', roles: ['ADMIN', 'MANAGER', 'USER'] },
     { icon: CheckSquare, label: 'Gestão de Tarefas', href: '/tasks', roles: ['ADMIN', 'MANAGER', 'USER'] },
     { icon: Mail, label: 'Gestão de E-mails', href: '/emails', roles: ['ADMIN', 'MANAGER', 'USER'] },
-    { icon: Home, label: 'Pipeline de FVP', href: '/pipeline', roles: ['ADMIN', 'MANAGER', 'USER'] },
+    { icon: Home, label: 'Pipeline de FPV', href: '/pipeline', roles: ['ADMIN', 'MANAGER', 'USER'] },
     { icon: Presentation, label: 'Proposta Comercial', href: '/propostas-comerciais', roles: ['ADMIN', 'MANAGER', 'USER'] },
     { icon: ClipboardList, label: 'Atas de Reunião', href: '/atas', roles: ['ADMIN', 'MANAGER', 'USER'] },
     { icon: ClipboardCheck, label: 'PIC Implantação', href: '/pic', roles: ['ADMIN', 'MANAGER', 'USER'] },

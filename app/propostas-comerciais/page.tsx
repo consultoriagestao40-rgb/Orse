@@ -5,7 +5,7 @@ import Sidebar from '@/components/Sidebar';
 import { 
   FileText, Plus, Search, Filter,
   LayoutList, LayoutGrid, UserSquare2,
-  Edit2, Trash2, ArrowRightLeft, X, Building2, Tag, Presentation, Printer, Share2, Eye, Palette, Loader2, TrendingUp, MessageCircle
+  Edit2, Trash2, ArrowRightLeft, X, Building2, Tag, Presentation, Printer, Share2, Eye, Palette, Loader2, TrendingUp, MessageCircle, ChevronRight, ChevronDown
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { transferirProposta, updateDocumentoStatusParam, createDocumentoStatus } from '@/app/propostas/actions';
@@ -148,6 +148,7 @@ export default function PropostasComerciaisDashboard() {
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [viewMode, setViewMode] = useState<ViewMode>('lista');
   const [viewModeMounted, setViewModeMounted] = useState(false);
+  const [expandedFpvs, setExpandedFpvs] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     const saved = localStorage.getItem('orse_proposta_view_mode');
@@ -1502,123 +1503,185 @@ export default function PropostasComerciaisDashboard() {
                     <tr><td colSpan={8} className="px-6 py-12 text-center text-slate-400">Carregando...</td></tr>
                   ) : filteredDocs.length === 0 ? (
                     <tr><td colSpan={8} className="px-6 py-12 text-center text-slate-400">Nenhuma proposta encontrada.</td></tr>
-                  ) : filteredDocs.map((doc) => (
-                    <tr key={doc.id} className="border-b border-slate-200 hover:bg-slate-50">
-                      <td className="px-2.5 py-3 lg:px-4">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <Tag size={14} className="text-slate-400 shrink-0" />
-                          <span className="font-mono font-bold text-slate-800 text-xs">{fmtRef(doc.numeroFPV, doc.versaoFPV || 1)}</span>
-                          <span
-                            className={`text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider border ${
-                              String(doc.tipoProposta || '').toUpperCase() === 'SPOT'
-                                ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                : 'bg-[#1B4D3E]/8 text-[#1B4D3E] border-[#1B4D3E]/20'
-                            }`}
+                  ) : (() => {
+                    const groupMap = new Map<string, any[]>();
+                    const groupOrder: string[] = [];
+                    for (const d of filteredDocs) {
+                      const key = String(d.propostaId || d.numeroFPV || d.id);
+                      if (!groupMap.has(key)) {
+                        groupMap.set(key, []);
+                        groupOrder.push(key);
+                      }
+                      groupMap.get(key)!.push(d);
+                    }
+
+                    const groups = groupOrder.map((key) => {
+                      const items = [...(groupMap.get(key) || [])].sort((a, b) => {
+                        const vDiff = Number(b.versaoFPV || 1) - Number(a.versaoFPV || 1);
+                        if (vDiff !== 0) return vDiff;
+                        return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+                      });
+                      return { key, latest: items[0], older: items.slice(1) };
+                    });
+
+                    const renderDocRow = (doc: any, opts: { groupKey?: string; olderCount?: number; isExpanded?: boolean; isChild?: boolean } = {}) => (
+                      <tr
+                        key={doc.id}
+                        className={`border-b border-slate-200 transition-colors ${
+                          opts.isChild ? 'bg-slate-50/90 hover:bg-slate-100/80' : 'hover:bg-slate-50'
+                        }`}
+                      >
+                        <td className={`px-2.5 py-3 lg:px-4 ${opts.isChild ? 'pl-8 lg:pl-10 border-l-2 border-l-[#1B4D3E]/40' : ''}`}>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            {!opts.isChild && (opts.olderCount || 0) > 0 && opts.groupKey ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedFpvs((prev) => ({ ...prev, [opts.groupKey!]: !prev[opts.groupKey!] }))
+                                }
+                                title={opts.isExpanded ? 'Recolher versões anteriores' : `Ver mais ${opts.olderCount} versão(ões) anterior(es)`}
+                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold border transition-colors cursor-pointer ${
+                                  opts.isExpanded
+                                    ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
+                                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300'
+                                }`}
+                              >
+                                {opts.isExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                                <span>{opts.isExpanded ? `${(opts.olderCount || 0) + 1} v.` : `+${opts.olderCount}`}</span>
+                              </button>
+                            ) : (
+                              <Tag size={14} className={opts.isChild ? 'text-slate-300 shrink-0' : 'text-slate-400 shrink-0'} />
+                            )}
+                            <span className={`font-mono font-bold text-xs ${opts.isChild ? 'text-slate-500' : 'text-slate-800'}`}>
+                              {fmtRef(doc.numeroFPV, doc.versaoFPV || 1)}
+                            </span>
+                            {opts.isChild && (
+                              <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-600 uppercase">
+                                Anterior
+                              </span>
+                            )}
+                            <span
+                              className={`text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider border ${
+                                String(doc.tipoProposta || '').toUpperCase() === 'SPOT'
+                                  ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                  : 'bg-[#1B4D3E]/8 text-[#1B4D3E] border-[#1B4D3E]/20'
+                              }`}
+                            >
+                              {String(doc.tipoProposta || '').toUpperCase() === 'SPOT' ? 'Spot' : 'Recorrente'}
+                            </span>
+                          </div>
+                        </td>
+                        <td className={`px-2.5 py-3 lg:px-4 font-semibold max-w-[140px] truncate ${opts.isChild ? 'text-slate-500' : 'text-slate-700'}`} title={doc.cliente}>{doc.cliente}</td>
+                        <td className="px-2.5 py-3 lg:px-4 text-slate-500 max-w-[130px] truncate" title={doc.empresa}>{doc.empresa}</td>
+                        <td className="px-2.5 py-3 lg:px-4">
+                          <div className="flex items-center gap-1.5">
+                            {doc.avatarUrl ? (
+                              <img 
+                                src={doc.avatarUrl} 
+                                alt={doc.usuario} 
+                                className="w-5 h-5 rounded-full object-cover border border-slate-200"
+                              />
+                            ) : (
+                              <div className="w-5 h-5 rounded-full bg-[#1B4D3E]/10 flex items-center justify-center text-[8px] font-black text-[#1B4D3E] uppercase border border-slate-200">
+                                {(doc.usuario || 'Sistema').split(' ').map((n: string) => n[0]).join('').substring(0, 2)}
+                              </div>
+                            )}
+                            <span className="text-slate-600 font-medium max-w-[110px] truncate" title={doc.usuario || 'Sistema'}>{doc.usuario || 'Sistema'}</span>
+                          </div>
+                        </td>
+                        <td className="px-2.5 py-3 lg:px-4 text-slate-500 font-mono text-xs">{doc.data}</td>
+                        <td className={`px-2.5 py-3 lg:px-4 font-bold text-right ${opts.isChild ? 'text-slate-500' : 'text-[#1B4D3E]'}`}>{fmt(doc.valor)}</td>
+                        <td className="px-2.5 py-3 lg:px-4 text-center">
+                          <select
+                            value={doc.status}
+                            onChange={async (e) => {
+                              const newStatus = e.target.value;
+                              setDocs(docs.map(d => d.id === doc.id ? { ...d, status: newStatus } : d));
+                              await updateDocumentoStatus(doc.id, newStatus);
+                            }}
+                            className={`text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wider border outline-none cursor-pointer ${getStatusStyle(doc.status)}`}
                           >
-                            {String(doc.tipoProposta || '').toUpperCase() === 'SPOT' ? 'Spot' : 'Recorrente'}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-2.5 py-3 lg:px-4 font-semibold text-slate-700 max-w-[140px] truncate" title={doc.cliente}>{doc.cliente}</td>
-                      <td className="px-2.5 py-3 lg:px-4 text-slate-500 max-w-[130px] truncate" title={doc.empresa}>{doc.empresa}</td>
-                      <td className="px-2.5 py-3 lg:px-4">
-                        <div className="flex items-center gap-1.5">
-                          {doc.avatarUrl ? (
-                            <img 
-                              src={doc.avatarUrl} 
-                              alt={doc.usuario} 
-                              className="w-5 h-5 rounded-full object-cover border border-slate-200"
-                            />
-                          ) : (
-                            <div className="w-5 h-5 rounded-full bg-[#1B4D3E]/10 flex items-center justify-center text-[8px] font-black text-[#1B4D3E] uppercase border border-slate-200">
-                              {(doc.usuario || 'Sistema').split(' ').map((n: string) => n[0]).join('').substring(0, 2)}
-                            </div>
-                          )}
-                          <span className="text-slate-600 font-medium max-w-[110px] truncate" title={doc.usuario || 'Sistema'}>{doc.usuario || 'Sistema'}</span>
-                        </div>
-                      </td>
-                      <td className="px-2.5 py-3 lg:px-4 text-slate-500 font-mono text-xs">{doc.data}</td>
-                      <td className="px-2.5 py-3 lg:px-4 font-bold text-[#1B4D3E] text-right">{fmt(doc.valor)}</td>
-                      <td className="px-2.5 py-3 lg:px-4 text-center">
-                        <select
-                          value={doc.status}
-                          onChange={async (e) => {
-                            const newStatus = e.target.value;
-                            setDocs(docs.map(d => d.id === doc.id ? { ...d, status: newStatus } : d));
-                            await updateDocumentoStatus(doc.id, newStatus);
-                          }}
-                          className={`text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wider border outline-none cursor-pointer ${getStatusStyle(doc.status)}`}
-                        >
-                          {statuses.map(s => <option key={s.nome} value={s.nome}>{s.nome}</option>)}
-                          {doc.status && !statuses.some(s => s.nome === doc.status) && (
-                            <option value={doc.status}>{doc.status}</option>
-                          )}
-                        </select>
-                      </td>
-                      <td className="px-2.5 py-3 lg:px-4 text-center w-[170px] min-w-[170px]">
-                        <div className="flex justify-center gap-2 flex-nowrap whitespace-nowrap">
-                          <button
-                            onClick={() => router.push(`/propostas-comerciais/${doc.id}`)}
-                            title="Editar proposta"
-                            className="text-amber-500 hover:text-amber-600 p-1 transition-colors"
-                          >
-                            <Edit2 size={16} />
-                          </button>
-                          <button
-                            onClick={() => window.open(`/propostas-comerciais/${doc.id}/print`, '_blank')}
-                            title="Gerar PDF"
-                            className="text-slate-500 hover:text-[#1B4D3E] p-1 transition-colors"
-                          >
-                            <Printer size={16} />
-                          </button>
-                           <button
-                             onClick={() => setActiveTrackingDoc(doc)}
-                             title="Ver Relatório de Acesso do Cliente"
-                             className="text-indigo-500 hover:text-indigo-700 p-1 transition-colors relative cursor-pointer"
-                           >
-                             <Eye size={16} />
-                             {doc.configApresentacao?.viewTracking?.history?.length > 0 && (
-                               <span className="absolute top-0 right-0 w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
-                             )}
-                           </button>
-                           <button
-                             onClick={(e) => handleQuickWhatsAppShare(e, doc)}
-                             title={
-                               doc.contatoWhatsApp
-                                 ? `Enviar no WhatsApp de ${doc.contatoNome || 'Contato'}: ${doc.contatoWhatsApp}`
-                                 : 'Enviar Proposta por WhatsApp'
-                             }
-                             className="w-6 h-6 rounded-full bg-[#25D366] hover:bg-[#1ebe5b] text-white inline-flex items-center justify-center shadow-xs hover:scale-110 transition-all cursor-pointer"
-                           >
-                             <WhatsAppIcon size={13} />
-                           </button>
-                           <button
-                             onClick={() => setActiveShareDoc(doc)}
-                             title="Configurar e Copiar Link"
-                             className="text-emerald-700 hover:text-[#1B4D3E] p-1 transition-colors cursor-pointer"
-                           >
-                             <Share2 size={16} />
-                           </button>
-                          <button onClick={() => {
-                            setCustomModal({
-                              isOpen: true,
-                              title: 'Excluir Proposta',
-                              message: 'Tem certeza que deseja excluir esta proposta comercial?',
-                              type: 'confirm',
-                              onConfirm: async () => {
-                                await deleteDocumentoProposta(doc.id);
-                                loadData();
-                              }
-                            });
-                          }}
-                          title="Excluir proposta"
-                          className="text-red-400 hover:text-red-600 p-1 transition-colors">
-                            <Trash2 size={16} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                            {statuses.map(s => <option key={s.nome} value={s.nome}>{s.nome}</option>)}
+                            {doc.status && !statuses.some(s => s.nome === doc.status) && (
+                              <option value={doc.status}>{doc.status}</option>
+                            )}
+                          </select>
+                        </td>
+                        <td className="px-2.5 py-3 lg:px-4 text-center w-[170px] min-w-[170px]">
+                          <div className="flex justify-center gap-2 flex-nowrap whitespace-nowrap">
+                            <button
+                              onClick={() => router.push(`/propostas-comerciais/${doc.id}`)}
+                              title="Editar proposta"
+                              className="text-amber-500 hover:text-amber-600 p-1 transition-colors"
+                            >
+                              <Edit2 size={16} />
+                            </button>
+                            <button
+                              onClick={() => window.open(`/propostas-comerciais/${doc.id}/print`, '_blank')}
+                              title="Gerar PDF"
+                              className="text-slate-500 hover:text-[#1B4D3E] p-1 transition-colors"
+                            >
+                              <Printer size={16} />
+                            </button>
+                             <button
+                               onClick={() => setActiveTrackingDoc(doc)}
+                               title="Ver Relatório de Acesso do Cliente"
+                               className="text-indigo-500 hover:text-indigo-700 p-1 transition-colors relative cursor-pointer"
+                             >
+                               <Eye size={16} />
+                               {doc.configApresentacao?.viewTracking?.history?.length > 0 && (
+                                 <span className="absolute top-0 right-0 w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
+                               )}
+                             </button>
+                             <button
+                               onClick={(e) => handleQuickWhatsAppShare(e, doc)}
+                               title={
+                                 doc.contatoWhatsApp
+                                   ? `Enviar no WhatsApp de ${doc.contatoNome || 'Contato'}: ${doc.contatoWhatsApp}`
+                                   : 'Enviar Proposta por WhatsApp'
+                               }
+                               className="w-6 h-6 rounded-full bg-[#25D366] hover:bg-[#1ebe5b] text-white inline-flex items-center justify-center shadow-xs hover:scale-110 transition-all cursor-pointer"
+                             >
+                               <WhatsAppIcon size={13} />
+                             </button>
+                             <button
+                               onClick={() => setActiveShareDoc(doc)}
+                               title="Configurar e Copiar Link"
+                               className="text-emerald-700 hover:text-[#1B4D3E] p-1 transition-colors cursor-pointer"
+                             >
+                               <Share2 size={16} />
+                             </button>
+                            <button onClick={() => {
+                              setCustomModal({
+                                isOpen: true,
+                                title: 'Excluir Proposta',
+                                message: 'Tem certeza que deseja excluir esta proposta comercial?',
+                                type: 'confirm',
+                                onConfirm: async () => {
+                                  await deleteDocumentoProposta(doc.id);
+                                  loadData();
+                                }
+                              });
+                            }}
+                            title="Excluir proposta"
+                            className="text-red-400 hover:text-red-600 p-1 transition-colors">
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+
+                    return groups.map(({ key, latest, older }) => {
+                      const isExpanded = Boolean(expandedFpvs[key]);
+                      return (
+                        <React.Fragment key={key}>
+                          {renderDocRow(latest, { groupKey: key, olderCount: older.length, isExpanded })}
+                          {isExpanded && older.map((oldDoc) => renderDocRow(oldDoc, { isChild: true }))}
+                        </React.Fragment>
+                      );
+                    });
+                  })()}
                 </tbody>
               </table>
             </div>
