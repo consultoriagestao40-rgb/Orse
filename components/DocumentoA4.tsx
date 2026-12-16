@@ -392,22 +392,34 @@ export default function DocumentoA4({ proposta, resultado, empresaEmissora, temp
   
   const detalheMateriais = proposta.insumos?.detalheMateriais || [];
   const detalheDescartaveis = proposta.insumos?.detalheDescartaveis || [];
+  const outrosCustosList = Array.isArray(proposta.insumos?.outrosCustos)
+    ? proposta.insumos.outrosCustos.filter((it: any) => Number(it?.valor) > 0)
+    : [];
+  const custoOutrosServicos = outrosCustosList.length > 0
+    ? outrosCustosList.reduce((acc: number, it: any) => acc + (Number(it.valor) || 0), 0)
+    : Number(proposta.insumos?.servicos || 0);
+
   const vMateriais = (detalheMateriais.length === 0 && (!proposta.insumos?.materiais || Number(proposta.insumos.materiais) === 0))
     ? 0
     : applyCascata(proposta.insumos?.materiais || 0);
   const vMaquinas = (detalheMaquinas.length === 0 && (!proposta.insumos?.maquinas || Number(proposta.insumos.maquinas) === 0))
     ? 0
     : applyCascata(isSpot ? totalMaquinasNaoLocadas : (proposta.insumos?.maquinas || 0));
+  const vLocacaoEquipamentos = (isSpot && totalMaquinasLocadas > 0)
+    ? applyCascata(totalMaquinasLocadas)
+    : 0;
   const vDescartaveis = (detalheDescartaveis.length === 0 && (!proposta.insumos?.descartaveis || Number(proposta.insumos.descartaveis) === 0))
     ? 0
     : applyCascata(proposta.insumos?.descartaveis || 0);
-  const vServicos = (detalheMaquinas.length === 0 && (!proposta.insumos?.servicos || Number(proposta.insumos.servicos) === 0))
-    ? 0
-    : applyCascata(isSpot ? totalMaquinasLocadas : (proposta.insumos?.servicos || 0));
+  const vServicos = custoOutrosServicos > 0
+    ? applyCascata(custoOutrosServicos)
+    : 0;
   
-  const totalInsumos = vMateriais + vMaquinas + vDescartaveis + vServicos;
+  const totalInsumos = vMateriais + vMaquinas + vLocacaoEquipamentos + vDescartaveis + vServicos;
   
-  const totalGeral = rawTotalEquipe + totalInsumos;
+  const somaCalculada = rawTotalEquipe + totalInsumos;
+  const faturamentoOficial = Number(resultado?.faturamentoBruto || 0);
+  const totalGeral = faturamentoOficial > 0 ? faturamentoOficial : somaCalculada;
 
   // Se rawTotalEquipe foi gravado englobando o faturamento bruto total, ajustamos totalEquipe = totalGeral - totalInsumos
   const isEquipeContendoFaturamentoTotal = totalGeral > 0 && totalInsumos > 0 && Math.abs(rawTotalEquipe - totalGeral) < 1.00;
@@ -494,11 +506,26 @@ export default function DocumentoA4({ proposta, resultado, empresaEmissora, temp
                   <td className="p-2 border-r border-slate-200 font-bold text-slate-800">Materiais Descartáveis</td>
                   <td className="p-2 text-right text-slate-700">{fmt(vDescartaveis)}</td>
                 </tr>
-                {vServicos > 0 && (
+                {vLocacaoEquipamentos > 0 && (
                   <tr className="bg-slate-50 border-b border-slate-200">
-                    <td className="p-2 border-r border-slate-200 font-bold text-slate-800">{isSpot ? "Equipamentos Locados" : (proposta.insumos?.servicosDescricao || "Serviços Terceirizados")}</td>
-                    <td className="p-2 text-right text-slate-700">{fmt(vServicos)}</td>
+                    <td className="p-2 border-r border-slate-200 font-bold text-slate-800">Equipamentos Locados</td>
+                    <td className="p-2 text-right text-slate-700">{fmt(vLocacaoEquipamentos)}</td>
                   </tr>
+                )}
+                {vServicos > 0 && (
+                  outrosCustosList.length > 0 ? (
+                    outrosCustosList.map((oc: any, ocIdx: number) => (
+                      <tr key={oc.id || `oc-${ocIdx}`} className={ocIdx % 2 === 0 ? "bg-white border-b border-slate-200" : "bg-slate-50 border-b border-slate-200"}>
+                        <td className="p-2 border-r border-slate-200 font-bold text-slate-800">{oc.descricao || "Outros Custos / Serviços Adicionais"}</td>
+                        <td className="p-2 text-right text-slate-700">{fmt(applyCascata(Number(oc.valor) || 0))}</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr className="bg-slate-50 border-b border-slate-200">
+                      <td className="p-2 border-r border-slate-200 font-bold text-slate-800">{proposta.insumos?.servicosDescricao || "Outros Custos / Serviços Adicionais"}</td>
+                      <td className="p-2 text-right text-slate-700">{fmt(vServicos)}</td>
+                    </tr>
+                  )
                 )}
               </tbody>
               <tfoot>

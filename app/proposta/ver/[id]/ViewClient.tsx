@@ -3360,6 +3360,17 @@ export default function ViewClient({ doc, fullProposta, isInternalUser = false }
                                   {fc(applyCascata(isSpot ? totalMaquinasLocadas : fullProposta.insumos?.servicos))}
                                 </td>
                               </tr>
+                              {isSpot && Number(fullProposta.insumos?.servicos || 0) > 0 && (
+                                <tr className="border-b border-slate-200 border-dotted hover:bg-slate-50/50 bg-white">
+                                  <td className="px-6 py-2.5 text-center font-bold text-slate-455">6</td>
+                                  <td className="px-6 py-2.5 font-bold text-slate-700 border-b border-slate-200">
+                                    {fullProposta.insumos?.servicosDescricao || 'Outros Custos / Serviços Adicionais'}
+                                  </td>
+                                  <td className="px-6 py-2.5 text-right font-black text-slate-800 bg-emerald-50/10">
+                                    {fc(applyCascata(fullProposta.insumos?.servicos))}
+                                  </td>
+                                </tr>
+                              )}
                             </tbody>
                             <tfoot>
                               <tr className="bg-[#0B2E24] text-white font-black text-[9.5px]">
@@ -3369,7 +3380,7 @@ export default function ViewClient({ doc, fullProposta, isInternalUser = false }
                                     Number(fullProposta.insumos?.materiais || 0) + 
                                     Number(isSpot ? (totalMaquinasNaoLocadas + totalMaquinasLocadas) : fullProposta.insumos?.maquinas || 0) + 
                                     Number(fullProposta.insumos?.descartaveis || 0) + 
-                                    Number(isSpot ? 0 : fullProposta.insumos?.servicos || 0)
+                                    Number(fullProposta.insumos?.servicos || 0)
                                   ))}
                                 </td>
                               </tr>

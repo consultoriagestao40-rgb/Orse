@@ -364,19 +364,7 @@ export async function createDocumentoProposta(propostaId: string, templateId: st
     const targetVersao = sortedVersoes[0]?.versao || 1;
     const valorTotal = sortedVersoes[0]?.precoVenda || 0;
 
-    // Impede gerar duas propostas comerciais para a mesma versão da FPV
-    const existingDocSameVersion = await prisma.documentoProposta.findFirst({
-      where: {
-        propostaId,
-        versaoFPV: targetVersao
-      }
-    });
-    if (existingDocSameVersion) {
-      const refStr = `FPV-${String(fpv.numero).padStart(3, '0')}-REV-${String(targetVersao).padStart(2, '0')}`;
-      throw new Error(
-        `Já existe uma Proposta Comercial gerada para a ${refStr}. Para gerar uma nova proposta mantendo o histórico das anteriores, salve uma Nova Versão (R${String(targetVersao + 1).padStart(2, '0')}) dentro da FPV.`
-      );
-    }
+    // Permite gerar nova proposta comercial mesmo quando já existe documento nesta versão (ex.: troca de template ou nova carta/proposta)
 
     // Busca o template e suas seções
     const template = await prisma.templatePropostaComercial.findUnique({

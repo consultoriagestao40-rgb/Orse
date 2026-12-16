@@ -2197,14 +2197,14 @@ export default function PropostasComerciaisDashboard() {
                           d => d.propostaId === f.id && Number(d.versaoFPV || 1) === fVersao
                         );
                         return (
-                          <option key={f.id} value={f.id} disabled={jaPossuiNestaVersao}>
-                            #{f.numero}-R{String(fVersao).padStart(2, '0')} - {f.cliente} ({fmt(f.valor)}){jaPossuiNestaVersao ? ' — [Já possui proposta nesta revisão]' : ''}
+                          <option key={f.id} value={f.id}>
+                            #{f.numero}-R{String(fVersao).padStart(2, '0')} - {f.cliente} ({fmt(f.valor)}){jaPossuiNestaVersao ? ' · [já possui proposta]' : ''}
                           </option>
                         );
                       })}
                     </select>
                     <p className="text-[11px] text-slate-400 mt-1">
-                      Cada revisão de FPV permite apenas 1 proposta comercial. Ao salvar uma <strong>Nova Versão (R02, R03...)</strong> na FPV, uma nova proposta comercial é gerada automaticamente mantendo o histórico.
+                      Você pode gerar uma nova proposta com qualquer template mantendo o histórico das anteriores.
                     </p>
                   </div>
 
