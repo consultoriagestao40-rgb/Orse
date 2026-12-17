@@ -1049,89 +1049,87 @@ export default function FpvPdfDocument({
                 return divTrib > 0 ? v / divTrib : v;
               };
 
-              const order: string[] = [];
-              const map = new Map<string, { qtd: number; mo: number; mat: number; maq: number; desc: number }>();
-              const getU = (name: string) => {
-                if (!map.has(name)) {
-                  map.set(name, { qtd: 0, mo: 0, mat: 0, maq: 0, desc: 0 });
-                  order.push(name);
-                }
-                return map.get(name)!;
-              };
-
-              let gQtd = 0, gMo = 0, gMat = 0, gMaq = 0, gDesc = 0;
-              (proposta.equipe || []).forEach((p: any) => {
-                const it = resultado?.items?.find((x: any) => x.id === p.id);
-                const pv = Number(it?.precoVenda || 0);
-                const qty = Number(p.quantidade || 1);
-                const ident = String(p.identificacao || '').trim();
-                if (ident) {
-                  const r = getU(ident);
-                  r.qtd += qty;
-                  r.mo += pv;
-                } else {
-                  gQtd += qty;
-                  gMo += pv;
-                }
-              });
+              const matMap = new Map<string, number>();
+              const maqMap = new Map<string, number>();
+              const descMap = new Map<string, number>();
+              let gMat = 0, gMaq = 0, gDesc = 0;
 
               (proposta.insumos?.detalheMateriais || []).forEach((it: any) => {
                 const v = cascata(Number(it.custoMensal || 0));
                 const u = String(it.unidadeVinculada || '').trim();
-                if (u) getU(u).mat += v; else gMat += v;
+                if (u) matMap.set(u, (matMap.get(u) || 0) + v); else gMat += v;
               });
               (proposta.insumos?.detalheMaquinas || []).forEach((it: any) => {
                 const v = cascata(Number(it.custoMensal || 0));
                 const u = String(it.unidadeVinculada || '').trim();
-                if (u) getU(u).maq += v; else gMaq += v;
+                if (u) maqMap.set(u, (maqMap.get(u) || 0) + v); else gMaq += v;
               });
               (proposta.insumos?.detalheDescartaveis || []).forEach((it: any) => {
                 const v = cascata(Number(it.custoMensal || 0));
                 const u = String(it.unidadeVinculada || '').trim();
-                if (u) getU(u).desc += v; else gDesc += v;
+                if (u) descMap.set(u, (descMap.get(u) || 0) + v); else gDesc += v;
               });
 
-              const gTotal = gMo + gMat + gMaq + gDesc;
+              const consumed = new Set<string>();
+              const rows = (proposta.equipe || []).map((p: any, idx: number) => {
+                const it = resultado?.items?.find((x: any) => x.id === p.id);
+                const mo = Number(it?.precoVenda || 0);
+                const qty = Number(p.quantidade || 1);
+                const ident = String(p.identificacao || '').trim();
+                let mat = 0, maq = 0, desc = 0;
+                if (ident && !consumed.has(ident)) {
+                  consumed.add(ident);
+                  mat = matMap.get(ident) || 0;
+                  maq = maqMap.get(ident) || 0;
+                  desc = descMap.get(ident) || 0;
+                }
+                return { key: p.id || idx, nomeCargo: p.nomeCargo, ident, escala: p.escala || '—', qty, mo, mat, maq, desc };
+              });
+
+              for (const [u, v] of matMap.entries()) if (!consumed.has(u)) gMat += v;
+              for (const [u, v] of maqMap.entries()) if (!consumed.has(u)) gMaq += v;
+              for (const [u, v] of descMap.entries()) if (!consumed.has(u)) gDesc += v;
+              const gTotal = gMat + gMaq + gDesc;
 
               return (
                 <div className="mt-2 border border-slate-200 rounded overflow-hidden">
                   <div className="bg-slate-800 text-white px-2 py-1 text-[8px] font-black uppercase tracking-wider">
-                    Resumo Consolidado por Identificação (Preço de Venda Final)
+                    Resumo Consolidado por Posto / Identificação (Preço de Venda Final)
                   </div>
                   <table className="w-full text-left border-collapse text-[8px]">
                     <thead>
                       <tr className="bg-slate-100 font-bold text-slate-700 border-b border-slate-200">
+                        <th className="py-0.5 px-1.5">Função</th>
                         <th className="py-0.5 px-1.5">Identificação</th>
-                        <th className="py-0.5 px-1.5 text-center w-10">Qtd</th>
+                        <th className="py-0.5 px-1.5">Escala</th>
+                        <th className="py-0.5 px-1.5 text-center w-8">Qtd</th>
                         <th className="py-0.5 px-1.5 text-right">Mão de Obra</th>
                         <th className="py-0.5 px-1.5 text-right">Materiais</th>
                         <th className="py-0.5 px-1.5 text-right">Máquinas</th>
-                        <th className="py-0.5 px-1.5 text-right">Descartáveis</th>
+                        <th className="py-0.5 px-1.5 text-right">Descart.</th>
                         <th className="py-0.5 px-1.5 text-right">Total</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {order.map((u) => {
-                        const r = map.get(u)!;
-                        return (
-                          <tr key={u}>
-                            <td className="py-0.5 px-1.5 font-bold text-slate-800">{u}</td>
-                            <td className="py-0.5 px-1.5 text-center font-bold">{r.qtd || '—'}</td>
-                            <td className="py-0.5 px-1.5 text-right">{formatCurrency(r.mo)}</td>
-                            <td className="py-0.5 px-1.5 text-right">{formatCurrency(r.mat)}</td>
-                            <td className="py-0.5 px-1.5 text-right">{formatCurrency(r.maq)}</td>
-                            <td className="py-0.5 px-1.5 text-right">{formatCurrency(r.desc)}</td>
-                            <td className="py-0.5 px-1.5 text-right font-black text-slate-900 bg-emerald-50/30">
-                              {formatCurrency(r.mo + r.mat + r.maq + r.desc)}
-                            </td>
-                          </tr>
-                        );
-                      })}
+                      {rows.map((r: any) => (
+                        <tr key={r.key}>
+                          <td className="py-0.5 px-1.5 font-semibold text-slate-800">{r.nomeCargo}</td>
+                          <td className="py-0.5 px-1.5 font-medium text-slate-700">{r.ident || '—'}</td>
+                          <td className="py-0.5 px-1.5 text-slate-600">{r.escala}</td>
+                          <td className="py-0.5 px-1.5 text-center font-bold">{r.qty}</td>
+                          <td className="py-0.5 px-1.5 text-right">{formatCurrency(r.mo)}</td>
+                          <td className="py-0.5 px-1.5 text-right">{formatCurrency(r.mat)}</td>
+                          <td className="py-0.5 px-1.5 text-right">{formatCurrency(r.maq)}</td>
+                          <td className="py-0.5 px-1.5 text-right">{formatCurrency(r.desc)}</td>
+                          <td className="py-0.5 px-1.5 text-right font-black text-slate-900 bg-emerald-50/30">
+                            {formatCurrency(r.mo + r.mat + r.maq + r.desc)}
+                          </td>
+                        </tr>
+                      ))}
                       {gTotal > 0.01 && (
                         <tr className="bg-amber-50/40">
-                          <td className="py-0.5 px-1.5 italic text-slate-600">Itens Globais (Todo o Contrato)</td>
-                          <td className="py-0.5 px-1.5 text-center">{gQtd || '—'}</td>
-                          <td className="py-0.5 px-1.5 text-right">{formatCurrency(gMo)}</td>
+                          <td colSpan={4} className="py-0.5 px-1.5 italic text-slate-600">Itens Globais (Sem vínculo)</td>
+                          <td className="py-0.5 px-1.5 text-right">—</td>
                           <td className="py-0.5 px-1.5 text-right">{formatCurrency(gMat)}</td>
                           <td className="py-0.5 px-1.5 text-right">{formatCurrency(gMaq)}</td>
                           <td className="py-0.5 px-1.5 text-right">{formatCurrency(gDesc)}</td>

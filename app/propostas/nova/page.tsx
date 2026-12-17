@@ -254,6 +254,7 @@ function PropostaEditor() {
     }
   }, []);
   const [viewMode, setViewMode] = useState<'slide' | 'document' | 'carta'>('document');
+  const [resumoViewMode, setResumoViewMode] = useState<'separada' | 'consolidada'>('separada');
   const [loadingIaObjeto, setLoadingIaObjeto] = useState(false);
   const [backupObjetoAntesIa, setBackupObjetoAntesIa] = useState<string | null>(null);
   const [erroIaObjeto, setErroIaObjeto] = useState<string | null>(null);
@@ -1791,13 +1792,16 @@ function PropostaEditor() {
 
     let newList: any[];
     if (targetRowId) {
+      let matched = false;
       newList = current.map((x: any) => {
-        if (x.id === targetRowId) {
+        if (!matched && x.id === targetRowId) {
+          matched = true;
           const qty = Number(x.quantidade) || 1;
           const vu = Number(x.vidaUtil) || 1;
           return {
             ...x,
-            id: produto.id || x.id,
+            id: x.id || `ins_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+            produtoId: produto.id || x.produtoId,
             codigo: produto.codigo ?? '-',
             descricao: produto.descricao || '',
             unidade: produto.unidade || 'UN',
@@ -1810,35 +1814,21 @@ function PropostaEditor() {
         return x;
       });
     } else {
-      const existingIdx = current.findIndex((x: any) => x.id === produto.id);
-      if (existingIdx >= 0) {
-        newList = current.map((x: any, idx: number) => {
-          if (idx === existingIdx) {
-            const qty = Number(x.quantidade) || 1;
-            const vu = Number(x.vidaUtil) || 1;
-            return {
-              ...x,
-              precoUnitario: effectivePrice,
-              custoMensal: (qty * effectivePrice) / vu
-            };
-          }
-          return x;
-        });
-      } else {
-        newList = [
-          ...current,
-          {
-            id: produto.id,
-            codigo: produto.codigo,
-            descricao: produto.descricao,
-            unidade: produto.unidade || 'UN',
-            precoUnitario: effectivePrice,
-            quantidade: 1,
-            vidaUtil: 1,
-            custoMensal: effectivePrice
-          }
-        ];
-      }
+      newList = [
+        ...current,
+        {
+          id: `ins_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          produtoId: produto.id,
+          codigo: produto.codigo,
+          descricao: produto.descricao,
+          unidade: produto.unidade || 'UN',
+          precoUnitario: effectivePrice,
+          quantidade: 1,
+          vidaUtil: 1,
+          custoMensal: effectivePrice,
+          unidadeVinculada: ''
+        }
+      ];
     }
 
     const total = newList.reduce((acc: number, x: any) => acc + (Number(x.custoMensal) || 0), 0);
@@ -1873,15 +1863,16 @@ function PropostaEditor() {
 
   const addInsumoItem = (tipo: 'detalheMateriais' | 'detalheMaquinas' | 'detalheDescartaveis', produto: any) => {
     const current = proposta.insumos[tipo] || [];
-    if (current.find((x: any) => x.id === produto.id)) return;
     const newItem = {
-      id: produto.id,
+      id: `ins_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      produtoId: produto.id,
       codigo: produto.codigo,
       descricao: produto.descricao,
       precoUnitario: produto.precoUnitario,
       quantidade: 1,
       vidaUtil: 1,
-      custoMensal: produto.precoUnitario
+      custoMensal: produto.precoUnitario,
+      unidadeVinculada: ''
     };
     const newList = [...current, newItem];
     const total = newList.reduce((acc, x) => acc + x.custoMensal, 0);
@@ -1896,9 +1887,12 @@ function PropostaEditor() {
     });
   };
 
-  const removeInsumoItem = (tipo: 'detalheMateriais' | 'detalheMaquinas' | 'detalheDescartaveis', id: string) => {
-    const newList = (proposta.insumos[tipo] || []).filter((x: any) => x.id !== id);
-    const total = newList.reduce((acc: number, x: any) => acc + x.custoMensal, 0);
+  const removeInsumoItem = (tipo: 'detalheMateriais' | 'detalheMaquinas' | 'detalheDescartaveis', id: string, rowIdx?: number) => {
+    const current = proposta.insumos[tipo] || [];
+    const newList = rowIdx !== undefined
+      ? current.filter((_: any, idx: number) => idx !== rowIdx)
+      : current.filter((x: any) => x.id !== id);
+    const total = newList.reduce((acc: number, x: any) => acc + (Number(x.custoMensal) || 0), 0);
     const tipoTotal = tipo.replace('detalhe', '').toLowerCase();
     setProposta({
       ...proposta,
@@ -1910,16 +1904,25 @@ function PropostaEditor() {
     });
   };
 
-  const updateInsumoItem = (tipo: 'detalheMateriais' | 'detalheMaquinas' | 'detalheDescartaveis', id: string, field: string, value: any) => {
-    const newList = (proposta.insumos[tipo] || []).map((x: any) => {
-      if (x.id === id) {
-        const updated = { ...x, [field]: value };
-        updated.custoMensal = (updated.quantidade * updated.precoUnitario) / (updated.vidaUtil || 1);
+  const updateInsumoItem = (tipo: 'detalheMateriais' | 'detalheMaquinas' | 'detalheDescartaveis', id: string, field: string, value: any, rowIdx?: number) => {
+    const seenIds = new Set<string>();
+    const newList = (proposta.insumos[tipo] || []).map((x: any, idx: number) => {
+      // Garante que linhas antigas salvas com IDs duplicados passem a ter IDs únicos independentes
+      let safeId = x.id;
+      if (!safeId || seenIds.has(safeId)) {
+        safeId = `ins_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`;
+      }
+      seenIds.add(safeId);
+
+      const isTarget = rowIdx !== undefined ? idx === rowIdx : x.id === id;
+      if (isTarget) {
+        const updated = { ...x, id: safeId, [field]: value };
+        updated.custoMensal = (Number(updated.quantidade || 0) * Number(updated.precoUnitario || 0)) / (Number(updated.vidaUtil) || 1);
         return updated;
       }
-      return x;
+      return safeId !== x.id ? { ...x, id: safeId } : x;
     });
-    const total = newList.reduce((acc: number, x: any) => acc + x.custoMensal, 0);
+    const total = newList.reduce((acc: number, x: any) => acc + (Number(x.custoMensal) || 0), 0);
     const tipoTotal = tipo.replace('detalhe', '').toLowerCase();
     setProposta({
       ...proposta,
@@ -3420,8 +3423,8 @@ function PropostaEditor() {
                       .filter(Boolean)
                   )
                 );
-                return itens.map((item: any) => (
-                <tr key={item.id} className="border-b border-slate-200 hover:bg-slate-50">
+                return itens.map((item: any, idx: number) => (
+                <tr key={`${item.id}-${idx}`} className="border-b border-slate-200 hover:bg-slate-50">
                   <td className="px-4 py-2.5 font-mono text-xs text-slate-500 font-bold">{item.codigo || '-'}</td>
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-2">
@@ -3430,7 +3433,7 @@ function PropostaEditor() {
                         placeholder="Clique na lupa 🔍 ao lado para selecionar ou digite a descrição..."
                         className="flex-1 bg-white text-slate-800 border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-semibold outline-none focus:border-[#1B4D3E] focus:ring-1 focus:ring-[#1B4D3E]"
                         value={item.descricao || ''}
-                        onChange={(e) => updateInsumoItem(tipo, item.id, 'descricao', e.target.value)}
+                        onChange={(e) => updateInsumoItem(tipo, item.id, 'descricao', e.target.value, idx)}
                       />
                       <button
                         type="button"
@@ -3446,7 +3449,7 @@ function PropostaEditor() {
                   <td className="px-4 py-2.5">
                     <select
                       value={item.unidadeVinculada || ''}
-                      onChange={(e) => updateInsumoItem(tipo, item.id, 'unidadeVinculada', e.target.value)}
+                      onChange={(e) => updateInsumoItem(tipo, item.id, 'unidadeVinculada', e.target.value, idx)}
                       title="Vincule este item a uma Identificação/Unidade específica ou deixe Global"
                       className={`w-full px-2.5 py-1.5 rounded-lg border text-xs font-semibold outline-none focus:border-[#1B4D3E] ${
                         item.unidadeVinculada
@@ -3470,7 +3473,7 @@ function PropostaEditor() {
                         step="0.01"
                         className="w-28 bg-white text-slate-800 border border-slate-300 rounded px-2 py-1 text-right font-bold outline-none focus:border-[#1B4D3E]"
                         value={item.precoUnitario}
-                        onChange={(e) => updateInsumoItem(tipo, item.id, 'precoUnitario', (e.target.value === '' ? '' : Number(e.target.value)))}
+                        onChange={(e) => updateInsumoItem(tipo, item.id, 'precoUnitario', (e.target.value === '' ? '' : Number(e.target.value)), idx)}
                       />
                       <button
                         type="button"
@@ -3493,7 +3496,7 @@ function PropostaEditor() {
                       type="number" 
                       className="bg-white text-slate-800 border border-slate-300 rounded px-2 py-1 text-center font-bold outline-none focus:border-[#1B4D3E] mx-auto block"
                       value={item.quantidade}
-                      onChange={(e) => updateInsumoItem(tipo, item.id, 'quantidade', (e.target.value === '' ? '' : Number(e.target.value)))}
+                      onChange={(e) => updateInsumoItem(tipo, item.id, 'quantidade', (e.target.value === '' ? '' : Number(e.target.value)), idx)}
                       style={{ width: `${Math.max(3, String(item.quantidade || '').length) + 3}ch`, minWidth: '60px' }}
                     />
                   </td>
@@ -3502,7 +3505,7 @@ function PropostaEditor() {
                       type="number" 
                       className="bg-white text-slate-800 border border-slate-300 rounded px-2 py-1 text-center font-bold outline-none focus:border-[#1B4D3E] mx-auto block"
                       value={item.vidaUtil}
-                      onChange={(e) => updateInsumoItem(tipo, item.id, 'vidaUtil', (e.target.value === '' ? '' : Number(e.target.value)))}
+                      onChange={(e) => updateInsumoItem(tipo, item.id, 'vidaUtil', (e.target.value === '' ? '' : Number(e.target.value)), idx)}
                       style={{ width: `${Math.max(3, String(item.vidaUtil || '').length) + 3}ch`, minWidth: '60px' }}
                     />
                   </td>
@@ -3510,7 +3513,7 @@ function PropostaEditor() {
                     {formatCurrency(item.custoMensal)}
                   </td>
                   <td className="px-4 py-2.5 text-center">
-                    <button onClick={() => removeInsumoItem(tipo, item.id)} className="text-slate-400 hover:text-red-600 transition-colors cursor-pointer">
+                    <button onClick={() => removeInsumoItem(tipo, item.id, idx)} className="text-slate-400 hover:text-red-600 transition-colors cursor-pointer">
                       <Trash2 size={16} />
                     </button>
                   </td>
@@ -5762,6 +5765,210 @@ function PropostaEditor() {
                return (
                 <div className="space-y-6">
 
+                  {/* SELETOR DE VISÃO DO RESUMO (VISÃO 01 SEPARADA vs VISÃO 02 CONSOLIDADA) */}
+                  <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+                    <div className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                      Formato do Resumo da Proposta:
+                    </div>
+                    <div className="inline-flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200">
+                      <button
+                        type="button"
+                        onClick={() => setResumoViewMode('separada')}
+                        className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${
+                          resumoViewMode === 'separada'
+                            ? 'bg-[#1B4D3E] text-white shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        Visão 01 · Separada (Mão de Obra + Insumos)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setResumoViewMode('consolidada')}
+                        className={`px-3.5 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${
+                          resumoViewMode === 'consolidada'
+                            ? 'bg-[#1B4D3E] text-white shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        Visão 02 · Consolidada (Tudo Incluso por Posto)
+                      </button>
+                    </div>
+                  </div>
+
+                  {resumoViewMode === 'consolidada' ? (() => {
+                    const matByUnit = new Map<string, number>();
+                    const maqByUnit = new Map<string, number>();
+                    const descByUnit = new Map<string, number>();
+                    let globalMat = 0;
+                    let globalMaq = 0;
+                    let globalDesc = 0;
+
+                    const detMat = Array.isArray(proposta.insumos?.detalheMateriais) ? proposta.insumos.detalheMateriais : [];
+                    if (detMat.length > 0) {
+                      detMat.forEach((it: any) => {
+                        const v = applyCascata(Number(it.custoMensal || 0));
+                        const u = String(it.unidadeVinculada || '').trim();
+                        if (u) matByUnit.set(u, (matByUnit.get(u) || 0) + v);
+                        else globalMat += v;
+                      });
+                    } else if (Number(proposta.insumos?.materiais || 0) > 0) {
+                      globalMat += applyCascata(Number(proposta.insumos.materiais));
+                    }
+
+                    const detMaq = Array.isArray(proposta.insumos?.detalheMaquinas) ? proposta.insumos.detalheMaquinas : [];
+                    if (detMaq.length > 0) {
+                      detMaq.forEach((it: any) => {
+                        const v = applyCascata(Number(it.custoMensal || 0));
+                        const u = String(it.unidadeVinculada || '').trim();
+                        if (u) maqByUnit.set(u, (maqByUnit.get(u) || 0) + v);
+                        else globalMaq += v;
+                      });
+                    } else if (Number(proposta.insumos?.maquinas || 0) > 0) {
+                      globalMaq += applyCascata(Number(proposta.insumos.maquinas));
+                    }
+
+                    const detDesc = Array.isArray(proposta.insumos?.detalheDescartaveis) ? proposta.insumos.detalheDescartaveis : [];
+                    if (detDesc.length > 0) {
+                      detDesc.forEach((it: any) => {
+                        const v = applyCascata(Number(it.custoMensal || 0));
+                        const u = String(it.unidadeVinculada || '').trim();
+                        if (u) descByUnit.set(u, (descByUnit.get(u) || 0) + v);
+                        else globalDesc += v;
+                      });
+                    } else if (Number(proposta.insumos?.descartaveis || 0) > 0) {
+                      globalDesc += applyCascata(Number(proposta.insumos.descartaveis));
+                    }
+
+                    const outrosCustosVal = applyCascata(
+                      Array.isArray(proposta.insumos?.outrosCustos) && proposta.insumos.outrosCustos.length > 0
+                        ? proposta.insumos.outrosCustos.reduce((acc: number, c: any) => acc + (Number(c.valor) || 0), 0)
+                        : Number(proposta.insumos?.servicos || 0)
+                    );
+
+                    // Garante que insumos vinculados a uma Identificação entrem 1 única vez (sem duplicar se houver 2 postos na mesma unidade)
+                    const consumedUnits = new Set<string>();
+                    const rows = (proposta.equipe || []).map((p: any, idx: number) => {
+                      const itemRes = resultado?.items?.find((x: any) => x.id === p.id);
+                      const maoDeObra = Number(itemRes?.precoVenda || 0);
+                      const isSpotItem = isSpot || p.tipoItem === 'SPOT';
+                      const qty = isSpotItem ? Number(p.quantidadeDemanda ?? p.quantidade ?? 1) : Number(p.quantidade || 1);
+                      const ident = String(p.identificacao || '').trim();
+
+                      let mat = 0;
+                      let maq = 0;
+                      let desc = 0;
+                      if (ident && !consumedUnits.has(ident)) {
+                        consumedUnits.add(ident);
+                        mat = matByUnit.get(ident) || 0;
+                        maq = maqByUnit.get(ident) || 0;
+                        desc = descByUnit.get(ident) || 0;
+                      }
+                      return {
+                        id: p.id || idx,
+                        idx,
+                        nomeCargo: p.nomeCargo,
+                        identificacao: ident,
+                        escala: p.escala || '—',
+                        qty,
+                        unidadeMedida: p.unidadeMedida === 'MES' ? 'MÊS' : (p.unidadeMedida || 'DIA'),
+                        maoDeObra,
+                        mat,
+                        maq,
+                        desc,
+                        total: maoDeObra + mat + maq + desc,
+                      };
+                    });
+
+                    // Qualquer insumo vinculado a uma unidade que não está mais na equipe cai em Globais para não sumir do total
+                    for (const [u, v] of matByUnit.entries()) if (!consumedUnits.has(u)) globalMat += v;
+                    for (const [u, v] of maqByUnit.entries()) if (!consumedUnits.has(u)) globalMaq += v;
+                    for (const [u, v] of descByUnit.entries()) if (!consumedUnits.has(u)) globalDesc += v;
+
+                    const globalTotal = globalMat + globalMaq + globalDesc + outrosCustosVal;
+
+                    return (
+                      <div className="bg-white border border-slate-300 rounded-md shadow-sm overflow-hidden">
+                        <div className="bg-[#1B4D3E] px-6 py-3 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <UserCheck size={16} className="text-emerald-300" />
+                            <h2 className="text-xs font-black text-white uppercase tracking-widest">
+                              Resumo Consolidado — Mão de Obra + Materiais + Equipamentos por Posto / Identificação
+                            </h2>
+                          </div>
+                          <span className="text-[10px] font-bold text-emerald-200 uppercase">Preço de Venda Final</span>
+                        </div>
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left border-collapse text-xs text-slate-800">
+                            <thead>
+                              <tr className="bg-[#1B4D3E] text-white text-[10px] font-bold uppercase tracking-wider">
+                                <th className="px-3 py-2 w-10 text-center">Item</th>
+                                <th className="px-3 py-2">Descrição — Mão de Obra</th>
+                                <th className="px-3 py-2">Identificação</th>
+                                <th className="px-3 py-2">Escala</th>
+                                <th className="px-3 py-2 text-center">Qtd.</th>
+                                {isSpot && <th className="px-3 py-2 text-center">Unidade</th>}
+                                <th className="px-3 py-2 text-right">Mão de Obra</th>
+                                <th className="px-3 py-2 text-right">Materiais</th>
+                                <th className="px-3 py-2 text-right">Máquinas</th>
+                                <th className="px-3 py-2 text-right">Descartáveis</th>
+                                <th className="px-3 py-2 text-right">Total</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {rows.length === 0 ? (
+                                <tr>
+                                  <td colSpan={isSpot ? 11 : 10} className="px-6 py-8 text-center text-slate-400 italic">
+                                    Nenhum colaborador no Quadro de Equipe (Aba 4).
+                                  </td>
+                                </tr>
+                              ) : (
+                                rows.map((r: any) => (
+                                  <tr key={r.id} className={`border-b border-slate-200 ${r.idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}`}>
+                                    <td className="px-3 py-2 text-center font-bold text-slate-500">{r.idx + 1}</td>
+                                    <td className="px-3 py-2 font-semibold text-slate-800">{r.nomeCargo}</td>
+                                    <td className="px-3 py-2 font-medium text-slate-700">{r.identificacao || '—'}</td>
+                                    <td className="px-3 py-2 font-medium text-slate-700">{r.escala}</td>
+                                    <td className="px-3 py-2 text-center font-bold text-slate-800">{r.qty}</td>
+                                    {isSpot && <td className="px-3 py-2 text-center uppercase font-bold text-slate-600">{r.unidadeMedida}</td>}
+                                    <td className="px-3 py-2 text-right text-slate-700">{fc(r.maoDeObra)}</td>
+                                    <td className="px-3 py-2 text-right text-slate-700">{fc(r.mat)}</td>
+                                    <td className="px-3 py-2 text-right text-slate-700">{fc(r.maq)}</td>
+                                    <td className="px-3 py-2 text-right text-slate-700">{fc(r.desc)}</td>
+                                    <td className="px-3 py-2 text-right font-black bg-emerald-50 text-emerald-800">{fc(r.total)}</td>
+                                  </tr>
+                                ))
+                              )}
+                              {globalTotal > 0.01 && (
+                                <tr className="border-b border-slate-200 bg-amber-50/40">
+                                  <td className="px-3 py-2 text-center font-bold text-slate-400">—</td>
+                                  <td colSpan={isSpot ? 5 : 4} className="px-3 py-2 font-semibold text-slate-600 italic">
+                                    Itens Globais (Sem vínculo de unidade){outrosCustosVal > 0 ? ' + Outros Custos' : ''}
+                                  </td>
+                                  <td className="px-3 py-2 text-right text-slate-500">—</td>
+                                  <td className="px-3 py-2 text-right text-slate-700">{fc(globalMat + outrosCustosVal)}</td>
+                                  <td className="px-3 py-2 text-right text-slate-700">{fc(globalMaq)}</td>
+                                  <td className="px-3 py-2 text-right text-slate-700">{fc(globalDesc)}</td>
+                                  <td className="px-3 py-2 text-right font-bold text-slate-800 bg-amber-50">{fc(globalTotal)}</td>
+                                </tr>
+                              )}
+                            </tbody>
+                            <tfoot>
+                              <tr className="bg-[#1B4D3E] text-white font-black">
+                                <td colSpan={isSpot ? 10 : 9} className="px-3 py-2.5 text-right uppercase tracking-wider text-xs">
+                                  Total Geral Consolidado (Preço de Venda Final)
+                                </td>
+                                <td className="px-3 py-2.5 text-right text-white !text-white">
+                                  {fc(resultado?.faturamentoBruto || 0)}
+                                </td>
+                              </tr>
+                            </tfoot>
+                          </table>
+                        </div>
+                      </div>
+                    );
+                  })() : (
+                  <>
                   {/* BLOCO 1: MÃO DE OBRA */}
                   <div className="bg-white border border-slate-300 rounded-md shadow-sm overflow-hidden">
                     <div className="bg-[#1B4D3E] px-6 py-3 flex items-center gap-2">
@@ -5907,171 +6114,8 @@ function PropostaEditor() {
                       </table>
                     </div>
                   </div>
-
-                  {/* BLOCO 3: RESUMO CONSOLIDADO POR IDENTIFICAÇÃO / UNIDADE */}
-                  {(() => {
-                    const unidadesOrder: string[] = [];
-                    const unitMap = new Map<string, { qtd: number; maoDeObra: number; materiais: number; maquinas: number; descartaveis: number }>();
-                    const ensureUnit = (name: string) => {
-                      if (!unitMap.has(name)) {
-                        unitMap.set(name, { qtd: 0, maoDeObra: 0, materiais: 0, maquinas: 0, descartaveis: 0 });
-                        unidadesOrder.push(name);
-                      }
-                      return unitMap.get(name)!;
-                    };
-
-                    const hasAnyIdentificacao = (proposta.equipe || []).some((p: any) => String(p.identificacao || '').trim() !== '');
-                    if (!hasAnyIdentificacao) return null;
-
-                    let globalMaoDeObra = 0;
-                    let globalQtd = 0;
-                    (proposta.equipe || []).forEach((p: any) => {
-                      const itemRes = resultado?.items?.find((x: any) => x.id === p.id);
-                      const pv = Number(itemRes?.precoVenda || 0);
-                      const isSpotItem = isSpot || p.tipoItem === 'SPOT';
-                      const qty = isSpotItem ? Number(p.quantidadeDemanda ?? p.quantidade ?? 1) : Number(p.quantidade || 1);
-                      const ident = String(p.identificacao || '').trim();
-                      if (ident) {
-                        const row = ensureUnit(ident);
-                        row.qtd += qty;
-                        row.maoDeObra += pv;
-                      } else {
-                        globalQtd += qty;
-                        globalMaoDeObra += pv;
-                      }
-                    });
-
-                    let globalMat = 0;
-                    let globalMaq = 0;
-                    let globalDesc = 0;
-
-                    const detMat = Array.isArray(proposta.insumos?.detalheMateriais) ? proposta.insumos.detalheMateriais : [];
-                    if (detMat.length > 0) {
-                      detMat.forEach((it: any) => {
-                        const v = applyCascata(Number(it.custoMensal || 0));
-                        const u = String(it.unidadeVinculada || '').trim();
-                        if (u) {
-                          ensureUnit(u).materiais += v;
-                        } else {
-                          globalMat += v;
-                        }
-                      });
-                    } else if (Number(proposta.insumos?.materiais || 0) > 0) {
-                      globalMat += applyCascata(Number(proposta.insumos.materiais));
-                    }
-
-                    const detMaq = Array.isArray(proposta.insumos?.detalheMaquinas) ? proposta.insumos.detalheMaquinas : [];
-                    if (detMaq.length > 0) {
-                      detMaq.forEach((it: any) => {
-                        const v = applyCascata(Number(it.custoMensal || 0));
-                        const u = String(it.unidadeVinculada || '').trim();
-                        if (u) {
-                          ensureUnit(u).maquinas += v;
-                        } else {
-                          globalMaq += v;
-                        }
-                      });
-                    } else if (Number(proposta.insumos?.maquinas || 0) > 0) {
-                      globalMaq += applyCascata(Number(proposta.insumos.maquinas));
-                    }
-
-                    const detDesc = Array.isArray(proposta.insumos?.detalheDescartaveis) ? proposta.insumos.detalheDescartaveis : [];
-                    if (detDesc.length > 0) {
-                      detDesc.forEach((it: any) => {
-                        const v = applyCascata(Number(it.custoMensal || 0));
-                        const u = String(it.unidadeVinculada || '').trim();
-                        if (u) {
-                          ensureUnit(u).descartaveis += v;
-                        } else {
-                          globalDesc += v;
-                        }
-                      });
-                    } else if (Number(proposta.insumos?.descartaveis || 0) > 0) {
-                      globalDesc += applyCascata(Number(proposta.insumos.descartaveis));
-                    }
-
-                    const outrosCustosVal = applyCascata(
-                      Array.isArray(proposta.insumos?.outrosCustos) && proposta.insumos.outrosCustos.length > 0
-                        ? proposta.insumos.outrosCustos.reduce((acc: number, c: any) => acc + (Number(c.valor) || 0), 0)
-                        : Number(proposta.insumos?.servicos || 0)
-                    );
-
-                    const totalGlobalRow = globalMaoDeObra + globalMat + globalMaq + globalDesc + outrosCustosVal;
-                    const somaUnidades = unidadesOrder.reduce((acc, u) => {
-                      const r = unitMap.get(u)!;
-                      return acc + r.maoDeObra + r.materiais + r.maquinas + r.descartaveis;
-                    }, 0);
-                    const totalTabela = somaUnidades + totalGlobalRow;
-
-                    return (
-                      <div className="bg-white border border-slate-300 rounded-md shadow-sm overflow-hidden">
-                        <div className="bg-[#1B4D3E] px-6 py-3 flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <Building2 size={16} className="text-emerald-300" />
-                            <h2 className="text-xs font-black text-white uppercase tracking-widest">
-                              3) Resumo Consolidado por Identificação (Mão de Obra + Insumos Vinculados)
-                            </h2>
-                          </div>
-                          <span className="text-[10px] font-bold text-emerald-200 uppercase">Preço de Venda Final</span>
-                        </div>
-                        <div className="overflow-x-auto">
-                          <table className="w-full text-left border-collapse text-xs text-slate-800">
-                            <thead>
-                              <tr className="bg-[#1B4D3E]/90 text-white text-[10px] font-bold uppercase tracking-wider">
-                                <th className="px-4 py-2">Identificação</th>
-                                <th className="px-4 py-2 text-center">Qtd.</th>
-                                <th className="px-4 py-2 text-right">Mão de Obra</th>
-                                <th className="px-4 py-2 text-right">Materiais</th>
-                                <th className="px-4 py-2 text-right">Máquinas</th>
-                                <th className="px-4 py-2 text-right">Descartáveis</th>
-                                <th className="px-4 py-2 text-right">Total da Unidade</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {unidadesOrder.map((u, idx) => {
-                                const r = unitMap.get(u)!;
-                                const totalU = r.maoDeObra + r.materiais + r.maquinas + r.descartaveis;
-                                return (
-                                  <tr key={u} className={`border-b border-slate-200 ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}`}>
-                                    <td className="px-4 py-2 font-bold text-slate-800">{u}</td>
-                                    <td className="px-4 py-2 text-center font-bold text-slate-700">{r.qtd || '—'}</td>
-                                    <td className="px-4 py-2 text-right text-slate-700">{fc(r.maoDeObra)}</td>
-                                    <td className="px-4 py-2 text-right text-slate-700">{fc(r.materiais)}</td>
-                                    <td className="px-4 py-2 text-right text-slate-700">{fc(r.maquinas)}</td>
-                                    <td className="px-4 py-2 text-right text-slate-700">{fc(r.descartaveis)}</td>
-                                    <td className="px-4 py-2 text-right font-black bg-emerald-50 text-emerald-800">{fc(totalU)}</td>
-                                  </tr>
-                                );
-                              })}
-                              {totalGlobalRow > 0.01 && (
-                                <tr className="border-b border-slate-200 bg-amber-50/40">
-                                  <td className="px-4 py-2 font-semibold text-slate-600 italic">
-                                    Itens Globais (Todo o Contrato){outrosCustosVal > 0 ? ' + Outros Custos' : ''}
-                                  </td>
-                                  <td className="px-4 py-2 text-center font-bold text-slate-600">{globalQtd || '—'}</td>
-                                  <td className="px-4 py-2 text-right text-slate-600">{fc(globalMaoDeObra)}</td>
-                                  <td className="px-4 py-2 text-right text-slate-600">{fc(globalMat + outrosCustosVal)}</td>
-                                  <td className="px-4 py-2 text-right text-slate-600">{fc(globalMaq)}</td>
-                                  <td className="px-4 py-2 text-right text-slate-600">{fc(globalDesc)}</td>
-                                  <td className="px-4 py-2 text-right font-bold text-slate-700 bg-amber-50">{fc(totalGlobalRow)}</td>
-                                </tr>
-                              )}
-                            </tbody>
-                            <tfoot>
-                              <tr className="bg-[#0B2E24] text-white font-black">
-                                <td colSpan={6} className="px-4 py-2.5 text-right uppercase tracking-wider text-xs">
-                                  Total Consolidado (Todas as Unidades)
-                                </td>
-                                <td className="px-4 py-2.5 text-right text-white !text-white">
-                                  {fc(resultado?.faturamentoBruto || totalTabela)}
-                                </td>
-                              </tr>
-                            </tfoot>
-                          </table>
-                        </div>
-                      </div>
-                    );
-                  })()}
+                  </>
+                  )}
 
                   {/* BLOCO TOTAL GERAL */}
                   <div className="bg-[#1B4D3E] p-8 rounded-xl border-t-4 border-emerald-400 flex flex-col md:flex-row justify-between items-center gap-6 shadow-xl">
