@@ -5125,7 +5125,7 @@ function PropostaEditor() {
                           <th className="py-2 px-6 w-[56%]">
                              <div className="grid grid-cols-12 gap-3 items-center">
                                 <span className="col-span-4">1) Função</span>
-                                <span className="col-span-4">Unidade / Posto</span>
+                                <span className="col-span-4">Identificação</span>
                                 <span className="col-span-4">Escala</span>
                              </div>
                           </th>
@@ -5744,7 +5744,7 @@ function PropostaEditor() {
                           <tr className="bg-[#1B4D3E] text-white text-[10px] font-bold uppercase tracking-wider">
                             <th className="px-4 py-2 w-10 text-center">Item</th>
                             <th className="px-4 py-2">Descrição — Mão de Obra</th>
-                            <th className="px-4 py-2">Unidade / Posto</th>
+                            <th className="px-4 py-2">Identificação</th>
                             <th className="px-4 py-2">Escala</th>
                             <th className="px-4 py-2 text-center">Qtd.</th>
                             {isSpot && <th className="px-4 py-2 text-center">Unidade</th>}
