@@ -3403,6 +3403,7 @@ function PropostaEditor() {
               <tr className="bg-slate-100 text-slate-500 uppercase text-[10px] tracking-wider border-b border-slate-200">
                 <th className="px-4 py-2.5 w-20">Cód.</th>
                 <th className="px-4 py-2.5">Descrição do Item / Produto</th>
+                <th className="px-4 py-2.5 w-44">Identificação / Vínculo</th>
                 <th className="px-4 py-2.5 text-right">Preço Unit. / Cotação Web</th>
                 <th className="px-4 py-2.5 text-center w-20">Qtd.</th>
                 <th className="px-4 py-2.5 text-center w-24">Vida Útil (Meses)</th>
@@ -3411,7 +3412,15 @@ function PropostaEditor() {
               </tr>
             </thead>
             <tbody>
-              {itens.map((item: any) => (
+              {(() => {
+                const unidadesDisponiveis: string[] = Array.from(
+                  new Set(
+                    (proposta.equipe || [])
+                      .map((p: any) => String(p.identificacao || '').trim())
+                      .filter(Boolean)
+                  )
+                );
+                return itens.map((item: any) => (
                 <tr key={item.id} className="border-b border-slate-200 hover:bg-slate-50">
                   <td className="px-4 py-2.5 font-mono text-xs text-slate-500 font-bold">{item.codigo || '-'}</td>
                   <td className="px-4 py-2.5">
@@ -3433,6 +3442,26 @@ function PropostaEditor() {
                         <span className="hidden sm:inline">Buscar</span>
                       </button>
                     </div>
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <select
+                      value={item.unidadeVinculada || ''}
+                      onChange={(e) => updateInsumoItem(tipo, item.id, 'unidadeVinculada', e.target.value)}
+                      title="Vincule este item a uma Identificação/Unidade específica ou deixe Global"
+                      className={`w-full px-2.5 py-1.5 rounded-lg border text-xs font-semibold outline-none focus:border-[#1B4D3E] ${
+                        item.unidadeVinculada
+                          ? 'bg-emerald-50/70 border-emerald-300 text-[#1B4D3E]'
+                          : 'bg-white border-slate-300 text-slate-600'
+                      }`}
+                    >
+                      <option value="">Global (Contrato)</option>
+                      {unidadesDisponiveis.map((u) => (
+                        <option key={u} value={u}>{u}</option>
+                      ))}
+                      {item.unidadeVinculada && !unidadesDisponiveis.includes(item.unidadeVinculada) && (
+                        <option value={item.unidadeVinculada}>{item.unidadeVinculada}</option>
+                      )}
+                    </select>
                   </td>
                   <td className="px-4 py-2.5 text-right">
                     <div className="flex items-center justify-end gap-2">
@@ -3486,10 +3515,11 @@ function PropostaEditor() {
                     </button>
                   </td>
                 </tr>
-              ))}
+              ));
+              })()}
               {itens.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-6 py-10 text-center text-slate-400 italic">
+                  <td colSpan={8} className="px-6 py-10 text-center text-slate-400 italic">
                     Nenhum item adicionado. Clique em <strong>"+ Inserir Item"</strong> acima e use a <strong>🔍 Lupa</strong> para selecionar o produto.
                   </td>
                 </tr>
@@ -5877,6 +5907,171 @@ function PropostaEditor() {
                       </table>
                     </div>
                   </div>
+
+                  {/* BLOCO 3: RESUMO CONSOLIDADO POR IDENTIFICAÇÃO / UNIDADE */}
+                  {(() => {
+                    const unidadesOrder: string[] = [];
+                    const unitMap = new Map<string, { qtd: number; maoDeObra: number; materiais: number; maquinas: number; descartaveis: number }>();
+                    const ensureUnit = (name: string) => {
+                      if (!unitMap.has(name)) {
+                        unitMap.set(name, { qtd: 0, maoDeObra: 0, materiais: 0, maquinas: 0, descartaveis: 0 });
+                        unidadesOrder.push(name);
+                      }
+                      return unitMap.get(name)!;
+                    };
+
+                    const hasAnyIdentificacao = (proposta.equipe || []).some((p: any) => String(p.identificacao || '').trim() !== '');
+                    if (!hasAnyIdentificacao) return null;
+
+                    let globalMaoDeObra = 0;
+                    let globalQtd = 0;
+                    (proposta.equipe || []).forEach((p: any) => {
+                      const itemRes = resultado?.items?.find((x: any) => x.id === p.id);
+                      const pv = Number(itemRes?.precoVenda || 0);
+                      const isSpotItem = isSpot || p.tipoItem === 'SPOT';
+                      const qty = isSpotItem ? Number(p.quantidadeDemanda ?? p.quantidade ?? 1) : Number(p.quantidade || 1);
+                      const ident = String(p.identificacao || '').trim();
+                      if (ident) {
+                        const row = ensureUnit(ident);
+                        row.qtd += qty;
+                        row.maoDeObra += pv;
+                      } else {
+                        globalQtd += qty;
+                        globalMaoDeObra += pv;
+                      }
+                    });
+
+                    let globalMat = 0;
+                    let globalMaq = 0;
+                    let globalDesc = 0;
+
+                    const detMat = Array.isArray(proposta.insumos?.detalheMateriais) ? proposta.insumos.detalheMateriais : [];
+                    if (detMat.length > 0) {
+                      detMat.forEach((it: any) => {
+                        const v = applyCascata(Number(it.custoMensal || 0));
+                        const u = String(it.unidadeVinculada || '').trim();
+                        if (u) {
+                          ensureUnit(u).materiais += v;
+                        } else {
+                          globalMat += v;
+                        }
+                      });
+                    } else if (Number(proposta.insumos?.materiais || 0) > 0) {
+                      globalMat += applyCascata(Number(proposta.insumos.materiais));
+                    }
+
+                    const detMaq = Array.isArray(proposta.insumos?.detalheMaquinas) ? proposta.insumos.detalheMaquinas : [];
+                    if (detMaq.length > 0) {
+                      detMaq.forEach((it: any) => {
+                        const v = applyCascata(Number(it.custoMensal || 0));
+                        const u = String(it.unidadeVinculada || '').trim();
+                        if (u) {
+                          ensureUnit(u).maquinas += v;
+                        } else {
+                          globalMaq += v;
+                        }
+                      });
+                    } else if (Number(proposta.insumos?.maquinas || 0) > 0) {
+                      globalMaq += applyCascata(Number(proposta.insumos.maquinas));
+                    }
+
+                    const detDesc = Array.isArray(proposta.insumos?.detalheDescartaveis) ? proposta.insumos.detalheDescartaveis : [];
+                    if (detDesc.length > 0) {
+                      detDesc.forEach((it: any) => {
+                        const v = applyCascata(Number(it.custoMensal || 0));
+                        const u = String(it.unidadeVinculada || '').trim();
+                        if (u) {
+                          ensureUnit(u).descartaveis += v;
+                        } else {
+                          globalDesc += v;
+                        }
+                      });
+                    } else if (Number(proposta.insumos?.descartaveis || 0) > 0) {
+                      globalDesc += applyCascata(Number(proposta.insumos.descartaveis));
+                    }
+
+                    const outrosCustosVal = applyCascata(
+                      Array.isArray(proposta.insumos?.outrosCustos) && proposta.insumos.outrosCustos.length > 0
+                        ? proposta.insumos.outrosCustos.reduce((acc: number, c: any) => acc + (Number(c.valor) || 0), 0)
+                        : Number(proposta.insumos?.servicos || 0)
+                    );
+
+                    const totalGlobalRow = globalMaoDeObra + globalMat + globalMaq + globalDesc + outrosCustosVal;
+                    const somaUnidades = unidadesOrder.reduce((acc, u) => {
+                      const r = unitMap.get(u)!;
+                      return acc + r.maoDeObra + r.materiais + r.maquinas + r.descartaveis;
+                    }, 0);
+                    const totalTabela = somaUnidades + totalGlobalRow;
+
+                    return (
+                      <div className="bg-white border border-slate-300 rounded-md shadow-sm overflow-hidden">
+                        <div className="bg-[#1B4D3E] px-6 py-3 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <Building2 size={16} className="text-emerald-300" />
+                            <h2 className="text-xs font-black text-white uppercase tracking-widest">
+                              3) Resumo Consolidado por Identificação (Mão de Obra + Insumos Vinculados)
+                            </h2>
+                          </div>
+                          <span className="text-[10px] font-bold text-emerald-200 uppercase">Preço de Venda Final</span>
+                        </div>
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left border-collapse text-xs text-slate-800">
+                            <thead>
+                              <tr className="bg-[#1B4D3E]/90 text-white text-[10px] font-bold uppercase tracking-wider">
+                                <th className="px-4 py-2">Identificação</th>
+                                <th className="px-4 py-2 text-center">Qtd.</th>
+                                <th className="px-4 py-2 text-right">Mão de Obra</th>
+                                <th className="px-4 py-2 text-right">Materiais</th>
+                                <th className="px-4 py-2 text-right">Máquinas</th>
+                                <th className="px-4 py-2 text-right">Descartáveis</th>
+                                <th className="px-4 py-2 text-right">Total da Unidade</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {unidadesOrder.map((u, idx) => {
+                                const r = unitMap.get(u)!;
+                                const totalU = r.maoDeObra + r.materiais + r.maquinas + r.descartaveis;
+                                return (
+                                  <tr key={u} className={`border-b border-slate-200 ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}`}>
+                                    <td className="px-4 py-2 font-bold text-slate-800">{u}</td>
+                                    <td className="px-4 py-2 text-center font-bold text-slate-700">{r.qtd || '—'}</td>
+                                    <td className="px-4 py-2 text-right text-slate-700">{fc(r.maoDeObra)}</td>
+                                    <td className="px-4 py-2 text-right text-slate-700">{fc(r.materiais)}</td>
+                                    <td className="px-4 py-2 text-right text-slate-700">{fc(r.maquinas)}</td>
+                                    <td className="px-4 py-2 text-right text-slate-700">{fc(r.descartaveis)}</td>
+                                    <td className="px-4 py-2 text-right font-black bg-emerald-50 text-emerald-800">{fc(totalU)}</td>
+                                  </tr>
+                                );
+                              })}
+                              {totalGlobalRow > 0.01 && (
+                                <tr className="border-b border-slate-200 bg-amber-50/40">
+                                  <td className="px-4 py-2 font-semibold text-slate-600 italic">
+                                    Itens Globais (Todo o Contrato){outrosCustosVal > 0 ? ' + Outros Custos' : ''}
+                                  </td>
+                                  <td className="px-4 py-2 text-center font-bold text-slate-600">{globalQtd || '—'}</td>
+                                  <td className="px-4 py-2 text-right text-slate-600">{fc(globalMaoDeObra)}</td>
+                                  <td className="px-4 py-2 text-right text-slate-600">{fc(globalMat + outrosCustosVal)}</td>
+                                  <td className="px-4 py-2 text-right text-slate-600">{fc(globalMaq)}</td>
+                                  <td className="px-4 py-2 text-right text-slate-600">{fc(globalDesc)}</td>
+                                  <td className="px-4 py-2 text-right font-bold text-slate-700 bg-amber-50">{fc(totalGlobalRow)}</td>
+                                </tr>
+                              )}
+                            </tbody>
+                            <tfoot>
+                              <tr className="bg-[#0B2E24] text-white font-black">
+                                <td colSpan={6} className="px-4 py-2.5 text-right uppercase tracking-wider text-xs">
+                                  Total Consolidado (Todas as Unidades)
+                                </td>
+                                <td className="px-4 py-2.5 text-right text-white !text-white">
+                                  {fc(resultado?.faturamentoBruto || totalTabela)}
+                                </td>
+                              </tr>
+                            </tfoot>
+                          </table>
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {/* BLOCO TOTAL GERAL */}
                   <div className="bg-[#1B4D3E] p-8 rounded-xl border-t-4 border-emerald-400 flex flex-col md:flex-row justify-between items-center gap-6 shadow-xl">

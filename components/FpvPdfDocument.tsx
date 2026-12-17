@@ -1032,6 +1032,117 @@ export default function FpvPdfDocument({
                 </tbody>
               </table>
             </div>
+
+            {/* Resumo Consolidado por Identificação / Unidade (quando preenchido na Aba 4) */}
+            {(() => {
+              const hasIdent = (proposta.equipe || []).some((p: any) => String(p.identificacao || '').trim() !== '');
+              if (!hasIdent) return null;
+
+              const txAdmF = (proposta.premissas?.taxaAdm || 0) / 100;
+              const txLucroF = (proposta.premissas?.margemLucro || 0) / 100;
+              const divTrib =
+                resultado?.divisor && resultado.divisor > 0 && resultado.divisor < 1
+                  ? resultado.divisor
+                  : (1 - (totalTributosPct / 100) || 0.8375);
+              const cascata = (c: number) => {
+                const v = (Number(c) || 0) * (1 + txAdmF) * (1 + txLucroF);
+                return divTrib > 0 ? v / divTrib : v;
+              };
+
+              const order: string[] = [];
+              const map = new Map<string, { qtd: number; mo: number; mat: number; maq: number; desc: number }>();
+              const getU = (name: string) => {
+                if (!map.has(name)) {
+                  map.set(name, { qtd: 0, mo: 0, mat: 0, maq: 0, desc: 0 });
+                  order.push(name);
+                }
+                return map.get(name)!;
+              };
+
+              let gQtd = 0, gMo = 0, gMat = 0, gMaq = 0, gDesc = 0;
+              (proposta.equipe || []).forEach((p: any) => {
+                const it = resultado?.items?.find((x: any) => x.id === p.id);
+                const pv = Number(it?.precoVenda || 0);
+                const qty = Number(p.quantidade || 1);
+                const ident = String(p.identificacao || '').trim();
+                if (ident) {
+                  const r = getU(ident);
+                  r.qtd += qty;
+                  r.mo += pv;
+                } else {
+                  gQtd += qty;
+                  gMo += pv;
+                }
+              });
+
+              (proposta.insumos?.detalheMateriais || []).forEach((it: any) => {
+                const v = cascata(Number(it.custoMensal || 0));
+                const u = String(it.unidadeVinculada || '').trim();
+                if (u) getU(u).mat += v; else gMat += v;
+              });
+              (proposta.insumos?.detalheMaquinas || []).forEach((it: any) => {
+                const v = cascata(Number(it.custoMensal || 0));
+                const u = String(it.unidadeVinculada || '').trim();
+                if (u) getU(u).maq += v; else gMaq += v;
+              });
+              (proposta.insumos?.detalheDescartaveis || []).forEach((it: any) => {
+                const v = cascata(Number(it.custoMensal || 0));
+                const u = String(it.unidadeVinculada || '').trim();
+                if (u) getU(u).desc += v; else gDesc += v;
+              });
+
+              const gTotal = gMo + gMat + gMaq + gDesc;
+
+              return (
+                <div className="mt-2 border border-slate-200 rounded overflow-hidden">
+                  <div className="bg-slate-800 text-white px-2 py-1 text-[8px] font-black uppercase tracking-wider">
+                    Resumo Consolidado por Identificação (Preço de Venda Final)
+                  </div>
+                  <table className="w-full text-left border-collapse text-[8px]">
+                    <thead>
+                      <tr className="bg-slate-100 font-bold text-slate-700 border-b border-slate-200">
+                        <th className="py-0.5 px-1.5">Identificação</th>
+                        <th className="py-0.5 px-1.5 text-center w-10">Qtd</th>
+                        <th className="py-0.5 px-1.5 text-right">Mão de Obra</th>
+                        <th className="py-0.5 px-1.5 text-right">Materiais</th>
+                        <th className="py-0.5 px-1.5 text-right">Máquinas</th>
+                        <th className="py-0.5 px-1.5 text-right">Descartáveis</th>
+                        <th className="py-0.5 px-1.5 text-right">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {order.map((u) => {
+                        const r = map.get(u)!;
+                        return (
+                          <tr key={u}>
+                            <td className="py-0.5 px-1.5 font-bold text-slate-800">{u}</td>
+                            <td className="py-0.5 px-1.5 text-center font-bold">{r.qtd || '—'}</td>
+                            <td className="py-0.5 px-1.5 text-right">{formatCurrency(r.mo)}</td>
+                            <td className="py-0.5 px-1.5 text-right">{formatCurrency(r.mat)}</td>
+                            <td className="py-0.5 px-1.5 text-right">{formatCurrency(r.maq)}</td>
+                            <td className="py-0.5 px-1.5 text-right">{formatCurrency(r.desc)}</td>
+                            <td className="py-0.5 px-1.5 text-right font-black text-slate-900 bg-emerald-50/30">
+                              {formatCurrency(r.mo + r.mat + r.maq + r.desc)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {gTotal > 0.01 && (
+                        <tr className="bg-amber-50/40">
+                          <td className="py-0.5 px-1.5 italic text-slate-600">Itens Globais (Todo o Contrato)</td>
+                          <td className="py-0.5 px-1.5 text-center">{gQtd || '—'}</td>
+                          <td className="py-0.5 px-1.5 text-right">{formatCurrency(gMo)}</td>
+                          <td className="py-0.5 px-1.5 text-right">{formatCurrency(gMat)}</td>
+                          <td className="py-0.5 px-1.5 text-right">{formatCurrency(gMaq)}</td>
+                          <td className="py-0.5 px-1.5 text-right">{formatCurrency(gDesc)}</td>
+                          <td className="py-0.5 px-1.5 text-right font-bold">{formatCurrency(gTotal)}</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
           </div>
           );
         })()}
