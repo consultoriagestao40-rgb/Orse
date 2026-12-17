@@ -5122,7 +5122,13 @@ function PropostaEditor() {
                           <th colSpan={isSpot ? 5 : 4} className="py-2 text-center uppercase tracking-widest font-bold">Montante "A" - Mão-de-obra</th>
                        </tr>
                        <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-300 text-[10px] uppercase tracking-wider">
-                          <th className="py-2 px-6 w-[50%]">1) Função</th>
+                          <th className="py-2 px-6 w-[56%]">
+                             <div className="grid grid-cols-12 gap-3 items-center">
+                                <span className="col-span-4">1) Função</span>
+                                <span className="col-span-4">Unidade / Posto</span>
+                                <span className="col-span-4">Escala</span>
+                             </div>
+                          </th>
                           <th className="py-2 px-6 text-center">Qtd.</th>
                           {isSpot && <th className="py-2 px-6 text-center">Unidade</th>}
                           <th className="py-2 px-6 text-right">Custo Unit</th>
@@ -5142,19 +5148,11 @@ function PropostaEditor() {
                            return (
                               <tr key={idx} className="border-b border-slate-200 border-dotted hover:bg-slate-50">
                                  <td className="py-1.5 px-6 font-semibold text-slate-800">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                       <span>{p.nomeCargo}</span>
-                                       {p.escala && (
-                                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
-                                             {p.escala}
-                                          </span>
-                                       )}
+                                    <div className="grid grid-cols-12 gap-3 items-center">
+                                       <span className="col-span-4">{p.nomeCargo}</span>
+                                       <span className="col-span-4 text-slate-700 font-medium">{p.identificacao || '—'}</span>
+                                       <span className="col-span-4 text-slate-700 font-medium">{p.escala || '—'}</span>
                                     </div>
-                                    {p.identificacao && (
-                                       <span className="text-[10px] font-normal text-slate-500 italic block">
-                                          {p.identificacao}
-                                       </span>
-                                    )}
                                  </td>
                                  <td className="py-1.5 px-6 text-center font-bold">{qty}</td>
                                  {isSpot && <td className="py-1.5 px-6 text-center uppercase font-bold text-slate-600">{p.unidadeMedida === 'MES' ? 'MÊS' : (p.unidadeMedida || 'DIA')}</td>}
@@ -5746,6 +5744,8 @@ function PropostaEditor() {
                           <tr className="bg-[#1B4D3E] text-white text-[10px] font-bold uppercase tracking-wider">
                             <th className="px-4 py-2 w-10 text-center">Item</th>
                             <th className="px-4 py-2">Descrição — Mão de Obra</th>
+                            <th className="px-4 py-2">Unidade / Posto</th>
+                            <th className="px-4 py-2">Escala</th>
                             <th className="px-4 py-2 text-center">Qtd.</th>
                             {isSpot && <th className="px-4 py-2 text-center">Unidade</th>}
                             <th className="px-4 py-2 text-right">Preço Unit. Venda</th>
@@ -5754,7 +5754,7 @@ function PropostaEditor() {
                         </thead>
                         <tbody>
                           {proposta.equipe.length === 0 ? (
-                            <tr><td colSpan={isSpot ? 6 : 5} className="px-6 py-8 text-center text-slate-400 italic">Nenhum colaborador no Quadro de Equipe (Aba 4).</td></tr>
+                            <tr><td colSpan={isSpot ? 8 : 7} className="px-6 py-8 text-center text-slate-400 italic">Nenhum colaborador no Quadro de Equipe (Aba 4).</td></tr>
                           ) : (
                             proposta.equipe.map((p: any, idx: number) => {
                               const itemRes = resultado?.items?.find((x: any) => x.id === p.id);
@@ -5765,21 +5765,9 @@ function PropostaEditor() {
                               return (
                                 <tr key={p.id} className={`border-b border-slate-200 ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}`}>
                                   <td className="px-4 py-2 text-center font-bold text-slate-500">{idx + 1}</td>
-                                  <td className="px-4 py-2 font-semibold text-slate-800">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      <span>{p.nomeCargo}</span>
-                                      {p.escala && (
-                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
-                                          {p.escala}
-                                        </span>
-                                      )}
-                                    </div>
-                                    {p.identificacao && (
-                                      <span className="text-[10px] font-normal text-slate-500 italic block">
-                                        {p.identificacao}
-                                      </span>
-                                    )}
-                                  </td>
+                                  <td className="px-4 py-2 font-semibold text-slate-800">{p.nomeCargo}</td>
+                                  <td className="px-4 py-2 font-medium text-slate-700">{p.identificacao || '—'}</td>
+                                  <td className="px-4 py-2 font-medium text-slate-700">{p.escala || '—'}</td>
                                   <td className="px-4 py-2 text-center font-bold text-slate-800">{qty}</td>
                                   {isSpot && <td className="px-4 py-2 text-center uppercase font-bold text-slate-600">{p.unidadeMedida === 'MES' ? 'MÊS' : (p.unidadeMedida || 'DIA')}</td>}
                                   <td className="px-4 py-2 text-right text-slate-700">{fc(precoUnitario)}</td>
@@ -5791,7 +5779,7 @@ function PropostaEditor() {
                         </tbody>
                         <tfoot>
                           <tr className="bg-[#1B4D3E] text-white font-black">
-                            <td colSpan={isSpot ? 5 : 4} className="px-4 py-2.5 text-right uppercase tracking-wider text-xs">Subtotal Mão de Obra (Preço de Venda Final)</td>
+                            <td colSpan={isSpot ? 7 : 6} className="px-4 py-2.5 text-right uppercase tracking-wider text-xs">Subtotal Mão de Obra (Preço de Venda Final)</td>
                             <td className="px-4 py-2.5 text-right text-white !text-white">
                                {fc(resultado?.items?.reduce((acc: any, i: any) => acc + (i.precoVenda || 0), 0) || 0)}
                             </td>
