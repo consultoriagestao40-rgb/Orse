@@ -348,7 +348,8 @@ export default function FpvPdfDocument({
                   <tr className="bg-slate-100 font-bold uppercase tracking-wider text-slate-700 border-b border-slate-200">
                     <th className="py-0.5 px-1.5 w-8 text-center">Qtd</th>
                     <th className="py-0.5 px-1.5">Função Vinculada à CCT</th>
-                    <th className="py-0.5 px-1.5 w-16">Escala</th>
+                    <th className="py-0.5 px-1.5">Identificação</th>
+                    <th className="py-0.5 px-1.5 w-20">Escala</th>
                     <th className="py-0.5 px-1.5 text-right w-16">Piso CCT</th>
                     <th className="py-0.5 px-1.5 text-right w-16">Adicionais</th>
                     <th className="py-0.5 px-1.5 text-right w-20">Remuneração</th>
@@ -379,6 +380,7 @@ export default function FpvPdfDocument({
                             </div>
                           )}
                         </td>
+                        <td className="py-0.5 px-1.5 font-semibold text-slate-700">{p.identificacao || '—'}</td>
                         <td className="py-0.5 px-1.5 text-slate-600 font-semibold">{p.escala || '5x2 (44h)'}</td>
                         <td className="py-0.5 px-1.5 text-right text-slate-700">{formatCurrency(piso)}</td>
                         <td className="py-0.5 px-1.5 text-right text-slate-700">{formatCurrency(remu > piso ? remu - piso : 0)}</td>
@@ -537,7 +539,13 @@ export default function FpvPdfDocument({
               <table className="w-full text-left border-collapse text-[8.5px]">
                 <thead>
                   <tr className="bg-slate-50 font-semibold border-b border-slate-200 text-slate-600">
-                    <th className="py-0.5 px-2">Função / Discriminação</th>
+                    <th className="py-0.5 px-2">
+                      <div className="grid grid-cols-12 gap-2 items-center">
+                        <span className="col-span-4">Função / Discriminação</span>
+                        <span className="col-span-4">Identificação</span>
+                        <span className="col-span-4">Escala</span>
+                      </div>
+                    </th>
                     <th className="py-0.5 px-2 text-center w-12">Qtd</th>
                     <th className="py-0.5 px-2 text-right w-20">Custo Unitário</th>
                     <th className="py-0.5 px-2 text-right w-24">Total</th>
@@ -551,7 +559,11 @@ export default function FpvPdfDocument({
                     return (
                       <tr key={idx}>
                         <td className="py-0.5 px-2 font-semibold text-slate-800">
-                          {p.nomeCargo}{p.escala ? <span className="ml-1.5 text-[8px] font-bold text-slate-500">({p.escala})</span> : null}
+                          <div className="grid grid-cols-12 gap-2 items-center">
+                            <span className="col-span-4">{p.nomeCargo}</span>
+                            <span className="col-span-4 font-medium text-slate-700">{p.identificacao || '—'}</span>
+                            <span className="col-span-4 font-medium text-slate-700">{p.escala || '—'}</span>
+                          </div>
                         </td>
                         <td className="py-0.5 px-2 text-center font-bold">{qty}</td>
                         <td className="py-0.5 px-2 text-right">{formatCurrency(custoTot)}</td>
