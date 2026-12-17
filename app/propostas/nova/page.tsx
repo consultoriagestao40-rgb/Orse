@@ -5765,7 +5765,21 @@ function PropostaEditor() {
                               return (
                                 <tr key={p.id} className={`border-b border-slate-200 ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}`}>
                                   <td className="px-4 py-2 text-center font-bold text-slate-500">{idx + 1}</td>
-                                  <td className="px-4 py-2 font-semibold text-slate-800">{p.nomeCargo}</td>
+                                  <td className="px-4 py-2 font-semibold text-slate-800">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <span>{p.nomeCargo}</span>
+                                      {p.escala && (
+                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                                          {p.escala}
+                                        </span>
+                                      )}
+                                    </div>
+                                    {p.identificacao && (
+                                      <span className="text-[10px] font-normal text-slate-500 italic block">
+                                        {p.identificacao}
+                                      </span>
+                                    )}
+                                  </td>
                                   <td className="px-4 py-2 text-center font-bold text-slate-800">{qty}</td>
                                   {isSpot && <td className="px-4 py-2 text-center uppercase font-bold text-slate-600">{p.unidadeMedida === 'MES' ? 'MÊS' : (p.unidadeMedida || 'DIA')}</td>}
                                   <td className="px-4 py-2 text-right text-slate-700">{fc(precoUnitario)}</td>
