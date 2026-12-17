@@ -550,7 +550,9 @@ export default function FpvPdfDocument({
                     const custoTot = itemRes?.detalhes?.remuneracao || 0;
                     return (
                       <tr key={idx}>
-                        <td className="py-0.5 px-2 font-semibold text-slate-800">{p.nomeCargo}</td>
+                        <td className="py-0.5 px-2 font-semibold text-slate-800">
+                          {p.nomeCargo}{p.escala ? <span className="ml-1.5 text-[8px] font-bold text-slate-500">({p.escala})</span> : null}
+                        </td>
                         <td className="py-0.5 px-2 text-center font-bold">{qty}</td>
                         <td className="py-0.5 px-2 text-right">{formatCurrency(custoTot)}</td>
                         <td className="py-0.5 px-2 text-right font-bold text-slate-900 bg-emerald-50/20">{formatCurrency(custoTot * qty)}</td>

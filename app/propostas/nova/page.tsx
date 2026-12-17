@@ -5142,7 +5142,14 @@ function PropostaEditor() {
                            return (
                               <tr key={idx} className="border-b border-slate-200 border-dotted hover:bg-slate-50">
                                  <td className="py-1.5 px-6 font-semibold text-slate-800">
-                                    <div>{p.nomeCargo}</div>
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                       <span>{p.nomeCargo}</span>
+                                       {p.escala && (
+                                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                                             {p.escala}
+                                          </span>
+                                       )}
+                                    </div>
                                     {p.identificacao && (
                                        <span className="text-[10px] font-normal text-slate-500 italic block">
                                           {p.identificacao}
