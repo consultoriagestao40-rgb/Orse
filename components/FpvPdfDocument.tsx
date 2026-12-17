@@ -581,7 +581,17 @@ export default function FpvPdfDocument({
                     <>
                       <tr>
                         <td className="py-0.5 px-2 font-semibold text-slate-700">2) Encargos Sociais</td>
-                        <td className="py-0.5 px-2 text-center text-slate-400">-</td>
+                        <td className="py-0.5 px-2 text-center font-bold text-slate-800">
+                          {formatPercent(
+                            ['grupoA', 'grupoB', 'grupoC', 'grupoD', 'grupoE', 'grupoF'].reduce((acc, k) => {
+                              const g = proposta.encargos?.[k];
+                              if (g && typeof g === 'object') {
+                                return acc + Object.values(g).reduce((s: number, v: any) => s + (Number(v) || 0), 0);
+                              }
+                              return acc;
+                            }, 0)
+                          )}
+                        </td>
                         <td className="py-0.5 px-2 text-right text-slate-400">-</td>
                         <td className="py-0.5 px-2 text-right font-bold text-slate-900">
                           {formatCurrency(resultado?.items?.reduce((a: any, i: any) => a + ((i.detalhes?.encargos || 0) * (i.quantidade || 1)), 0) || 0)}
