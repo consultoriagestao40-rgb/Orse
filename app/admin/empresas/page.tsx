@@ -582,51 +582,111 @@ function TenantManagerDashboardContent() {
                         </td>
                         <td className="px-6 py-4 font-semibold text-slate-600">{t.cnpj}</td>
                         <td className="px-6 py-4">
-                          <div className="flex flex-col gap-1">
-                            <div>
-                              {t.plano === 'TESTE' ? (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black bg-rose-50 text-rose-700 border border-rose-200 uppercase tracking-wide animate-pulse">
-                                  Teste 30 Dias
+                          {(() => {
+                            const isTrial = t.plano === 'TESTE';
+                            const startRaw = t.trialStartedAt || t.createdAt;
+                            const startMs = startRaw ? new Date(startRaw).getTime() : Date.now();
+                            const endMs = startMs + 30 * 24 * 60 * 60 * 1000;
+                            const endDateStr = new Date(endMs).toLocaleDateString('pt-BR');
+                            const daysRemaining = Math.ceil((endMs - Date.now()) / (24 * 60 * 60 * 1000));
+                            const expiredDays = Math.abs(daysRemaining);
+
+                            return (
+                              <div className="flex flex-col gap-1">
+                                <div>
+                                  {isTrial ? (
+                                    daysRemaining <= 0 ? (
+                                      <span
+                                        title={`Teste de 30 dias encerrou em ${endDateStr}`}
+                                        className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black bg-red-100 text-red-700 border border-red-300 uppercase tracking-wide"
+                                      >
+                                        Expirado {expiredDays === 0 ? 'hoje' : `há ${expiredDays}d`}
+                                      </span>
+                                    ) : daysRemaining <= 5 ? (
+                                      <span
+                                        title={`Teste de 30 dias vence em ${endDateStr}`}
+                                        className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300 uppercase tracking-wide animate-pulse"
+                                      >
+                                        Restam {daysRemaining} {daysRemaining === 1 ? 'dia' : 'dias'}
+                                      </span>
+                                    ) : (
+                                      <span
+                                        title={`Teste de 30 dias vence em ${endDateStr}`}
+                                        className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black bg-sky-50 text-sky-700 border border-sky-200 uppercase tracking-wide"
+                                      >
+                                        Restam {daysRemaining} dias
+                                      </span>
+                                    )
+                                  ) : t.plano === 'PRO' ? (
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase tracking-wide">
+                                      Pro
+                                    </span>
+                                  ) : t.plano === 'ENTERPRISE' ? (
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black bg-amber-50 text-amber-700 border border-amber-200 uppercase tracking-wide">
+                                      Enterprise
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black bg-sky-50 text-sky-700 border border-sky-200 uppercase tracking-wide">
+                                      Starter
+                                    </span>
+                                  )}
+                                </div>
+                                {isTrial && (
+                                  <span className="text-[10px] text-slate-400 font-semibold">
+                                    {daysRemaining <= 0 ? `Venceu em ${endDateStr}` : `Até ${endDateStr}`}
+                                  </span>
+                                )}
+                                <span className="text-[11px] text-slate-500 font-bold">
+                                  {t.stats.users} / {t.limiteUsuarios} users
                                 </span>
-                              ) : t.plano === 'PRO' ? (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase tracking-wide">
-                                  Pro
-                                </span>
-                              ) : t.plano === 'ENTERPRISE' ? (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black bg-amber-50 text-amber-700 border border-amber-200 uppercase tracking-wide">
-                                  Enterprise
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black bg-sky-50 text-sky-700 border border-sky-200 uppercase tracking-wide">
-                                  Starter
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-[11px] text-slate-500 font-bold">
-                              {t.stats.users} / {t.limiteUsuarios} users
-                            </span>
-                          </div>
+                              </div>
+                            );
+                          })()}
                         </td>
                         <td className="px-6 py-4">
-                          {t.ativo === false ? (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-rose-50 text-rose-600 border border-rose-200">
-                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                              Suspenso
-                            </span>
-                          ) : t.plano === 'TESTE' && (t as any).responsavelEmailVerified === false ? (
-                            <span
-                              title="O usuário preencheu o cadastro, mas ainda não clicou no link de ativação enviado ao e-mail."
-                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200"
-                            >
-                              <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                              E-mail Pendente
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-50 text-emerald-600 border border-emerald-200">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                              Ativo
-                            </span>
-                          )}
+                          {(() => {
+                            const isTrialExpired = (() => {
+                              if (t.plano !== 'TESTE') return false;
+                              const startRaw = t.trialStartedAt || t.createdAt;
+                              if (!startRaw) return false;
+                              const endMs = new Date(startRaw).getTime() + 30 * 24 * 60 * 60 * 1000;
+                              return Date.now() > endMs;
+                            })();
+
+                            if (t.ativo === false) {
+                              return (
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-rose-50 text-rose-600 border border-rose-200">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                  Suspenso
+                                </span>
+                              );
+                            }
+                            if (isTrialExpired) {
+                              return (
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-red-50 text-red-700 border border-red-200">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+                                  Expirado
+                                </span>
+                              );
+                            }
+                            if (t.plano === 'TESTE' && (t as any).responsavelEmailVerified === false) {
+                              return (
+                                <span
+                                  title="O usuário preencheu o cadastro, mas ainda não clicou no link de ativação enviado ao e-mail."
+                                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200"
+                                >
+                                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                  E-mail Pendente
+                                </span>
+                              );
+                            }
+                            return (
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-50 text-emerald-600 border border-emerald-200">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                Ativo
+                              </span>
+                            );
+                          })()}
                         </td>
                         <td className="px-6 py-4 text-center font-bold text-slate-700">{t.stats.users}</td>
                         <td className="px-6 py-4 text-center font-bold text-slate-700">{t.stats.leads}</td>
