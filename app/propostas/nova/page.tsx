@@ -10337,7 +10337,7 @@ function PropostaEditor() {
                      </button>
                   </div>
 
-                  <div className="p-6 overflow-y-auto space-y-5 text-xs text-slate-800">
+                  <div id="cargo-cost-modal-printable" className="p-6 overflow-y-auto space-y-5 text-xs text-slate-800">
                      {cargoCostDetailsModal.mode === 'SPOT' ? (
                         (() => {
                            const eq = cargoCostDetailsModal.equipeTecnica || {};
@@ -10658,7 +10658,71 @@ function PropostaEditor() {
                      )}
                   </div>
 
-                  <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end">
+                  <div className="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2.5">
+                     <button
+                        type="button"
+                        onClick={() => {
+                           const contentEl = document.getElementById('cargo-cost-modal-printable');
+                           if (!contentEl) return;
+                           const tituloCargo =
+                              cargoCostDetailsModal.mode === 'SPOT'
+                                 ? `Composição de Custos — ${cargoCostDetailsModal.equipeTecnica?.nome || 'Serviço / Equipe'}`
+                                 : `Composição de Custos do Cargo (CCT) — ${cargoCostDetailsModal.cargo?.nome || 'Função'}`;
+                           const subtitulo =
+                              cargoCostDetailsModal.mode === 'SPOT'
+                                 ? 'Detalhamento da estrutura de custos mensais, diária e hora técnica sugerida.'
+                                 : `Sindicato / CCT: ${cargoCostDetailsModal.cct?.nome || 'Padrão'} (${cargoCostDetailsModal.cct?.uf || '-'})`;
+                           const clienteLabel = proposta.cliente?.cliente || proposta.cliente?.razaoSocial || '';
+                           const stylesHtml = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
+                              .map((el) => el.outerHTML)
+                              .join('\n');
+
+                           const win = window.open('', '_blank', 'width=920,height=1050');
+                           if (!win) return;
+                           win.document.open();
+                           win.document.write(`<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>${tituloCargo.replace(/</g, '&lt;')}</title>
+${stylesHtml}
+<style>
+  @page { size: A4 portrait; margin: 12mm; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; height: auto !important; overflow: visible !important; }
+  .print-wrapper { max-width: 100%; margin: 0 auto; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+</style>
+</head>
+<body>
+  <div class="print-wrapper">
+    <div style="background:#1B4D3E;color:#fff;padding:14px 18px;border-radius:10px 10px 0 0;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;">${tituloCargo.replace(/</g, '&lt;')}</div>
+        <div style="font-size:10px;opacity:0.9;margin-top:3px;">${subtitulo.replace(/</g, '&lt;')}</div>
+      </div>
+      <div style="text-align:right;font-size:10px;opacity:0.9;">
+        ${clienteLabel ? `<div style="font-weight:700;">${clienteLabel.replace(/</g, '&lt;')}</div>` : ''}
+        <div>${new Date().toLocaleDateString('pt-BR')}</div>
+      </div>
+    </div>
+    <div style="border:1px solid #e2e8f0;border-top:none;border-radius:0 0 10px 10px;padding:16px 18px;font-size:11px;color:#1e293b;" class="space-y-4">
+      ${contentEl.innerHTML}
+    </div>
+  </div>
+  <script>
+    window.onload = function() {
+      setTimeout(function() { window.print(); }, 250);
+    };
+  </script>
+</body>
+</html>`);
+                           win.document.close();
+                        }}
+                        className="px-4 py-2 bg-white hover:bg-slate-100 text-[#1B4D3E] border border-[#1B4D3E] rounded-xl text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer transition-colors"
+                     >
+                        <Printer size={14} />
+                        Exportar PDF
+                     </button>
                      <button
                         type="button"
                         onClick={() => setCargoCostDetailsModal(null)}
