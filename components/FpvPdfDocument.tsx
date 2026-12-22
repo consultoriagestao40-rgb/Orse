@@ -362,7 +362,7 @@ export default function FpvPdfDocument({
                     const qty = Number(p.quantidade || 1);
                     const piso = Number(p.cargo?.pisoSalarial || 0);
                     const remu = itemRes?.detalhes?.remuneracao || 0;
-                    const custoTot = itemRes?.custoTotalDireto || ((itemRes?.custoTotal || 0) * qty);
+                    const custoTot = Number(itemRes?.detalhes?.custoTotalDireto ?? itemRes?.custoTotal ?? 0);
                     const extraVal = Number(p.parametrosPosto?.adicionalExtraValor) || 0;
                     const extraNome = p.parametrosPosto?.adicionalExtraNome;
 
@@ -391,9 +391,9 @@ export default function FpvPdfDocument({
                   })}
                   <tr className="bg-slate-100 font-black text-slate-900">
                     <td className="py-0.5 px-1.5 text-center">{proposta.equipe.reduce((a: number, b: any) => a + Number(b.quantidade || 1), 0)}</td>
-                    <td colSpan={5} className="py-0.5 px-1.5 uppercase text-right">Total Mão de Obra</td>
+                    <td colSpan={6} className="py-0.5 px-1.5 uppercase text-right">Total Mão de Obra</td>
                     <td className="py-0.5 px-1.5 text-right text-[#1B4D3E] font-black">
-                      {formatCurrency(resultado?.items?.reduce((a: number, b: any) => a + (b.custoTotalDireto || ((b.custoTotal || 0) * (b.quantidade || 1))), 0) || 0)}
+                      {formatCurrency(resultado?.items?.reduce((a: number, b: any) => a + Number(b.detalhes?.custoTotalDireto ?? b.custoTotal ?? 0), 0) || 0)}
                     </td>
                   </tr>
                 </tbody>
