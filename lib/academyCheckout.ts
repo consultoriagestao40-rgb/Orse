@@ -18,6 +18,11 @@ export const CRISTIANO_LINKEDIN_URL =
 export const HOTMART_PLANILHA_67_URL =
   process.env.NEXT_PUBLIC_HOTMART_PLANILHA_67_URL || '';
 
+export const HOTMART_PLANILHA_47_URL =
+  process.env.NEXT_PUBLIC_HOTMART_PLANILHA_47_URL ||
+  process.env.NEXT_PUBLIC_HOTMART_PLANILHA_67_URL ||
+  '';
+
 /**
  * Monta a URL final da Hotmart preservando 100% das UTMs, Click IDs (fbclid, gclid, ttclid)
  * e preenchendo automaticamente os parâmetros nativos de atribuição da Hotmart:
@@ -80,7 +85,7 @@ export function buildHotmartCheckoutUrl(baseUrl: string, ctaId: string): string 
 
 export interface TrackCheckoutClickOptions {
   ctaId: string;
-  productId: 'smartbid_academy_167' | 'planilha_fpv_67';
+  productId: 'smartbid_academy_167' | 'planilha_fpv_67' | 'planilha_fpv_47';
   productName: string;
   value: number;
 }

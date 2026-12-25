@@ -17,6 +17,8 @@ export function middleware(request: NextRequest) {
     pathname === '/lp' ||
     pathname === '/academy' ||
     pathname.startsWith('/academy/') ||
+    pathname === '/planilha' ||
+    pathname.startsWith('/planilha/') ||
     pathname === '/login' ||
     pathname === '/cadastro' ||
     pathname === '/privacidade' ||
