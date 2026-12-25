@@ -20,8 +20,11 @@ export const HOTMART_PLANILHA_67_URL =
 
 export const HOTMART_PLANILHA_47_URL =
   process.env.NEXT_PUBLIC_HOTMART_PLANILHA_47_URL ||
-  process.env.NEXT_PUBLIC_HOTMART_PLANILHA_67_URL ||
-  '';
+  'https://pay.hotmart.com/D109181879W';
+
+export const HOTMART_KIT_PROPOSTA_1990_URL =
+  process.env.NEXT_PUBLIC_HOTMART_KIT_PROPOSTA_1990_URL ||
+  'https://pay.hotmart.com/U109181956P';
 
 /**
  * Monta a URL final da Hotmart preservando 100% das UTMs, Click IDs (fbclid, gclid, ttclid)
