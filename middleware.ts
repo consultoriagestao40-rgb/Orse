@@ -21,6 +21,8 @@ export function middleware(request: NextRequest) {
     pathname.startsWith('/planilha/') ||
     pathname === '/upsell-academy' ||
     pathname.startsWith('/upsell-academy/') ||
+    pathname === '/obrigado' ||
+    pathname.startsWith('/obrigado/') ||
     pathname === '/login' ||
     pathname === '/cadastro' ||
     pathname === '/privacidade' ||
