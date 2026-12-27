@@ -1,21 +1,25 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
   CalendarClock,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   FileSpreadsheet,
   FileText,
   Lock,
   Moon,
+  Pause,
   Play,
   ShieldCheck,
   Smartphone,
   X,
+  ZoomIn,
 } from 'lucide-react';
 import {
   buildHotmartCheckoutUrl,
@@ -40,13 +44,43 @@ const DEMO_VIDEO_URL =
   process.env.NEXT_PUBLIC_ESCALAS_DEMO_VIDEO_URL || '/videos/demo-simulador-escalas.mp4?v=unidade2';
 const DEMO_VIDEO_POSTER = '/images/poster-simulador-escalas.jpg';
 
+const SIMULATOR_PREVIEWS = [
+  {
+    id: 'noturno',
+    badge: 'TELA 01 · MOTOR CLT NOTURNO',
+    label: 'Saída 22:00 → 06:21',
+    title: 'Personalização "Sua Empresa" + Cálculo Exato de Hora Noturna Reduzida',
+    caption:
+      'Informe entrada, intervalo e regime 5x2 (42h · EC 141/2026) — o simulador calcula na hora a saída exata às 06:21 (+1d) com hora reduzida 52m30s e pós-05h.',
+    img: '/escalas/preview-noturno.jpg',
+  },
+  {
+    id: 'grade',
+    badge: 'TELA 02 · GRADE MENSAL AUTOMÁTICA',
+    label: 'Folgas, Domingos & [FA]/[AT]',
+    title: 'Escala Mensal Pronta com Rodízio de Domingos, Falta [FA] e Atestado [AT]',
+    caption:
+      'Múltiplos turnos na mesma unidade ou setor, aviso visual "Todos c/ Dom OK" e clique direto no calendário para lançar falta, atestado ou trocar folga.',
+    img: '/escalas/preview-grade.jpg',
+  },
+  {
+    id: 'export',
+    badge: 'TELA 03 · EXPORTAÇÃO EXCEL & PDF',
+    label: 'Excel (.xlsx) & PDF (.pdf)',
+    title: 'Relatório Profissional em Excel e PDF com o Nome da Sua Empresa',
+    caption:
+      'Um clique no topo exporta a escala mensal completa e o resumo de carga horária em Excel (.xlsx) e PDF (.pdf) prontos para enviar no WhatsApp ou RH.',
+    img: '/escalas/preview-export.jpg',
+  },
+] as const;
+
 const CORE_PILLARS = [
   {
     icon: CalendarClock,
     badge: 'GANCHO 01 · EC 141/2026',
     title: 'Nova Escala 5x2 (42h) + Rodízio Automático de Folgas e Domingos',
     description:
-      'Simule instantaneamente a transição da 6x1 para a Nova Escala 5x2 (42h/sem, 40h ou 36h), 6x1 tradicional ou 12x36. O motor distribui automaticamente as folgas nos dias permitidos (ex.: Sex/Sáb/Dom) garantindo folga no domingo e limite máximo de dias seguidos.',
+      'Simule instantaneamente a adaptação para a Nova Escala 5x2 (42h/sem, 40h ou 36h) e 12x36 com o fim da 6x1. O motor distribui automaticamente as folgas nos dias permitidos (ex.: Sex/Sáb/Dom) garantindo folga no domingo e limite máximo de dias seguidos.',
     bullets: [
       'Presets prontos: Nova 5x2 (42h · EC 141/2026), 5x2 (40h / 36h) e 12x36',
       'Garantia automática de folga dominical (aviso visual "Domingos OK")',
@@ -131,6 +165,25 @@ export default function OfertaEscalasLandingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [playingDemo, setPlayingDemo] = useState(false);
   const [videoLoadError, setVideoLoadError] = useState(false);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const [isHoveringCarousel, setIsHoveringCarousel] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const touchStartX = useRef<number | null>(null);
+
+  const currentSlide = SIMULATOR_PREVIEWS[activeSlide] || SIMULATOR_PREVIEWS[0];
+  const goPrevSlide = () =>
+    setActiveSlide((prev) => (prev - 1 + SIMULATOR_PREVIEWS.length) % SIMULATOR_PREVIEWS.length);
+  const goNextSlide = () =>
+    setActiveSlide((prev) => (prev + 1) % SIMULATOR_PREVIEWS.length);
+
+  useEffect(() => {
+    if (!isAutoPlaying || isHoveringCarousel || lightboxOpen) return;
+    const timer = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % SIMULATOR_PREVIEWS.length);
+    }, 5500);
+    return () => clearInterval(timer);
+  }, [isAutoPlaying, isHoveringCarousel, lightboxOpen]);
 
   const isEmbedUrl =
     /youtube\.com|youtu\.be|vimeo\.com|pandavideo|vturb|heygen/i.test(DEMO_VIDEO_URL);
@@ -205,19 +258,19 @@ export default function OfertaEscalasLandingPage() {
               'radial-gradient(ellipse 70% 50% at 50% 0%, rgba(22, 196, 105, 0.22), transparent 70%)',
           }}
         />
-        <div className="relative mx-auto max-w-5xl px-4 pb-16 pt-12 text-center sm:px-6 sm:pb-20 sm:pt-16">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#D8AC69]/40 bg-[#D8AC69]/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#F0CE99]">
+        <div className="relative mx-auto max-w-5xl px-4 pb-10 pt-5 text-center sm:px-6 sm:pb-20 sm:pt-14">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#D8AC69]/40 bg-[#D8AC69]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#F0CE99] sm:px-4 sm:py-1.5 sm:text-[11px] sm:tracking-[0.18em]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#16C469]" />
             Ferramenta Web • EC 141/2026 • Acesso 12 Meses (Celular & PC)
           </div>
 
-          <h1 className="mx-auto mt-6 max-w-4xl text-3xl font-extrabold leading-[1.1] tracking-tight text-white sm:text-5xl">
+          <h1 className="mx-auto mt-3 max-w-4xl text-2xl font-extrabold leading-[1.12] tracking-tight text-white sm:mt-6 sm:text-5xl">
             Monte sua{' '}
             <span className="text-[#F0CE99]">Escala 5x2 (42h · EC 141/2026)</span> e calcule a{' '}
             <span className="text-[#16C469]">saída noturna exata</span> em 1 clique
           </h1>
 
-          <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+          <p className="mx-auto mt-2.5 max-w-2xl text-xs leading-relaxed text-slate-300 sm:mt-5 sm:text-base">
             O <strong className="text-white">Simulador Web de Carga Horária & Escala 5x2</strong>{' '}
             calcula automaticamente a <strong className="text-[#16C469]">Hora Noturna Reduzida (52m30s) + pós-05h</strong>{' '}
             (ex.: entrada <span className="font-mono font-bold text-white">22:00</span> → saída exata{' '}
@@ -228,7 +281,7 @@ export default function OfertaEscalasLandingPage() {
           </p>
 
           {/* Bloco de Vídeo Real 16:9 do Simulador na Dobra Principal */}
-          <div className="mx-auto mt-8 max-w-3xl">
+          <div className="mx-auto mt-4 max-w-3xl sm:mt-8">
             <div className="overflow-hidden rounded-2xl border-2 border-[#16C469]/60 bg-[#060A15] shadow-[0_24px_80px_rgba(22,196,105,0.2)]">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#080E1E] px-4 py-2.5 text-left">
                 <div className="flex items-center gap-2">
@@ -290,10 +343,10 @@ export default function OfertaEscalasLandingPage() {
                       <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#16C469] bg-[#16C469] text-[#03140A] shadow-[0_0_40px_rgba(22,196,105,0.6)] transition-transform duration-300 group-hover:scale-110 sm:h-20 sm:w-20">
                         <Play className="ml-1 h-8 w-8 fill-current sm:h-9 sm:w-9" />
                       </div>
-                      <div className="mt-4 text-sm font-extrabold text-white sm:text-base">
+                      <div className="mt-3 text-xs font-extrabold text-white sm:mt-4 sm:text-base">
                         {videoLoadError
                           ? 'Vídeo demonstrativo sendo atualizado — confira os detalhes abaixo'
-                          : 'Assistir demonstração real do Simulador (1 min)'}
+                          : 'Assistir demonstração real do Simulador (1min30)'}
                       </div>
                       <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold text-slate-300">
                         <span className="rounded bg-white/10 px-2 py-0.5 font-mono text-[#34d399]">
@@ -313,7 +366,7 @@ export default function OfertaEscalasLandingPage() {
             </div>
           </div>
 
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <div className="mt-4 flex flex-col items-center justify-center gap-3 sm:mt-8 sm:flex-row">
             <PrimaryCtaButton
               href={getCtaHref('escalas_hero')}
               onClick={handleCheckoutClick('escalas_hero')}
@@ -385,6 +438,193 @@ export default function OfertaEscalasLandingPage() {
                 </div>
               );
             })}
+          </div>
+        </div>
+      </section>
+
+      {/* CARROSSEL INTERATIVO DE PRINTS REAIS (ABAIXO DOS 3 PILARES) */}
+      <section className="border-b border-white/10 py-14 sm:py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="text-center">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#D8AC69]">
+              TELAS REAIS DO SIMULADOR WEB
+            </div>
+            <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
+              Veja a grade mensal e os relatórios <span className="text-[#16C469]">por dentro</span>
+            </h2>
+            <p className="mx-auto mt-2.5 max-w-2xl text-xs text-slate-400 sm:text-sm">
+              Deslize no celular ou clique nas setas para ver o cálculo noturno, a grade 5x2 pronta e
+              a exportação em Excel e PDF.
+            </p>
+          </div>
+
+          <div className="mt-7 grid grid-cols-3 gap-2 sm:gap-3">
+            {SIMULATOR_PREVIEWS.map((slide, idx) => {
+              const active = idx === activeSlide;
+              return (
+                <button
+                  key={slide.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveSlide(idx);
+                    setIsAutoPlaying(false);
+                  }}
+                  className={`rounded-xl border px-3 py-2.5 text-left transition-all sm:px-4 sm:py-3 ${
+                    active
+                      ? 'border-[#16C469] bg-[#16C469]/12 shadow-[0_0_24px_rgba(22,196,105,0.18)]'
+                      : 'border-white/10 bg-white/[0.03] hover:border-white/25'
+                  }`}
+                >
+                  <div
+                    className={`text-[9px] font-extrabold uppercase tracking-[0.14em] sm:text-[10px] ${
+                      active ? 'text-[#16C469]' : 'text-[#D8AC69]'
+                    }`}
+                  >
+                    0{idx + 1} / 0{SIMULATOR_PREVIEWS.length}
+                  </div>
+                  <div className="mt-0.5 text-[11px] font-bold text-white sm:text-sm">
+                    {slide.label}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            className="mt-5 overflow-hidden rounded-2xl border border-white/15 bg-[#080D1B] shadow-2xl"
+            onMouseEnter={() => setIsHoveringCarousel(true)}
+            onMouseLeave={() => setIsHoveringCarousel(false)}
+            onTouchStart={(e) => {
+              touchStartX.current = e.touches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(e) => {
+              if (touchStartX.current === null) return;
+              const diff = (e.changedTouches[0]?.clientX ?? 0) - touchStartX.current;
+              if (Math.abs(diff) > 40) {
+                setIsAutoPlaying(false);
+                if (diff > 0) goPrevSlide();
+                else goNextSlide();
+              }
+              touchStartX.current = null;
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3.5 sm:px-5 sm:py-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="rounded bg-[#16C469]/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#16C469]">
+                    {activeSlide + 1} / {SIMULATOR_PREVIEWS.length}
+                  </span>
+                  <span className="text-xs font-extrabold text-white sm:text-base">
+                    {currentSlide.title}
+                  </span>
+                </div>
+                <p className="mt-1 text-[11px] text-slate-400 sm:text-xs">{currentSlide.caption}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsAutoPlaying((p) => !p)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:bg-white/10"
+                >
+                  {isAutoPlaying ? (
+                    <Pause className="h-3.5 w-3.5 text-[#D8AC69]" />
+                  ) : (
+                    <Play className="h-3.5 w-3.5 text-[#16C469]" />
+                  )}
+                  <span className="hidden sm:inline">{isAutoPlaying ? 'Pausar' : 'Auto'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLightboxOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
+                >
+                  <ZoomIn className="h-3.5 w-3.5 text-[#16C469]" />
+                  Ampliar
+                </button>
+              </div>
+            </div>
+
+            <div className="relative bg-slate-950 p-2 sm:p-4">
+              <button
+                type="button"
+                aria-label="Tela anterior"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsAutoPlaying(false);
+                  goPrevSlide();
+                }}
+                className="absolute left-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#02040D]/85 text-white shadow-xl backdrop-blur transition-colors hover:bg-[#16C469] hover:text-[#03140A] sm:left-5 sm:h-12 sm:w-12"
+              >
+                <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
+              </button>
+
+              <button
+                type="button"
+                aria-label="Próxima tela"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsAutoPlaying(false);
+                  goNextSlide();
+                }}
+                className="absolute right-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#02040D]/85 text-white shadow-xl backdrop-blur transition-colors hover:bg-[#16C469] hover:text-[#03140A] sm:right-5 sm:h-12 sm:w-12"
+              >
+                <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
+              </button>
+
+              <div className="cursor-zoom-in" onClick={() => setLightboxOpen(true)}>
+                <img
+                  key={currentSlide.id}
+                  src={currentSlide.img}
+                  alt={currentSlide.title}
+                  className="mx-auto w-full rounded-lg border border-white/10 object-contain"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between border-t border-white/10 bg-[#060A15] px-5 py-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsAutoPlaying(false);
+                  goPrevSlide();
+                }}
+                className="inline-flex items-center gap-1 text-xs font-bold text-slate-300 hover:text-white"
+              >
+                <ChevronLeft className="h-4 w-4 text-[#D8AC69]" />
+                Anterior
+              </button>
+
+              <div className="flex items-center gap-2">
+                {SIMULATOR_PREVIEWS.map((s, idx) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    aria-label={`Ir para ${s.label}`}
+                    onClick={() => {
+                      setActiveSlide(idx);
+                      setIsAutoPlaying(false);
+                    }}
+                    className={`h-2.5 rounded-full transition-all ${
+                      idx === activeSlide
+                        ? 'w-8 bg-[#16C469]'
+                        : 'w-2.5 bg-white/25 hover:bg-white/45'
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsAutoPlaying(false);
+                  goNextSlide();
+                }}
+                className="inline-flex items-center gap-1 text-xs font-bold text-slate-300 hover:text-white"
+              >
+                Próxima
+                <ChevronRight className="h-4 w-4 text-[#D8AC69]" />
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -572,6 +812,48 @@ export default function OfertaEscalasLandingPage() {
           </div>
         </div>
       </footer>
+      {/* Lightbox de Zoom */}
+      {lightboxOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+          onClick={() => setLightboxOpen(false)}
+        >
+          <div
+            className="relative max-h-[92vh] max-w-6xl overflow-auto rounded-2xl border border-white/20 bg-[#080D1B] p-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-2 flex items-center justify-between gap-4 px-2">
+              <span className="text-xs font-extrabold text-white sm:text-sm">
+                {currentSlide.title}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={goPrevSlide}
+                  className="rounded-lg bg-white/10 p-1.5 text-white hover:bg-white/20"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={goNextSlide}
+                  className="rounded-lg bg-white/10 p-1.5 text-white hover:bg-white/20"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLightboxOpen(false)}
+                  className="rounded-lg bg-[#16C469] p-1.5 text-[#03140A]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <img src={currentSlide.img} alt={currentSlide.title} className="w-full rounded-lg" />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
