@@ -32,7 +32,7 @@ import '@/components/academy/academy.css';
  * (ou configure via variável NEXT_PUBLIC_HOTMART_ESCALAS_67_URL na Vercel).
  */
 const HOTMART_SIMULADOR_ESCALAS_67_URL =
-  process.env.NEXT_PUBLIC_HOTMART_ESCALAS_67_URL || '';
+  process.env.NEXT_PUBLIC_HOTMART_ESCALAS_67_URL || 'https://pay.hotmart.com/L109232101I';
 
 /**
  * Caminho ou URL do vídeo real de demonstração do Simulador (16:9).
