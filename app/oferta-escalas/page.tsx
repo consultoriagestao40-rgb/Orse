@@ -16,12 +16,12 @@ export const metadata: Metadata = {
   title:
     'Simulador Web de Carga Horária & Escala 5x2 (EC 141/2026) • Acesso 12 Meses • SmartBid Hub',
   description:
-    'Monte escalas 5x2 (42h · EC 141/2026), 6x1 e 12x36 em 1 clique. Cálculo automático de Hora Noturna Reduzida (52m30s) + prorrogação pós-05h (ex.: 22:00 → 06:21), grade mensal com Falta [FA] e Atestado [AT] e exportação Excel (.xlsx) e PDF (.pdf) por R$ 47.',
+    'Monte escalas 5x2 (42h · EC 141/2026), 6x1 e 12x36 em 1 clique. Cálculo automático de Hora Noturna Reduzida (52m30s) + prorrogação pós-05h (ex.: 22:00 → 06:21), grade mensal com Falta [FA] e Atestado [AT] e exportação Excel (.xlsx) e PDF (.pdf) por R$ 67.',
   alternates: {
     canonical: 'https://www.smartbidhub.com.br/oferta-escalas',
   },
   openGraph: {
-    title: 'Simulador Web de Carga Horária & Escala 5x2 (EC 141/2026) • R$ 47 (12 Meses)',
+    title: 'Simulador Web de Carga Horária & Escala 5x2 (EC 141/2026) • R$ 67 (12 Meses)',
     description:
       'Adeus escalas quebradas e erros de hora noturna. Programe folgas, domingos, faltas e atestados e exporte Excel e PDF direto do celular ou computador.',
     url: 'https://www.smartbidhub.com.br/oferta-escalas',
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Simulador Web de Carga Horária & Escala 5x2 (EC 141/2026) • SmartBid',
     description:
-      'Hora noturna reduzida + pós-05h automática, grade mensal em 1 clique e exportação Excel/PDF. Acesso 12 meses por R$ 47.',
+      'Hora noturna reduzida + pós-05h automática, grade mensal em 1 clique e exportação Excel/PDF. Acesso 12 meses por R$ 67.',
     images: [officialLogoUrl],
   },
 };
@@ -60,7 +60,7 @@ export default function OfertaEscalasPage() {
     offers: {
       '@type': 'Offer',
       priceCurrency: 'BRL',
-      price: '47.00',
+      price: '67.00',
       url: 'https://www.smartbidhub.com.br/oferta-escalas',
       availability: 'https://schema.org/InStock',
     },

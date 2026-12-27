@@ -92,7 +92,8 @@ export interface TrackCheckoutClickOptions {
     | 'smartbid_academy_167'
     | 'planilha_fpv_67'
     | 'planilha_fpv_47'
-    | 'simulador_escalas_47';
+    | 'simulador_escalas_47'
+    | 'simulador_escalas_67';
   productName: string;
   value: number;
 }

@@ -12,6 +12,7 @@ import {
   FileText,
   Lock,
   Moon,
+  Play,
   ShieldCheck,
   Smartphone,
   X,
@@ -23,12 +24,21 @@ import {
 import '@/components/academy/academy.css';
 
 /**
- * URL oficial do Checkout da Hotmart para o Simulador de Escalas 5x2 (R$ 47,00 — Acesso 12 Meses).
+ * URL oficial do Checkout da Hotmart para o Simulador de Escalas 5x2 (R$ 67,00 — Acesso 12 Meses).
  * Substitua pela URL `https://pay.hotmart.com/...` assim que cadastrar o produto na Hotmart
- * (ou configure via variável NEXT_PUBLIC_HOTMART_ESCALAS_47_URL na Vercel).
+ * (ou configure via variável NEXT_PUBLIC_HOTMART_ESCALAS_67_URL na Vercel).
  */
-const HOTMART_SIMULADOR_ESCALAS_47_URL =
-  process.env.NEXT_PUBLIC_HOTMART_ESCALAS_47_URL || '';
+const HOTMART_SIMULADOR_ESCALAS_67_URL =
+  process.env.NEXT_PUBLIC_HOTMART_ESCALAS_67_URL || '';
+
+/**
+ * Caminho ou URL do vídeo real de demonstração do Simulador (16:9).
+ * Suba o arquivo em `public/videos/demo-simulador-escalas.mp4` ou informe uma URL externa
+ * em NEXT_PUBLIC_ESCALAS_DEMO_VIDEO_URL (ex.: Vimeo/YouTube/MP4 hospedado).
+ */
+const DEMO_VIDEO_URL =
+  process.env.NEXT_PUBLIC_ESCALAS_DEMO_VIDEO_URL || '/videos/demo-simulador-escalas.mp4';
+const DEMO_VIDEO_POSTER = '/images/poster-simulador-escalas.jpg';
 
 const CORE_PILLARS = [
   {
@@ -79,8 +89,8 @@ const FAQS = [
     a: 'Não precisa instalar nada. O simulador roda 100% na web (celular, tablet ou computador) e gera arquivos Excel (.xlsx) e PDF (.pdf) prontos para enviar no WhatsApp da equipe ou anexar ao contrato do cliente.',
   },
   {
-    q: 'O acesso de R$ 47,00 é mensalidade ou pagamento único?',
-    a: 'Pagamento único de R$ 47,00 que garante 12 meses completos de acesso ilimitado (sem cobrança mensal recorrente), com garantia incondicional de 7 dias pela Hotmart.',
+    q: 'O acesso de R$ 67,00 é mensalidade ou pagamento único?',
+    a: 'Pagamento único de R$ 67,00 que garante 12 meses completos de acesso ilimitado (sem cobrança mensal recorrente), com garantia incondicional de 7 dias pela Hotmart.',
   },
   {
     q: 'Posso cadastrar vários clientes/setores e colocar o nome da minha empresa nos relatórios?',
@@ -119,29 +129,34 @@ function PrimaryCtaButton({
 
 export default function OfertaEscalasLandingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [playingDemo, setPlayingDemo] = useState(false);
+  const [videoLoadError, setVideoLoadError] = useState(false);
+
+  const isEmbedUrl =
+    /youtube\.com|youtu\.be|vimeo\.com|pandavideo|vturb|heygen/i.test(DEMO_VIDEO_URL);
 
   const handleCheckoutClick =
     (ctaId: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
       // Dispara InitiateCheckout no Meta Pixel (1173511775363452) + Google Ads (AW-18569676536) + GTM
       trackHotmartCheckoutClick({
         ctaId,
-        productId: 'simulador_escalas_47',
+        productId: 'simulador_escalas_67',
         productName: 'Simulador Web de Carga Horária & Escala 5x2 (EC 141/2026) — Acesso 12 Meses',
-        value: 47,
+        value: 67,
       });
 
-      if (!HOTMART_SIMULADOR_ESCALAS_47_URL && ctaId !== 'escalas_offer_card') {
+      if (!HOTMART_SIMULADOR_ESCALAS_67_URL && ctaId !== 'escalas_offer_card') {
         e.preventDefault();
         document.getElementById('oferta')?.scrollIntoView({ behavior: 'smooth' });
       }
     };
 
   const getCtaHref = (ctaId: string) => {
-    if (HOTMART_SIMULADOR_ESCALAS_47_URL) {
-      return buildHotmartCheckoutUrl(HOTMART_SIMULADOR_ESCALAS_47_URL, ctaId);
+    if (HOTMART_SIMULADOR_ESCALAS_67_URL) {
+      return buildHotmartCheckoutUrl(HOTMART_SIMULADOR_ESCALAS_67_URL, ctaId);
     }
     return ctaId === 'escalas_offer_card'
-      ? 'https://wa.me/5541996672753?text=Ol%C3%A1!%20Quero%20liberar%20meu%20acesso%20de%2012%20meses%20ao%20Simulador%20de%20Escala%205x2%20(R%24%2047).'
+      ? 'https://wa.me/5541996672753?text=Ol%C3%A1!%20Quero%20liberar%20meu%20acesso%20de%2012%20meses%20ao%20Simulador%20de%20Escala%205x2%20(R%24%2067).'
       : '#oferta';
   };
 
@@ -174,7 +189,7 @@ export default function OfertaEscalasLandingPage() {
               onClick={handleCheckoutClick('escalas_topbar')}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#16C469] px-4 py-2 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#03140A] transition-colors hover:bg-[#22D678]"
             >
-              <span>Liberar · R$ 47</span>
+              <span>Liberar · R$ 67</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </a>
           </div>
@@ -212,43 +227,88 @@ export default function OfertaEscalasLandingPage() {
             <strong className="text-white">Excel e PDF</strong> com o nome da sua empresa.
           </p>
 
-          {/* Mini Demonstração Visual da Regra Noturna (Prova Imediata na Dobra 1) */}
-          <div className="mx-auto mt-8 max-w-2xl rounded-2xl border border-[#16C469]/35 bg-[#060A15]/95 p-4 shadow-2xl sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3 text-left">
-              <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#D8AC69]">
-                EXEMPLO REAL CALCULADO PELO MOTOR CLT
-              </span>
-              <span className="rounded border border-[#16C469]/40 bg-[#16C469]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#34d399]">
-                5x2 · 42h/sem · Noturno c/ 1h Int.
-              </span>
-            </div>
-            <div className="mt-4 grid grid-cols-3 gap-3 text-center">
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Entrada
+          {/* Bloco de Vídeo Real 16:9 do Simulador na Dobra Principal */}
+          <div className="mx-auto mt-8 max-w-3xl">
+            <div className="overflow-hidden rounded-2xl border-2 border-[#16C469]/60 bg-[#060A15] shadow-[0_24px_80px_rgba(22,196,105,0.2)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#080E1E] px-4 py-2.5 text-left">
+                <div className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#16C469]" />
+                  <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#F0CE99]">
+                    VEJA O SIMULADOR FUNCIONANDO NA PRÁTICA
+                  </span>
                 </div>
-                <div className="mt-1 font-mono text-xl font-black text-white sm:text-2xl">
-                  22:00
-                </div>
-                <div className="text-[10px] text-slate-400">Int. 01:00 (1h)</div>
+                <span className="rounded border border-[#16C469]/40 bg-[#16C469]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#34d399]">
+                  22:00 → 06:21 • Grade 5x2 • Excel & PDF
+                </span>
               </div>
-              <div className="rounded-xl border border-[#16C469]/45 bg-[#16C469]/10 p-3">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#34d399]">
-                  Saída Exata
-                </div>
-                <div className="mt-1 font-mono text-xl font-black text-[#34d399] sm:text-2xl">
-                  06:21 <span className="text-xs font-bold text-indigo-300">+1d</span>
-                </div>
-                <div className="text-[10px] text-slate-300">Hora red. 52m30s + pós-05h</div>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Domingos
-                </div>
-                <div className="mt-1 font-mono text-lg font-black text-[#F0CE99] sm:text-xl">
-                  OK ✓
-                </div>
-                <div className="text-[10px] text-slate-400">Rodízio automático</div>
+
+              <div className="relative aspect-video w-full bg-[#02040D]">
+                {playingDemo && !videoLoadError ? (
+                  isEmbedUrl ? (
+                    <iframe
+                      src={DEMO_VIDEO_URL}
+                      title="Demonstração Real — Simulador Web de Escala 5x2 (EC 141/2026)"
+                      className="h-full w-full border-0"
+                      allow="autoplay; fullscreen; picture-in-picture"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <video
+                      src={DEMO_VIDEO_URL}
+                      poster={DEMO_VIDEO_POSTER}
+                      controls
+                      autoPlay
+                      playsInline
+                      onError={() => setVideoLoadError(true)}
+                      className="h-full w-full object-contain bg-black"
+                    />
+                  )
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVideoLoadError(false);
+                      setPlayingDemo(true);
+                    }}
+                    className="group relative flex h-full w-full flex-col items-center justify-center overflow-hidden text-center focus:outline-none"
+                  >
+                    <img
+                      src={DEMO_VIDEO_POSTER}
+                      alt="Prévia do Simulador Web de Carga Horária & Escala 5x2 (EC 141/2026)"
+                      className="absolute inset-0 h-full w-full object-cover opacity-35 transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div
+                      className="absolute inset-0"
+                      style={{
+                        background:
+                          'radial-gradient(circle at 50% 45%, rgba(2,4,13,0.45) 0%, rgba(2,4,13,0.92) 85%)',
+                      }}
+                    />
+
+                    {/* Botão de Play bem visível no celular e desktop */}
+                    <div className="relative z-10 flex flex-col items-center px-4">
+                      <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-[#16C469] bg-[#16C469] text-[#03140A] shadow-[0_0_40px_rgba(22,196,105,0.6)] transition-transform duration-300 group-hover:scale-110 sm:h-20 sm:w-20">
+                        <Play className="ml-1 h-8 w-8 fill-current sm:h-9 sm:w-9" />
+                      </div>
+                      <div className="mt-4 text-sm font-extrabold text-white sm:text-base">
+                        {videoLoadError
+                          ? 'Vídeo demonstrativo sendo atualizado — confira os detalhes abaixo'
+                          : 'Assistir demonstração real do Simulador (1 min)'}
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold text-slate-300">
+                        <span className="rounded bg-white/10 px-2 py-0.5 font-mono text-[#34d399]">
+                          22:00 → 06:21 (+1d)
+                        </span>
+                        <span className="rounded bg-white/10 px-2 py-0.5">
+                          Grade Mensal 5x2 (EC 141)
+                        </span>
+                        <span className="rounded bg-white/10 px-2 py-0.5">
+                          Exportação Excel & PDF
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -257,7 +317,7 @@ export default function OfertaEscalasLandingPage() {
             <PrimaryCtaButton
               href={getCtaHref('escalas_hero')}
               onClick={handleCheckoutClick('escalas_hero')}
-              label="Liberar Simulador por 12 Meses · R$ 47"
+              label="Liberar Simulador por 12 Meses · R$ 67"
             />
           </div>
 
@@ -376,7 +436,7 @@ export default function OfertaEscalasLandingPage() {
         </div>
       </section>
 
-      {/* OFERTA — R$ 47,00 ACESSO 12 MESES */}
+      {/* OFERTA — R$ 67,00 ACESSO 12 MESES */}
       <section id="oferta" className="border-b border-white/10 py-16 sm:py-24">
         <div className="mx-auto max-w-xl px-4 sm:px-6">
           <div className="relative overflow-hidden rounded-3xl border-2 border-[#16C469]/60 bg-gradient-to-b from-[#0A1812] to-[#050811] p-7 shadow-[0_24px_80px_rgba(22,196,105,0.18)] sm:p-10">
@@ -407,11 +467,11 @@ export default function OfertaEscalasLandingPage() {
 
               <div className="mt-8 rounded-2xl border border-white/10 bg-black/40 p-5">
                 <div className="text-xs font-semibold text-slate-400 line-through">
-                  De R$ 147,00 por apenas
+                  De R$ 197,00 por apenas
                 </div>
                 <div className="mt-1 flex items-baseline justify-center gap-1">
                   <span className="text-lg font-bold text-[#16C469]">R$</span>
-                  <span className="text-5xl font-black tracking-tight text-white">47</span>
+                  <span className="text-5xl font-black tracking-tight text-white">67</span>
                   <span className="text-xl font-extrabold text-slate-300">,00</span>
                 </div>
                 <div className="mt-1 text-xs font-semibold text-[#F0CE99]">
@@ -423,7 +483,7 @@ export default function OfertaEscalasLandingPage() {
                 <PrimaryCtaButton
                   href={getCtaHref('escalas_offer_card')}
                   onClick={handleCheckoutClick('escalas_offer_card')}
-                  label="Liberar Acesso Agora · R$ 47"
+                  label="Liberar Acesso Agora · R$ 67"
                   fullWidth
                 />
               </div>
