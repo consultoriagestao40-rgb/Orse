@@ -43,7 +43,7 @@ function verifyCookiePayload(token: string): string | null {
 }
 
 function getValidAccessCodes(): string[] {
-  const raw = process.env.SIMULADOR_ESCALAS_ACCESS_CODES || 'SMARTBID5X2,ESCALA5X2';
+  const raw = process.env.SIMULADOR_ESCALAS_ACCESS_CODES || '';
   return raw
     .split(',')
     .map((code) => code.trim().toUpperCase())

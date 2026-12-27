@@ -27,6 +27,8 @@ export function middleware(request: NextRequest) {
     pathname.startsWith('/simulador-escalas/') ||
     pathname === '/escalas' ||
     pathname.startsWith('/escalas/') ||
+    pathname === '/oferta-escalas' ||
+    pathname.startsWith('/oferta-escalas/') ||
     pathname === '/login' ||
     pathname === '/cadastro' ||
     pathname === '/privacidade' ||

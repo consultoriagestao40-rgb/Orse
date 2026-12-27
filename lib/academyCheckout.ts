@@ -88,7 +88,11 @@ export function buildHotmartCheckoutUrl(baseUrl: string, ctaId: string): string 
 
 export interface TrackCheckoutClickOptions {
   ctaId: string;
-  productId: 'smartbid_academy_167' | 'planilha_fpv_67' | 'planilha_fpv_47';
+  productId:
+    | 'smartbid_academy_167'
+    | 'planilha_fpv_67'
+    | 'planilha_fpv_47'
+    | 'simulador_escalas_47';
   productName: string;
   value: number;
 }

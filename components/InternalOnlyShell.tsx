@@ -28,6 +28,8 @@ export function isPublicMarketingOrExternalPath(pathname: string | null): boolea
     pathname.startsWith('/simulador-escalas/') ||
     pathname === '/escalas' ||
     pathname.startsWith('/escalas/') ||
+    pathname === '/oferta-escalas' ||
+    pathname.startsWith('/oferta-escalas/') ||
     pathname === '/login' ||
     pathname === '/cadastro' ||
     pathname === '/termos' ||

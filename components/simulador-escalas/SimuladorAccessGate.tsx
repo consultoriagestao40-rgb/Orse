@@ -365,6 +365,19 @@ export function SimuladorAccessGate({ children }: SimuladorAccessGateProps) {
               >
                 <ArrowLeft className="h-3.5 w-3.5" /> Trocar e-mail
               </button>
+
+              <div className="pt-1 text-center">
+                <a
+                  href={`https://wa.me/5541996672753?text=${encodeURIComponent(
+                    `Olá! Esqueci minha senha de acesso ao Simulador de Escalas 5x2. Meu e-mail de compra na Hotmart é: ${email.trim()}`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[11px] font-medium text-slate-400 underline underline-offset-4 hover:text-[#16C469]"
+                >
+                  Esqueceu sua senha? Fale com o suporte no WhatsApp
+                </a>
+              </div>
             </form>
           </>
         )}
