@@ -1495,4 +1495,23 @@ model PublicPageEvent {
   @@index([path])
 }
 
+model SimuladorEscalasAccess {
+  id                 String    @id @default(cuid())
+  email              String    @unique
+  nome               String?
+  telefone           String?
+  passwordHash       String?
+  status             String    @default("ACTIVE") // ACTIVE, REVOKED, EXPIRED
+  hotmartProductId   String?
+  hotmartTransaction String?
+  hotmartLastEvent   String?
+  expiresAt          DateTime?
+  lastAccessAt       DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([status])
+}
+
+
 

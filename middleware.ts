@@ -23,6 +23,10 @@ export function middleware(request: NextRequest) {
     pathname.startsWith('/upsell-academy/') ||
     pathname === '/obrigado' ||
     pathname.startsWith('/obrigado/') ||
+    pathname === '/simulador-escalas' ||
+    pathname.startsWith('/simulador-escalas/') ||
+    pathname === '/escalas' ||
+    pathname.startsWith('/escalas/') ||
     pathname === '/login' ||
     pathname === '/cadastro' ||
     pathname === '/privacidade' ||

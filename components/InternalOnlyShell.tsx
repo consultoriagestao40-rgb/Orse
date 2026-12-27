@@ -18,6 +18,16 @@ export function isPublicMarketingOrExternalPath(pathname: string | null): boolea
     pathname.startsWith('/lp/') ||
     pathname === '/academy' ||
     pathname.startsWith('/academy/') ||
+    pathname === '/planilha' ||
+    pathname.startsWith('/planilha/') ||
+    pathname === '/upsell-academy' ||
+    pathname.startsWith('/upsell-academy/') ||
+    pathname === '/obrigado' ||
+    pathname.startsWith('/obrigado/') ||
+    pathname === '/simulador-escalas' ||
+    pathname.startsWith('/simulador-escalas/') ||
+    pathname === '/escalas' ||
+    pathname.startsWith('/escalas/') ||
     pathname === '/login' ||
     pathname === '/cadastro' ||
     pathname === '/termos' ||
