@@ -11,7 +11,6 @@ import {
   ChevronRight,
   Clock,
   FileSpreadsheet,
-  FileText,
   Lock,
   Moon,
   Pause,
@@ -261,7 +260,7 @@ export default function OfertaEscalasLandingPage() {
         <div className="relative mx-auto max-w-5xl px-4 pb-10 pt-5 text-center sm:px-6 sm:pb-20 sm:pt-14">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#D8AC69]/40 bg-[#D8AC69]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#F0CE99] sm:px-4 sm:py-1.5 sm:text-[11px] sm:tracking-[0.18em]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#16C469]" />
-            Ferramenta Web • EC 141/2026 • Acesso 12 Meses (Celular & PC)
+            Indústrias • Supermercados • Varejo • Logística • Clínicas • Serviços
           </div>
 
           <h1 className="mx-auto mt-3 max-w-4xl text-2xl font-extrabold leading-[1.12] tracking-tight text-white sm:mt-6 sm:text-5xl">
@@ -742,14 +741,8 @@ export default function OfertaEscalasLandingPage() {
             </div>
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-center text-xs text-slate-400">
-            <span className="inline-flex items-center gap-1.5">
-              <FileText className="h-3.5 w-3.5 text-[#D8AC69]" />
-              Precisa precificar contratos?{' '}
-              <Link href="/planilha" className="font-bold text-[#F0CE99] underline underline-offset-4">
-                Veja a Planilha FPV 12 Abas
-              </Link>
-            </span>
+          <div className="mt-6 text-center text-xs text-slate-400">
+            Ideal para <strong className="text-slate-200">Indústrias, Supermercados, Varejo, Logística, Restaurantes, Clínicas, RH/DP e Serviços</strong> que precisam se adaptar à nova jornada 5x2 (EC 141/2026).
           </div>
         </div>
       </section>

@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   title:
     'Simulador Web de Carga Horária & Escala 5x2 (EC 141/2026) • Acesso 12 Meses • SmartBid Hub',
   description:
-    'Monte escalas 5x2 (42h · EC 141/2026), 6x1 e 12x36 em 1 clique. Cálculo automático de Hora Noturna Reduzida (52m30s) + prorrogação pós-05h (ex.: 22:00 → 06:21), grade mensal com Falta [FA] e Atestado [AT] e exportação Excel (.xlsx) e PDF (.pdf) por R$ 67.',
+    'Ferramenta web para Indústrias, Supermercados, Varejo, Logística, Clínicas, RH/DP e Serviços montarem escalas 5x2 (42h · EC 141/2026) e 12x36 em 1 clique. Cálculo automático de Hora Noturna Reduzida (52m30s) + pós-05h (22:00 → 06:21), Falta [FA], Atestado [AT] e exportação Excel/PDF por R$ 67.',
   alternates: {
     canonical: 'https://www.smartbidhub.com.br/oferta-escalas',
   },
