@@ -70,10 +70,10 @@ const CORE_PILLARS = [
     badge: 'GANCHO 03 · OPERAÇÃO EM 1 CLIQUE',
     title: 'Grade Mensal Pronta, Falta [FA] / Atestado [AT] e Exportação Excel/PDF',
     description:
-      'Gere o calendário completo do mês para quantos turnos e contratos precisar. Clique em qualquer dia da grade para lançar Falta [FA], Atestado [AT] ou ajuste manual, personalize com o nome da sua empresa e exporte na hora.',
+      'Gere o calendário completo do mês para quantos turnos, unidades ou setores precisar. Clique em qualquer dia da grade para lançar Falta [FA], Atestado [AT] ou ajuste manual, personalize com o nome da sua empresa e exporte na hora.',
     bullets: [
       'Lançamento em 1 clique: Trabalho [T], Folga [F], Falta [FA] e Atestado [AT]',
-      'Múltiplos turnos e contratos salvos no seu navegador (celular ou PC)',
+      'Múltiplos turnos, unidades e setores salvos no seu navegador (celular ou PC)',
       'Exportação profissional em Excel (.xlsx) e PDF (.pdf) com o nome da sua empresa',
     ],
   },
@@ -86,19 +86,19 @@ const FAQS = [
   },
   {
     q: 'Funciona no celular e no computador? Preciso instalar algum programa?',
-    a: 'Não precisa instalar nada. O simulador roda 100% na web (celular, tablet ou computador) e gera arquivos Excel (.xlsx) e PDF (.pdf) prontos para enviar no WhatsApp da equipe ou anexar ao contrato do cliente.',
+    a: 'Não precisa instalar nada. O simulador roda 100% na web (celular, tablet ou computador) e gera arquivos Excel (.xlsx) e PDF (.pdf) prontos para enviar no WhatsApp da equipe ou compartilhar com o RH e a diretoria.',
   },
   {
     q: 'O acesso de R$ 67,00 é mensalidade ou pagamento único?',
     a: 'Pagamento único de R$ 67,00 que garante 12 meses completos de acesso ilimitado (sem cobrança mensal recorrente), com garantia incondicional de 7 dias pela Hotmart.',
   },
   {
-    q: 'Posso cadastrar vários clientes/setores e colocar o nome da minha empresa nos relatórios?',
-    a: 'Sim! Você pode criar quantos contratos, lojas ou setores quiser, com múltiplos turnos cada, e digitar o nome da sua empresa no campo "Sua Empresa" para personalizar o cabeçalho do Excel e do PDF.',
+    q: 'Posso cadastrar várias unidades, lojas ou setores e colocar o nome da minha empresa?',
+    a: 'Sim! Você pode criar quantas unidades, filiais, lojas ou setores quiser, com múltiplos turnos cada, e digitar o nome da sua empresa no campo "Sua Empresa" para personalizar o cabeçalho do Excel e do PDF.',
   },
   {
-    q: 'Serve para empresas de limpeza, portaria, vigilância, condomínios e comércio?',
-    a: 'Sim. Foi projetado para qualquer operação em turnos que precisa adaptar escalas à nova jornada 5x2 (42h · EC 141/2026), controlar hora noturna reduzida e montar escalas mensais sem erro.',
+    q: 'Para quais tipos de empresa o Simulador funciona?',
+    a: 'Para qualquer negócio que opere em turnos ou precise se adaptar ao fim da 6x1 (EC 141/2026): supermercados, varejo, indústrias, farmácias, clínicas, hospitais, logística, hotéis, restaurantes, condomínios e empresas de serviços.',
   },
 ];
 
@@ -403,7 +403,7 @@ export default function OfertaEscalasLandingPage() {
                   'Erro de cálculo na hora noturna reduzida (52m30s) e pós-05h gerando hora extra oculta',
                   'Esquece folga no domingo e estoura o limite de dias consecutivos trabalhados',
                   'Dificuldade para registrar Falta [FA] e Atestado [AT] sem bagunçar a escala',
-                  'Relatório despadronizado na hora de enviar para o cliente ou RH',
+                  'Relatório despadronizado na hora de enviar para o RH, diretoria ou gestores',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <X className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
@@ -455,7 +455,7 @@ export default function OfertaEscalasLandingPage() {
                   'Escalas adaptadas ao fim da 6x1: Nova 5x2 (42h · EC 141/2026), 40h, 36h e 12x36',
                   'Cálculo automático de Hora Noturna Reduzida (52m30s) + pós-05h',
                   'Grade mensal automática + lançamento de Falta [FA] e Atestado [AT]',
-                  'Múltiplos turnos e contratos com campo "Sua Empresa"',
+                  'Múltiplos turnos, unidades e setores com campo "Sua Empresa"',
                   'Exportação ilimitada em Excel (.xlsx) e PDF (.pdf) no celular ou PC',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">

@@ -233,7 +233,7 @@ export function ScheduleSimulatorDashboard() {
       id: `ctr_${Date.now()}`,
       codigoContrato: `ESC-00${num}`,
       nomeEmpresa: activeContract.nomeEmpresa || "Sua Empresa Ltda",
-      cliente: `Contrato / Setor 0${num}`,
+      cliente: `Unidade / Setor 0${num}`,
       unidade: "Unidade Principal",
       cidadeUf: "",
       mesCompetencia: activeContract.mesCompetencia,
@@ -385,7 +385,7 @@ export function ScheduleSimulatorDashboard() {
           </header>
 
           <div className="mx-auto max-w-[1600px] space-y-3 px-3 py-3">
-            {/* FAIXA DE PERSONALIZAÇÃO LIVRE PELO COMPRADOR (SUA EMPRESA + CONTRATO + MÊS) */}
+            {/* FAIXA DE PERSONALIZAÇÃO LIVRE PELO COMPRADOR (SUA EMPRESA + UNIDADE/SETOR + MÊS) */}
             <section className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs shadow-sm">
               <div className="flex flex-wrap items-center gap-2.5">
                 <div className="flex items-center gap-1.5">
@@ -405,7 +405,7 @@ export function ScheduleSimulatorDashboard() {
 
                 <div className="flex items-center gap-1.5">
                   <span className="text-[11px] font-bold text-slate-500">
-                    Contrato / Setor:
+                    Unidade / Setor:
                   </span>
                   <input
                     type="text"
@@ -413,7 +413,7 @@ export function ScheduleSimulatorDashboard() {
                     onChange={(e) =>
                       handleUpdateContractMeta({ cliente: e.target.value })
                     }
-                    placeholder="Ex: Portaria / Loja / Setor"
+                    placeholder="Ex: Loja Centro / Produção / Portaria"
                     className="w-52 rounded border border-slate-300 px-2 py-1 text-xs font-bold text-slate-900 focus:border-emerald-600 focus:outline-none"
                   />
                 </div>

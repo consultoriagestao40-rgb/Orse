@@ -36,7 +36,7 @@ export function exportContractScaleToExcel(
       `${empresaHeader} — QUADRO DE CARGA HORÁRIA E HORÁRIOS GERADOS (EC 141/2026 • NOVA 5x2)`,
     ],
     [
-      `Contrato / Setor: ${contract.cliente}`,
+      `Unidade / Setor: ${contract.cliente}`,
       `Local / Unidade: ${contract.unidade}`,
       `Competência: ${mesNome}/${contract.anoCompetencia}`,
     ],
@@ -232,7 +232,7 @@ export function exportContractScaleToPdf(
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.text(
-    `Contrato / Setor: ${contract.cliente} (${contract.unidade})   |   Competência: ${mesNome}/${contract.anoCompetencia}`,
+    `Unidade / Setor: ${contract.cliente} (${contract.unidade})   |   Competência: ${mesNome}/${contract.anoCompetencia}`,
     12,
     17
   );
