@@ -37,7 +37,7 @@ const HOTMART_SIMULADOR_ESCALAS_67_URL =
  * em NEXT_PUBLIC_ESCALAS_DEMO_VIDEO_URL (ex.: Vimeo/YouTube/MP4 hospedado).
  */
 const DEMO_VIDEO_URL =
-  process.env.NEXT_PUBLIC_ESCALAS_DEMO_VIDEO_URL || '/videos/demo-simulador-escalas.mp4';
+  process.env.NEXT_PUBLIC_ESCALAS_DEMO_VIDEO_URL || '/videos/demo-simulador-escalas.mp4?v=unidade2';
 const DEMO_VIDEO_POSTER = '/images/poster-simulador-escalas.jpg';
 
 const CORE_PILLARS = [

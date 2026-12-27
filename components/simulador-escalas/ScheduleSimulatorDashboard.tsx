@@ -51,11 +51,18 @@ export function ScheduleSimulatorDashboard() {
           activeContractId: string;
         };
         if (Array.isArray(parsed.contracts) && parsed.contracts.length > 0) {
-          setContracts(parsed.contracts);
+          const migrated = parsed.contracts.map((c) => ({
+            ...c,
+            cliente:
+              typeof c.cliente === "string"
+                ? c.cliente.replace(/^Contrato Modelo/i, "Unidade Modelo").replace(/^Contrato \/ Setor/i, "Unidade / Setor")
+                : c.cliente,
+          }));
+          setContracts(migrated);
           setActiveContractId(
-            parsed.contracts.some((c) => c.id === parsed.activeContractId)
+            migrated.some((c) => c.id === parsed.activeContractId)
               ? parsed.activeContractId
-              : parsed.contracts[0].id
+              : migrated[0].id
           );
         }
       }
