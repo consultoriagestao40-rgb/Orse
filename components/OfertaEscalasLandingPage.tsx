@@ -48,7 +48,7 @@ const CORE_PILLARS = [
     description:
       'Simule instantaneamente a transição da 6x1 para a Nova Escala 5x2 (42h/sem, 40h ou 36h), 6x1 tradicional ou 12x36. O motor distribui automaticamente as folgas nos dias permitidos (ex.: Sex/Sáb/Dom) garantindo folga no domingo e limite máximo de dias seguidos.',
     bullets: [
-      'Presets prontos: 5x2 (42h · EC 141/2026), 5x2 (40h/36h), 6x1 e 12x36',
+      'Presets prontos: Nova 5x2 (42h · EC 141/2026), 5x2 (40h / 36h) e 12x36',
       'Garantia automática de folga dominical (aviso visual "Domingos OK")',
       'Com ou sem folguista automático conforme a necessidade do posto',
     ],
@@ -452,7 +452,7 @@ export default function OfertaEscalasLandingPage() {
               <ul className="mt-6 space-y-2.5 text-left text-sm text-slate-200">
                 {[
                   'Acesso completo por 12 meses (sem mensalidade)',
-                  'Escalas 5x2 (42h · EC 141/2026), 5x2 (40h/36h), 6x1 e 12x36',
+                  'Escalas adaptadas ao fim da 6x1: Nova 5x2 (42h · EC 141/2026), 40h, 36h e 12x36',
                   'Cálculo automático de Hora Noturna Reduzida (52m30s) + pós-05h',
                   'Grade mensal automática + lançamento de Falta [FA] e Atestado [AT]',
                   'Múltiplos turnos e contratos com campo "Sua Empresa"',
