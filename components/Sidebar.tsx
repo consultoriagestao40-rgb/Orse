@@ -508,18 +508,25 @@ const Sidebar = () => {
   useEffect(() => {
     if (user) {
       loadChatListData();
-      const interval = setInterval(loadChatListData, 4000);
-      return () => clearInterval(interval);
+      const interval = setInterval(() => {
+        if (!document.hidden) loadChatListData();
+      }, 30000);
+      const onVis = () => { if (!document.hidden) loadChatListData(); };
+      document.addEventListener('visibilitychange', onVis);
+      return () => {
+        clearInterval(interval);
+        document.removeEventListener('visibilitychange', onVis);
+      };
     }
   }, [user]);
 
-  // Heartbeat para atualizar o lastActive do usuário logado a cada 10 segundos
+  // Heartbeat para atualizar o lastActive do usuário logado a cada 3 minutos (pausa em aba oculta)
   useEffect(() => {
     if (user) {
       updateUserLastActive();
       const interval = setInterval(() => {
-        updateUserLastActive();
-      }, 10000);
+        if (!document.hidden) updateUserLastActive();
+      }, 180000);
       return () => clearInterval(interval);
     }
   }, [user]);
@@ -554,8 +561,8 @@ const Sidebar = () => {
     if (user && activeChatUser) {
       fetchChatMessages(activeChatUser.id);
       const interval = setInterval(() => {
-        fetchChatMessages(activeChatUser.id);
-      }, 3000);
+        if (!document.hidden) fetchChatMessages(activeChatUser.id);
+      }, 8000);
       return () => clearInterval(interval);
     }
   }, [user, activeChatUser]);
@@ -857,7 +864,9 @@ const Sidebar = () => {
     };
 
     checkWhatsAppGlobalStatus();
-    const interval = setInterval(checkWhatsAppGlobalStatus, 30000);
+    const interval = setInterval(() => {
+      if (!document.hidden) checkWhatsAppGlobalStatus();
+    }, 120000);
     return () => clearInterval(interval);
   }, [user]);
 
@@ -880,7 +889,9 @@ const Sidebar = () => {
       };
       
       loadLeadsForWidget();
-      const interval = setInterval(loadLeadsForWidget, 5000);
+      const interval = setInterval(() => {
+        if (!document.hidden) loadLeadsForWidget();
+      }, 20000);
       return () => clearInterval(interval);
     }
   }, [user, showWhatsAppWidget]);
@@ -898,10 +909,18 @@ const Sidebar = () => {
   };
 
   useEffect(() => {
+    if (!user) return;
     loadNotifications();
-    const interval = setInterval(loadNotifications, 10000);
-    return () => clearInterval(interval);
-  }, []);
+    const interval = setInterval(() => {
+      if (!document.hidden) loadNotifications();
+    }, 60000);
+    const onVis = () => { if (!document.hidden) loadNotifications(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [user]);
 
   // Efeito dinâmico para gerar e injetar o CSS da cor do tema do cliente inquilino
   useEffect(() => {

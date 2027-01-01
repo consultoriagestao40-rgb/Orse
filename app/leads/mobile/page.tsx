@@ -645,7 +645,9 @@ export default function MobileCRM() {
   useEffect(() => {
     if (currentUser) {
       loadChatListMobile();
-      const interval = setInterval(loadChatListMobile, 4000);
+      const interval = setInterval(() => {
+        if (!document.hidden) loadChatListMobile();
+      }, 15000);
       return () => clearInterval(interval);
     }
   }, [currentUser]);
@@ -666,8 +668,8 @@ export default function MobileCRM() {
     if (currentUser && activeChatUser) {
       loadActiveChatMessages(activeChatUser.id);
       const interval = setInterval(() => {
-        loadActiveChatMessages(activeChatUser.id);
-      }, 3000);
+        if (!document.hidden) loadActiveChatMessages(activeChatUser.id);
+      }, 8000);
       return () => clearInterval(interval);
     }
   }, [currentUser, activeChatUser]);

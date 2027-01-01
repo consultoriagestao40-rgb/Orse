@@ -824,9 +824,15 @@ export default function WhatsAppChat({ leadId, leadPhone }: WhatsAppChatProps) {
   useEffect(() => {
     isFirstLoadRef.current = true;
     fetchMessages();
-    // 4-second polling for highly responsive real-time chat experience
-    const interval = setInterval(fetchMessages, 4000);
-    return () => clearInterval(interval);
+    const interval = setInterval(() => {
+      if (!document.hidden) fetchMessages();
+    }, 10000);
+    const onVis = () => { if (!document.hidden) fetchMessages(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, [leadId]);
 
   const handleSend = async (e: React.FormEvent) => {

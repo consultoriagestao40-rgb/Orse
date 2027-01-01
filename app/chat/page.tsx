@@ -177,8 +177,15 @@ export default function ChatPage() {
   useEffect(() => {
     if (currentUser) {
       loadChatListMobile();
-      const interval = setInterval(loadChatListMobile, 4000);
-      return () => clearInterval(interval);
+      const interval = setInterval(() => {
+        if (!document.hidden) loadChatListMobile();
+      }, 15000);
+      const onVis = () => { if (!document.hidden) loadChatListMobile(); };
+      document.addEventListener('visibilitychange', onVis);
+      return () => {
+        clearInterval(interval);
+        document.removeEventListener('visibilitychange', onVis);
+      };
     }
   }, [currentUser, searchParams]);
 
@@ -266,8 +273,8 @@ export default function ChatPage() {
     if (currentUser && activeChatUser) {
       loadActiveChatMessages(activeChatUser.id);
       const interval = setInterval(() => {
-        loadActiveChatMessages(activeChatUser.id);
-      }, 3000);
+        if (!document.hidden) loadActiveChatMessages(activeChatUser.id);
+      }, 8000);
       return () => clearInterval(interval);
     }
   }, [currentUser, activeChatUser]);
